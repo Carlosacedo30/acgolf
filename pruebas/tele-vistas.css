@@ -185,3 +185,8 @@
   .tv-f{ padding:.3cqw .8cqw; font-size:2.5cqw; }
   .tv-card h4{ margin-bottom:.4cqw; }
 }
+
+/* Botón ♪ de la música (a la derecha, debajo de «EN DIRECTO» y encima de la ventanita) */
+.tv-mus{ position:absolute; z-index:6; top:12cqw; right:3cqw; width:38px; height:38px; border-radius:50%; border:1.5px solid #E9CF8C; background:linear-gradient(180deg,#2A5AA6,#16315C); color:#E9CF8C; font:900 22px/1 'Archivo',sans-serif; display:flex; align-items:center; justify-content:center; padding:0; cursor:pointer; }
+.tv-mus.off{ color:#fff; background:#16315C; opacity:.9; }
+.tv-mus:active{ transform:scale(.94); }

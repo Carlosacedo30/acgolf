@@ -359,6 +359,13 @@
     if(fondo) fondo.after(cap); else vt.prepend(cap);
     const intro = document.createElement('div'); intro.className = 'tv-intro';
     intro.innerHTML = '<small>' + esc(round.round_name || 'Partida') + '</small><b>ac<span>golf</span> TV</b><em>' + esc(round.course_name || '') + '</em>';
+    // Botón ♪: enciende o apaga la música (y, al ser un toque, despierta el sonido en el iPhone)
+    if(!vt.querySelector('.tv-mus')){
+      const mb = document.createElement('button'); mb.type = 'button'; mb.className = 'tv-mus'; mb.setAttribute('aria-label', 'Música de fondo');
+      const pintaM = () => { const on = T_()._musicaSuena && T_()._musicaSuena(); mb.classList.toggle('off', !on); mb.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="16.5" cy="16" r="2.5" fill="currentColor"/>' + (on ? '' : '<path d="M3 3l18 18" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>') + '</svg>'; mb.title = on ? 'Música encendida' : 'Música apagada'; };
+      mb.onclick = () => { const on = T_()._musicaSuena && T_()._musicaSuena(); if(T_()._musicaBoton) T_()._musicaBoton(!on); setTimeout(pintaM, 400); };
+      vt.appendChild(mb); pintaM(); const iv = setInterval(() => { if(!mb.isConnected){ clearInterval(iv); return; } pintaM(); }, 1000);
+    }
     vt.appendChild(intro); setTimeout(() => intro.classList.add('fuera'), 2200); setTimeout(() => intro.remove(), 3000);
     mirarNovedades();
   }
