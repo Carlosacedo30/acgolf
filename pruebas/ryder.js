@@ -271,7 +271,6 @@
       + '<div class="ry-pts"><div class="ry-eq a">' + esc(m.nombreA) + '</div><div class="ry-num a">' + pts(p.A) + '</div><div class="ry-num b">' + pts(p.B) + '</div><div class="ry-eq b">' + esc(m.nombreB) + '</div></div>'
       + '<div class="ry-prev"><span>' + pts(p.pa) + '</span> Previsto <span>' + pts(p.pb) + '</span></div>'
       + '<div class="ry-meta">' + (ganado === 'A' ? '🏆 ¡Ganan los ' + esc(m.nombreA) + '!' : ganado === 'B' ? '🏆 ¡Ganan los ' + esc(m.nombreB) + '!' : ganado === '=' ? 'Empate final' : 'Para ganar: ' + pts(paraGanar) + ' puntos de ' + total) + '</div></div>';
-    h += '<button type="button" class="ry-btn ry-sec" id="ryTele">Ver la tele de la Ryder</button>';
     h += '<button type="button" class="ry-info-btn" id="ryInfo"><span aria-hidden="true">i</span>Cómo se juega: modalidades, puntos y quién sale primero</button>';
     ORDEN_MODOS.forEach(t => {
       const idx = ryder.duelos.map((d, i) => i).filter(i => ryder.duelos[i].tipo === t);
@@ -306,7 +305,6 @@
     body.innerHTML = h;
     body.querySelectorAll('.ry-fila').forEach(b => b.onclick = () => abrirDuelo(+b.dataset.i));
     if($('ryMio')) $('ryMio').onclick = () => abrirDuelo(mio);
-    if($('ryTele')) $('ryTele').onclick = () => { if(window.acgolfRyderTele) window.acgolfRyderTele.abrir(ryder.code); };
     if($('ryNueva')) $('ryNueva').onclick = empezarCrear;
     if($('ryBorrar')) $('ryBorrar').onclick = borrar;
     if($('ryInfo')) $('ryInfo').onclick = verInfo;
@@ -628,5 +626,5 @@
   function resumenFila(row){
     try { const r = deFila(row); const p = puntos(r); return { meta: r.meta, p, estado: i => estado(r, r.duelos[i]) }; } catch(e){ return null; }
   }
-  window.acgolfRyder = { traer, deFila, estado, puntos, pts, MODOS, ORDEN_MODOS, abrir, abrirPartido, resumenFila, desdeLista, _estado: estado, _puntos: puntos };
+  window.acgolfRyder = { traerUltima, traer, deFila, estado, puntos, pts, MODOS, ORDEN_MODOS, abrir, abrirPartido, resumenFila, desdeLista, _estado: estado, _puntos: puntos };
 })();
