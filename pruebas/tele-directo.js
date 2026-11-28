@@ -22,7 +22,7 @@
   const esNueva = k => k.indexOf('x-') === 0 || NUEVOS.indexOf(k) >= 0;
   // Los números de hoyo y sus frases (x-hoyo-a, x-hoyo-b, x-h1…x-h18) viven en la carpeta voz-hoyos/ de la propia web
   const esHoyo = k => /^x-(hoyo-[ab]|h\d+)$/.test(k);
-  const urlVoz = k => esHoyo(k) ? 'voz-hoyos/' + k + '.mp3?v=1' : (esNueva(k) ? VOCES_X : VOCES) + k + '.mp3';
+  const urlVoz = k => esHoyo(k) ? 'voz-hoyos/' + k + '.mp3?v=2' : (esNueva(k) ? VOCES_X : VOCES) + k + '.mp3';
   // Vídeos nuevos del plató (28-nov-2026): Lola y Curro oficiales juntos en la mesa; la boca se mueve solo cuando suena la voz
   const VIDEOS = { lola: ['tv-mesa-b.mp4?v=1'], curro: ['tv-mesa-curro.mp4?v=1'] };
 
