@@ -170,12 +170,8 @@
     const tit = crear('h1', 'lm-tit'); tit.textContent = 'Liga';
     const sub = crear('p', 'lm-subt'); sub.hidden = true;
     if(cab){ cab.appendChild(tit); cab.appendChild(sub); }
-    // «Ganadores de la semana» pasa a Premios (pulsa el botón de siempre)
+    // (28-nov) «Ganadores de la semana» se quita de Liga: las ligas tienen su clasificación.
     const premios = lg.querySelector('.lg-sec + .lg-card');
-    const gan = crear('button', 'lg-row lm-gan', '<span class="lg-tx"><b>Ganadores de la semana</b></span><i class="lg-fl" aria-hidden="true"></i>');
-    gan.type = 'button';
-    if(premios) premios.insertBefore(gan, premios.firstChild);
-    gan.addEventListener('click', () => { const b = document.querySelector('.home-menu-btn[data-foco="premios"]'); if(b) b.click(); });
     // Línea discreta de abajo: Normas de la liga · Ligas (solo administrador)
     const adm = crear('div', 'lm-adm', '<p class="lm-adm-t">SOLO ADMINISTRADOR</p><button type="button" data-lm="ligas"><span><b>Ligas</b><small>Crear y gestionar ligas</small></span><i aria-hidden="true">›</i></button>');
     const pie = crear('p', 'lm-pie', '<button type="button" data-lm="normas">Normas de la liga</button>');
@@ -193,7 +189,6 @@
       const nombre = t && t.textContent.trim() !== 'Liga' ? t.textContent.trim() : '';
       const txt = [nombre, s && !s.hidden ? s.textContent.trim() : ''].filter(Boolean).join(' · ');
       pon(sub, 'textContent', txt); pon(sub, 'hidden', !txt);
-      pon(gan, 'hidden', !document.querySelector('.home-menu-btn[data-foco="premios"]'));
       if(premios){ const vacio = !premios.querySelector('.lg-row:not([hidden])'); pon(premios, 'hidden', vacio); const sec = lg.querySelector('.lg-sec'); if(sec) pon(sec, 'hidden', vacio); }
       const lr = lg.querySelector('.lg-row[data-va="ligas"]');
       const bn = pie.querySelector('[data-lm="normas"]');
