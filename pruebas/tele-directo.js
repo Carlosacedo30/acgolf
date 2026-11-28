@@ -146,7 +146,7 @@
   // Mira si de verdad se está oyendo; si el reproductor normal no avanza, se cambia a WebAudio
   function mComprobar(){
     if(!mQuiere) return;
-    if(mModo === 'web'){ if(mCtx && mCtx.state === 'suspended'){ try { mCtx.resume(); } catch(e){} } return; }
+    if(mModo === 'web'){ if(mSuena()) return; mWeb(); return; }   // se había quedado dormido: se reintenta
     if(mSuenaEl()){ mModo = 'normal'; mEstado = 'suena'; return; }
     mWeb();
   }
@@ -158,9 +158,10 @@
         try { if(mEl) mEl.pause(); } catch(e){}
         return;
       }
-      if(mQuiere) return;
-      mQuiere = true; mEstado = 'bajando'; mSesion();
-      // Camino 1: el reproductor normal, aquí mismo (estamos dentro del toque del dedo)
+      mQuiere = true; mSesion();
+      if(mSuena()) return;   // ya se está oyendo: nada que hacer
+      // Si un intento anterior se quedó bloqueado (aún no se había tocado la pantalla), se vuelve a intentar entero
+      mEstado = 'bajando';
       const el = mElDa();
       try { el.volume = VOL_MUSICA; } catch(e){}
       const pr = el.play(); if(pr && pr.then) pr.then(() => {}, () => {});
@@ -171,10 +172,12 @@
       clearInterval(mVigila); mVigila = setInterval(mComprobar, 3000);
     } catch(e){ mEstado = 'error'; }
   }
-  // Primer toque del dedo en cualquier parte: despierta el sonido y pone la música (el iPhone no la deja antes)
+  // Sin botón: cualquier toque del dedo en la pantalla arranca (o reintenta) la música, hasta que de verdad se oiga
+  let mPegado = false;
   function musicaAlPrimerToque(){
+    if(mPegado) return; mPegado = true;
     const f = () => { try { musica(true); } catch(e){} };
-    ['pointerdown', 'touchend', 'click'].forEach(ev => document.addEventListener(ev, f, { once: true, capture: true, passive: true }));
+    ['pointerdown', 'touchend', 'click'].forEach(ev => document.addEventListener(ev, f, { capture: true, passive: true }));
   }
 
   // ---------- Sonido ----------
