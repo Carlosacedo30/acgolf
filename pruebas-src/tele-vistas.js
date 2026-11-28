@@ -363,7 +363,15 @@
     if(!vt.querySelector('.tv-mus')){
       const mb = document.createElement('button'); mb.type = 'button'; mb.className = 'tv-mus'; mb.setAttribute('aria-label', 'Música de fondo');
       const pintaM = () => { const on = T_()._musicaSuena && T_()._musicaSuena(); mb.classList.toggle('off', !on); mb.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="16.5" cy="16" r="2.5" fill="currentColor"/>' + (on ? '' : '<path d="M3 3l18 18" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>') + '</svg>'; mb.title = on ? 'Música encendida' : 'Música apagada'; };
-      mb.onclick = () => { const on = T_()._musicaSuena && T_()._musicaSuena(); if(T_()._musicaBoton) T_()._musicaBoton(!on); setTimeout(pintaM, 400); };
+      const DICE = { 'bajando': 'Bajando la música…', 'suena': '♪ Música encendida', 'suena-normal': '♪ Música encendida', 'sin-descarga': 'No se pudo bajar la música', 'sin-despertar': 'El móvil no deja sonar la música', 'bloqueada': 'El móvil bloquea la música', 'error': 'La música falló' };
+      const aviso = txt => { let m = vt.querySelector('.tv-mus-msg'); if(!m){ m = document.createElement('div'); m.className = 'tv-mus-msg'; vt.appendChild(m); } m.textContent = txt; m.classList.add('on'); clearTimeout(m._t); m._t = setTimeout(() => m.classList.remove('on'), 3500); };
+      mb.onclick = () => {
+        const on = T_()._musicaSuena && T_()._musicaSuena();
+        if(T_()._musicaBoton) T_()._musicaBoton(!on);
+        if(on){ aviso('Música apagada'); setTimeout(pintaM, 300); return; }
+        aviso('Encendiendo la música…');
+        [700, 1800, 3200].forEach(ms => setTimeout(() => { pintaM(); const e = T_()._musicaEstado ? T_()._musicaEstado() : ''; aviso(T_()._musicaSuena() ? '♪ Música encendida' : (DICE[e] || 'Encendiendo la música…')); }, ms));
+      };
       vt.appendChild(mb); pintaM(); const iv = setInterval(() => { if(!mb.isConnected){ clearInterval(iv); return; } pintaM(); }, 1000);
     }
     vt.appendChild(intro); setTimeout(() => intro.classList.add('fuera'), 2200); setTimeout(() => intro.remove(), 3000);
