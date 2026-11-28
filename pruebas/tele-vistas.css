@@ -9,7 +9,7 @@
 .tv-cap{ position:absolute; left:3%; top:15%; width:57%; height:58%; }
 .tv-cap{ transform-origin:50% 50%; transition:transform .95s cubic-bezier(.2,.85,.2,1); will-change:transform; }
 /* Pantalla grande: la vista crece hasta llenar la tele (menos el marcador de abajo) y la ventanita de Lola y Curro se aparta */
-.tv-cap.grande{ transform:translate(18.5cqw,-1cqw) scale(1.3); z-index:2; }
+.tv-cap.grande{ transform:translate(18.5cqw,2.5cqw) scale(1.12); z-index:2; }   /* queda debajo de los carteles de arriba y encima del marcador de abajo */
 .vt.tv-on .vt-mesa{ transition:opacity .5s, transform .5s; }
 .vt.tv-grande .vt-mesa{ opacity:0; transform:scale(.9); pointer-events:none; }
 .vt.tv-on .vt-rot{ z-index:3; }
@@ -141,7 +141,7 @@
 .tv-bt small{ display:block; font:800 2.2cqw 'Archivo',sans-serif; letter-spacing:.24em; color:#E9CF8C; }
 .tv-bt b{ display:block; font:900 italic 9cqw/1 'Archivo',sans-serif; color:#fff; text-transform:uppercase; }
 .tv-bt span{ display:block; margin-top:1cqw; font:800 3.2cqw 'Archivo',sans-serif; color:#E9CF8C; }
-.tv-otra{ position:absolute; z-index:7; right:3cqw; top:3cqw; min-height:44px; padding:.5em 1.1em; border-radius:999px; border:1.5px solid #E9CF8C; background:linear-gradient(180deg,#2A5AA6,#16315C); color:#fff; font:800 clamp(12px,2.2cqw,16px) 'Archivo',sans-serif; cursor:pointer; }
+.tv-otra{ position:absolute; z-index:7; right:3cqw; bottom:22%; max-width:40cqw; text-align:center; line-height:1.15; min-height:44px; padding:.5em 1.1em; border-radius:999px; border:1.5px solid #E9CF8C; background:linear-gradient(180deg,#2A5AA6,#16315C); color:#fff; font:800 clamp(12px,2.2cqw,16px) 'Archivo',sans-serif; cursor:pointer; }
 
 /* --- Móviles estrechos: el reloj en una línea cada dato y sin pisar el marcador; la cinta de marcas de arriba
    se oculta (los mismos datos ya van en el marcador que se mueve abajo) para no chocar con el cartel rojo --- */
@@ -163,3 +163,25 @@
 .tv-fin small{ font:800 max(10px,1.8cqw) 'Archivo',sans-serif; letter-spacing:.2em; color:#E9CF8C; }
 .tv-fin b{ font:900 max(22px,6cqw) 'Archivo',sans-serif; } .tv-fin b span{ color:#E9CF8C; }
 .tv-fin em{ font:600 max(12px,2.2cqw) 'Barlow',sans-serif; font-style:normal; color:#cfd6e4; }
+
+/* --- Sin carteles pisados (28-nov-2026): la tarjeta deja sitio al rótulo de lo que dicen Lola y Curro (2 líneas) y, con la tarjeta del hoyo en grande, el rótulo se esconde --- */
+.vt.tv-on .tv-cap:not(.grande){ height:50%; }
+.vt.tv-on[data-modo="hoyo"] .vt-rot{ opacity:0; }
+.vt.tv-on .vt-rot{ bottom:19.5%; max-width:58%; }
+/* El marcador que se mueve: los bordes se funden en vez de cortar los nombres */
+.vt.tv-on .vt-marcador{ -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%); mask-image:linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%); }
+
+/* --- Con la tele nueva no sale el Curro antiguo: ni «Lo último» ni las burbujas de la tele de antes ni su cara en «Mejor hoyo» --- */
+#vvOverlay:has(.vt.tv-on) .vv-dest, #vvOverlay:has(.vt.tv-on) .vv-ult{ display:none !important; }
+#vvOverlay:has(.vt.tv-on) .vv-fm img, #vvOverlay:has(.vt.tv-on) .vv-dst img{ display:none; }
+
+/* Al acabar la emisión la ventanita se aparta y en su sitio queda el botón de verla otra vez */
+.vt.tv-on:has(.tv-otra) .vt-mesa{ opacity:0; }
+
+/* Móviles estrechos: las filas de la clasificación caben todas (sin la línea pequeña del hoyo, que se pisaba con el nombre) */
+@container (max-width:520px){
+  .vt.tv-on .tv-cap:not(.grande){ height:52%; }
+  .tv-f em small{ display:none; }
+  .tv-f{ padding:.3cqw .8cqw; font-size:2.5cqw; }
+  .tv-card h4{ margin-bottom:.4cqw; }
+}

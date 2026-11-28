@@ -85,15 +85,31 @@
   const pasoFinal = rot => azar([Lp('l-final', rot), Lp('x-final-a', rot), Cp('x-final-b', rot), Lp('x-final-c', rot), Cp('x-final-d', rot)]);
 
   // ---------- Música de fondo (tv/musica.mp3 del servidor de pruebas): muy baja, en bucle, empieza con la primera voz ----------
-  let fondoM = null;
+  // En iPhone el volumen de un <audio> no se puede bajar con .volume: se baja con un regulador de volumen (WebAudio).
+  // Y para que suene hay que arrancarlo dentro de un toque del dedo (desbloquear()).
+  let fondoM = null, fondoCtx = null, fondoGain = null, fondoFade = null;
+  const VOL_MUSICA = 0.1;
+  function prepararMusica(){
+    if(fondoM) return;
+    fondoM = new Audio(); fondoM.crossOrigin = 'anonymous'; fondoM.loop = true; fondoM.preload = 'auto'; fondoM.setAttribute('playsinline', '');
+    fondoM.src = VOCES_X.replace('/v1/', '/tv/') + 'musica.mp3';
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if(AC){ fondoCtx = new AC(); const src = fondoCtx.createMediaElementSource(fondoM); fondoGain = fondoCtx.createGain(); fondoGain.gain.value = VOL_MUSICA; src.connect(fondoGain); fondoGain.connect(fondoCtx.destination); }
+    } catch(e){ fondoCtx = null; fondoGain = null; }
+    if(!fondoGain) fondoM.volume = VOL_MUSICA;
+  }
   function musica(on){
     try {
+      clearInterval(fondoFade);
       if(on){
-        if(!fondoM){ fondoM = new Audio(VOCES_X.replace('/v1/', '/tv/') + 'musica.mp3'); fondoM.loop = true; fondoM.preload = 'auto'; fondoM.setAttribute('playsinline', ''); }
-        fondoM.volume = 0.12; const pr = fondoM.play(); if(pr && pr.catch) pr.catch(() => {});
+        prepararMusica();
+        if(fondoCtx && fondoCtx.state === 'suspended') fondoCtx.resume();
+        if(fondoGain) fondoGain.gain.value = VOL_MUSICA; else fondoM.volume = VOL_MUSICA;
+        const pr = fondoM.play(); if(pr && pr.catch) pr.catch(() => {});
       } else if(fondoM){
-        const m = fondoM; let v = m.volume;
-        const t = setInterval(() => { v -= 0.02; if(v <= 0.01){ clearInterval(t); m.pause(); m.currentTime = 0; } else m.volume = v; }, 120);
+        const m = fondoM; let v = VOL_MUSICA;
+        fondoFade = setInterval(() => { v -= 0.01; if(v <= 0.005){ clearInterval(fondoFade); m.pause(); } else if(fondoGain) fondoGain.gain.value = v; else m.volume = v; }, 120);
       }
     } catch(e){}
   }
@@ -123,6 +139,7 @@
         while(a < d.length && Math.abs(d[a]) < U) a++;
         while(z > a && Math.abs(d[z]) < U) z--;
         if(a < z){ ini = Math.max(0, a / sr - 0.05); dur = Math.min(buf.duration, z / sr + 0.15) - ini; }
+        if(dur != null && dur < 1.0){ ini = 0; dur = null; }   // los nombres son muy cortos: se oyen enteros, sin recortar ni saltar
       }
       return { url, ini, dur };
     })();
@@ -155,6 +172,7 @@
   function desbloquear(){
     const el = reproductor();
     try { el.muted = true; el.src = VOCES + 'l-hola-campeon.mp3'; const pr = el.play(); if(pr && pr.then) pr.then(() => { el.pause(); }, () => {}); } catch(e){}
+    musica(true);   // la música de fondo se arranca aquí, dentro del toque del dedo (si no, el iPhone no la deja sonar)
   }
 
   // ---------- La mesa de Lola y Curro ----------
@@ -207,7 +225,7 @@
       rotulo(p.rot || '');
       for(const k of p.clips){
         if(cola !== mia) return;
-        let s; try { s = await cargar(k); } catch(e){ continue; }
+        let s; try { s = await cargar(k); } catch(e){ delete cache[k]; try { s = await cargar(k); } catch(e2){ continue; } }   // si falla la bajada, se reintenta una vez
         if(cola !== mia) return;
         mesa(p.q);
         const r = await tocar(s, moverBoca);

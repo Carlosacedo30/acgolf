@@ -211,18 +211,31 @@
     await reel(g, 2, true); if(!vive(g)) return;
     await bucle(g, B, C);
   }
+  // La emisión: rotación (mesa pequeña) → mesa grande con marcas → fundido al hoyo (se sigue comentando) → FIN.
+  // Una sola pasada: al acabar se para la emisión (nada de pantallas pasando sin sentido) y queda un botón para verla otra vez.
   async function bucle(g, B, C){
-    // Ciclo: rotación (mesa pequeña) → mesa grande con marcas → fundido al hoyo → vuelta a la rotación
-    while(vive(g)){
-      setModo('rot'); rotar(true);
-      await decir(B || [], 22000, g); B = null; if(!vive(g)) return;
-      setModo('host'); rotar(false); marcas();
-      await decir(C || [], 10000, g); C = null; if(!vive(g)) return;
-      setModo('hoyo'); vistaForzada = vHoyo; grupoTurno = Math.floor(Math.random() * 3); pinta();
-      document.querySelector('#vvOverlay .tv-cap') && document.querySelector('#vvOverlay .tv-cap').classList.add('grande');
-      await espera(9000, g); if(!vive(g)) return;
-      const cp = document.querySelector('#vvOverlay .tv-cap'); if(cp) cp.classList.remove('grande');
-    }
+    setModo('rot'); rotar(true);
+    await decir(B || [], 22000, g); if(!vive(g)) return;
+    const n = Math.ceil((C || []).length / 2), C1 = (C || []).slice(0, n), C2 = (C || []).slice(n);
+    setModo('host'); rotar(false); marcas();
+    await decir(C1, 10000, g); if(!vive(g)) return;
+    setModo('hoyo'); vistaForzada = vHoyo; grupoTurno = Math.floor(Math.random() * 3); pinta();
+    const cp = document.querySelector('#vvOverlay .tv-cap'); if(cp) cp.classList.add('grande');
+    await decir(C2, 9000, g); if(!vive(g)) return;
+    if(cp) cp.classList.remove('grande');
+    await finEmision(g);
+  }
+  // Se acaba la emisión: tarjeta de despedida, clasificación quieta, música fuera y botón para volver a verla
+  async function finEmision(g, final){
+    T_()._musica && T_()._musica(false);
+    rotar(false);
+    const vt0 = vtEl(); if(!vt0) return;
+    const f = document.createElement('div'); f.className = 'tv-fin';
+    f.innerHTML = '<small>' + (final ? 'FIN DE LA EMISIÓN' : 'FIN DE LA EMISIÓN · SIGUE LA PARTIDA') + '</small><b>ac<span>golf</span> TV</b><em>' + (final ? 'Gracias por verlo · hasta la próxima partida' : 'Si pasa algo importante, volveremos con un avance') + '</em>';
+    vt0.appendChild(f); requestAnimationFrame(() => f.classList.add('on'));
+    await espera(4500, g); f.classList.remove('on'); setTimeout(() => f.remove(), 900); if(!vive(g)) return;
+    setModo('rot'); vistaForzada = vClasif; pinta();
+    const vt = vtEl(); if(vt && !vt.querySelector('.tv-otra')){ const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'tv-otra'; bt.textContent = '↺ Ver la emisión otra vez'; bt.onclick = () => { bt.remove(); T_()._musica && T_()._musica(true); window.acgolfTeleDir({ inicio: true }); }; vt.appendChild(bt); }
   }
   // ---------- El resumen final: la misma emisión, con el ganador en pantalla negra, el podio y las cervezas ----------
   async function programaFinal(g, P, D){
@@ -243,11 +256,8 @@
     if(cerv.length){ const pagan = D.t.slice(D.t.length - Math.floor(D.t.length / 2)).map(y => largo(y.n)); await brindis(pagan, cerv, g); if(!vive(g)) return; }
     // 4. Despedida con la mesa grande y la clasificación final en las marcas
     setModo('host'); marcas(); await decir(adios, 6000, g); if(!vive(g)) return;
-    // 5. Fin de la emisión: tarjeta de despedida y se queda la clasificación final con un botón para verlo otra vez
-    { const vt0 = vtEl(); if(vt0){ const f = document.createElement('div'); f.className = 'tv-fin'; f.innerHTML = '<small>FIN DE LA EMISIÓN</small><b>ac<span>golf</span> TV</b><em>Gracias por verlo · hasta la próxima partida</em>'; vt0.appendChild(f); requestAnimationFrame(() => f.classList.add('on')); await espera(4500, g); f.classList.remove('on'); setTimeout(() => f.remove(), 900); if(!vive(g)) return; } }
-    T_()._musica && T_()._musica(false);   // se acaba la música con la emisión
-    setModo('rot'); vistaForzada = vClasif; pinta();
-    const vt = vtEl(); if(vt && !vt.querySelector('.tv-otra')){ const b = document.createElement('button'); b.type = 'button'; b.className = 'tv-otra'; b.textContent = '↺ Ver el resumen otra vez'; b.onclick = () => { b.remove(); window.acgolfTeleDir({ inicio: true }); }; vt.appendChild(b); }
+    // 5. Fin de la emisión
+    await finEmision(g, true);
   }
   // Lo mejor del día: los birdies y águilas que ya hay (los mejores primero), cada uno en pantalla negra con su celebración
   function mejoresMomentos(n){
@@ -295,7 +305,7 @@
   // Nunca se corta a Lola o a Curro a mitad de frase: si están hablando, el evento espera a que acaben (máx. 25 s)
   async function esperarHabla(){ for(let i = 0; i < 125 && T_()._hablando && T_()._hablando(); i++) await new Promise(ok => setTimeout(ok, 200)); }
   async function evento(ev){
-    if(!ronda) return; ocupado = true; await esperarHabla(); if(!ronda){ ocupado = false; return; } const g = ++gen;
+    if(!ronda) return; ocupado = true; { const ot = vtEl() && vtEl().querySelector('.tv-otra'); if(ot) ot.remove(); } await esperarHabla(); if(!ronda){ ocupado = false; return; } const g = ++gen;
     try {
       const avs = pend.splice(0);                       // lo que dicen Lola y Curro sobre esta jugada
       const voz = avs.length ? avs.sort((a, b) => a.prio - b.prio)[0].pasos : null;
@@ -310,7 +320,7 @@
       setModo('hoyo'); vistaForzada = vHoyo; pinta(); const cp = document.querySelector('#vvOverlay .tv-cap'); if(cp) cp.classList.add('grande');
       await espera(8000, g); if(!vive(g)) return;
       if(cp) cp.classList.remove('grande');
-      await bucle(g, [], []);
+      await finEmision(g);
     } finally { ocupado = false; }
   }
   function mirarNovedades(){
