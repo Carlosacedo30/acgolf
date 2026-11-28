@@ -85,31 +85,46 @@
   const pasoFinal = rot => azar([Lp('l-final', rot), Lp('x-final-a', rot), Cp('x-final-b', rot), Lp('x-final-c', rot), Cp('x-final-d', rot)]);
 
   // ---------- Música de fondo (tv/musica.mp3 del servidor de pruebas): muy baja, en bucle, empieza con la primera voz ----------
-  // En iPhone el volumen de un <audio> no se puede bajar con .volume: se baja con un regulador de volumen (WebAudio).
-  // Y para que suene hay que arrancarlo dentro de un toque del dedo (desbloquear()).
-  let fondoM = null, fondoCtx = null, fondoGain = null, fondoFade = null;
-  const VOL_MUSICA = 0.1;
-  function prepararMusica(){
-    if(fondoM) return;
-    fondoM = new Audio(); fondoM.crossOrigin = 'anonymous'; fondoM.loop = true; fondoM.preload = 'auto'; fondoM.setAttribute('playsinline', '');
-    fondoM.src = VOCES_X.replace('/v1/', '/tv/') + 'musica.mp3';
+  // Música con regulador de volumen (WebAudio): el iPhone no deja bajar el volumen de un <audio>.
+  // Se baja el archivo con fetch (igual que las voces), se decodifica y se repite en bucle por un regulador de volumen.
+  // El contexto de sonido se despierta dentro de un toque del dedo (desbloquear) y se pide que suene aunque el móvil esté en silencio.
+  let mCtx = null, mGain = null, mBuf = null, mSrc = null, mCarga = null, mQuiere = false, mFade = null;
+  const VOL_MUSICA = 0.22;
+  function mContexto(){
+    if(mCtx) return mCtx;
+    const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return null;
+    try { if(navigator.audioSession) navigator.audioSession.type = 'playback'; } catch(e){}
+    mCtx = new AC(); mGain = mCtx.createGain(); mGain.gain.value = VOL_MUSICA; mGain.connect(mCtx.destination);
+    return mCtx;
+  }
+  function mCargar(){
+    if(mCarga) return mCarga;
+    mCarga = fetch(VOCES_X.replace('/v1/', '/tv/') + 'musica.mp3').then(r => { if(!r.ok) throw new Error('no hay música'); return r.arrayBuffer(); })
+      .then(ab => new Promise((ok, mal) => { try { const pr = mCtx.decodeAudioData(ab, ok, mal); if(pr && pr.catch) pr.catch(mal); } catch(e){ mal(e); } }))
+      .then(buf => { mBuf = buf; if(mQuiere) mArrancar(); })
+      .catch(() => { mCarga = null; });
+    return mCarga;
+  }
+  function mArrancar(){
+    if(!mCtx || !mBuf || mSrc) return;
     try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if(AC){ fondoCtx = new AC(); const src = fondoCtx.createMediaElementSource(fondoM); fondoGain = fondoCtx.createGain(); fondoGain.gain.value = VOL_MUSICA; src.connect(fondoGain); fondoGain.connect(fondoCtx.destination); }
-    } catch(e){ fondoCtx = null; fondoGain = null; }
-    if(!fondoGain) fondoM.volume = VOL_MUSICA;
+      if(mCtx.state === 'suspended') mCtx.resume();
+      mSrc = mCtx.createBufferSource(); mSrc.buffer = mBuf; mSrc.loop = true; mSrc.connect(mGain);
+      mGain.gain.cancelScheduledValues(mCtx.currentTime); mGain.gain.setValueAtTime(0.0001, mCtx.currentTime); mGain.gain.linearRampToValueAtTime(VOL_MUSICA, mCtx.currentTime + 1.5);
+      mSrc.start(0);
+    } catch(e){ mSrc = null; }
   }
   function musica(on){
     try {
-      clearInterval(fondoFade);
+      clearTimeout(mFade);
       if(on){
-        prepararMusica();
-        if(fondoCtx && fondoCtx.state === 'suspended') fondoCtx.resume();
-        if(fondoGain) fondoGain.gain.value = VOL_MUSICA; else fondoM.volume = VOL_MUSICA;
-        const pr = fondoM.play(); if(pr && pr.catch) pr.catch(() => {});
-      } else if(fondoM){
-        const m = fondoM; let v = VOL_MUSICA;
-        fondoFade = setInterval(() => { v -= 0.01; if(v <= 0.005){ clearInterval(fondoFade); m.pause(); } else if(fondoGain) fondoGain.gain.value = v; else m.volume = v; }, 120);
+        mQuiere = true;
+        if(!mContexto()) return;
+        if(mCtx.state === 'suspended') mCtx.resume();
+        if(mBuf) mArrancar(); else mCargar();
+      } else {
+        mQuiere = false;
+        if(mSrc && mCtx){ const src = mSrc; mSrc = null; mGain.gain.cancelScheduledValues(mCtx.currentTime); mGain.gain.setValueAtTime(mGain.gain.value, mCtx.currentTime); mGain.gain.linearRampToValueAtTime(0.0001, mCtx.currentTime + 2); mFade = setTimeout(() => { try { src.stop(); } catch(e){} }, 2200); }
       }
     } catch(e){}
   }
@@ -229,7 +244,7 @@
         if(cola !== mia) return;
         mesa(p.q);
         const r = await tocar(s, moverBoca);
-        if(r === 'ok'){ suena = true; if(!fondoM || fondoM.paused) musica(true); }
+        if(r === 'ok'){ suena = true; if(!mQuiere) musica(true); }
         if(r === 'bloqueado'){ hablando = false; mesa(null); rotulo(''); cola = []; botonOir(true, 'Escuchar a Lola y Curro'); return false; }
       }
       mesa(null);
