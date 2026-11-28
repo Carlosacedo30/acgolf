@@ -90,6 +90,12 @@
   // El contexto de sonido se despierta dentro de un toque del dedo (desbloquear) y se pide que suene aunque el móvil esté en silencio.
   let mCtx = null, mGain = null, mBuf = null, mSrc = null, mCarga = null, mQuiere = false, mFade = null;
   const VOL_MUSICA = 0.22;
+  let mApagada = false;   // el jugador la apagó con el botón ♪: ya no arranca sola
+  // Botón ♪: un toque del dedo es lo único que el iPhone deja usar para despertar el sonido
+  function musicaBoton(on){
+    mApagada = !on;
+    if(on){ mQuiere = false; musica(true, true); } else musica(false);
+  }
   function mContexto(){
     if(mCtx) return mCtx;
     const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return null;
@@ -114,10 +120,11 @@
       mSrc.start(0);
     } catch(e){ mSrc = null; }
   }
-  function musica(on){
+  function musica(on, manual){
     try {
       clearTimeout(mFade);
       if(on){
+        if(mApagada && !manual) return;
         mQuiere = true;
         if(!mContexto()) return;
         if(mCtx.state === 'suspended') mCtx.resume();
@@ -244,7 +251,7 @@
         if(cola !== mia) return;
         mesa(p.q);
         const r = await tocar(s, moverBoca);
-        if(r === 'ok'){ suena = true; if(!mQuiere) musica(true); }
+        if(r === 'ok'){ suena = true; if(!mQuiere && !mApagada) musica(true); }
         if(r === 'bloqueado'){ hablando = false; mesa(null); rotulo(''); cola = []; botonOir(true, 'Escuchar a Lola y Curro'); return false; }
       }
       mesa(null);
@@ -467,5 +474,5 @@
   window.addEventListener('load', () => setTimeout(porEnlace, 2500));
   window.addEventListener('hashchange', porEnlace);
 
-  window.acgolfTele = { montar, actualizar, quitar, guion, _parar: parar, _hablando: () => hablando, _reposo: () => mesa(null), _musica: musica, claveNombre, _reproducir: reproducir, _avisos: () => avisos.map(a => a.pasos.map(p => p.q + ':' + p.clips.join('+')).join(' / ')) };
+  window.acgolfTele = { montar, actualizar, quitar, guion, _parar: parar, _hablando: () => hablando, _reposo: () => mesa(null), _musica: musica, _musicaBoton: musicaBoton, _musicaSuena: () => !!mSrc && !!mCtx && mCtx.state === 'running', _musicaApagada: () => mApagada, claveNombre, _reproducir: reproducir, _avisos: () => avisos.map(a => a.pasos.map(p => p.q + ':' + p.clips.join('+')).join(' / ')) };
 })();
