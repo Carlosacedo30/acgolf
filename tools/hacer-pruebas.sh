@@ -1043,6 +1043,8 @@ s = s.replace('</head>', '<link rel="stylesheet" href="ryder-inscripcion.css?v=2
 s = s.replace('<div class="pr-banda">Pruebas</div>', '<script src="ryder-inscripcion.js?v=9"></script>\n<div class="pr-banda">Pruebas</div>', 1)
 s = s.replace('</head>', '<link rel="stylesheet" href="ryder-tele.css?v=3">\n</head>', 1)
 s = s.replace('<div class="pr-banda">Pruebas</div>', '<script src="ryder-tele.js?v=3"></script>\n<div class="pr-banda">Pruebas</div>', 1)
+s = s.replace('</head>', '<link rel="stylesheet" href="liga-inscripcion.css?v=1">\n</head>', 1)
+s = s.replace('<div class="pr-banda">Pruebas</div>', '<script src="liga-inscripcion.js?v=1"></script>\n<div class="pr-banda">Pruebas</div>', 1)
 open(p, 'w', encoding='utf-8').write(s)
 EOF
 
