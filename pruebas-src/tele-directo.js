@@ -88,27 +88,33 @@
   // Música con regulador de volumen (WebAudio): el iPhone no deja bajar el volumen de un <audio>.
   // Se baja el archivo con fetch (igual que las voces), se decodifica y se repite en bucle por un regulador de volumen.
   // El contexto de sonido se despierta dentro de un toque del dedo (desbloquear) y se pide que suene aunque el móvil esté en silencio.
-  let mCtx = null, mGain = null, mBuf = null, mSrc = null, mCarga = null, mQuiere = false, mFade = null;
+  let mCtx = null, mGain = null, mBuf = null, mSrc = null, mCarga = null, mQuiere = false, mFade = null, mEl = null, mEstado = '';
   const VOL_MUSICA = 0.22;
   let mApagada = false;   // el jugador la apagó con el botón ♪: ya no arranca sola
-  // Botón ♪: un toque del dedo es lo único que el iPhone deja usar para despertar el sonido
-  function musicaBoton(on){
-    mApagada = !on;
-    if(on){ mQuiere = false; musica(true, true); } else musica(false);
+  // Si falla la vía del regulador de volumen (descarga, decodificar o el móvil no despierta el sonido), se usa un reproductor normal
+  function mReproductor(){
+    try {
+      if(!mEl){ mEl = new Audio(VOCES_X.replace('/v1/', '/tv/') + 'musica.mp3'); mEl.loop = true; mEl.preload = 'auto'; mEl.setAttribute('playsinline', ''); }
+      mEl.volume = VOL_MUSICA;
+      const pr = mEl.play();
+      if(pr && pr.then) pr.then(() => { mEstado = 'suena-normal'; }, () => { mEstado = 'bloqueada'; });
+      else mEstado = 'suena-normal';
+    } catch(e){ mEstado = 'error'; }
   }
   function mContexto(){
     if(mCtx) return mCtx;
     const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return null;
     try { if(navigator.audioSession) navigator.audioSession.type = 'playback'; } catch(e){}
-    mCtx = new AC(); mGain = mCtx.createGain(); mGain.gain.value = VOL_MUSICA; mGain.connect(mCtx.destination);
+    try { mCtx = new AC(); mGain = mCtx.createGain(); mGain.gain.value = VOL_MUSICA; mGain.connect(mCtx.destination); } catch(e){ mCtx = null; }
     return mCtx;
   }
   function mCargar(){
     if(mCarga) return mCarga;
+    mEstado = 'bajando';
     mCarga = fetch(VOCES_X.replace('/v1/', '/tv/') + 'musica.mp3').then(r => { if(!r.ok) throw new Error('no hay música'); return r.arrayBuffer(); })
       .then(ab => new Promise((ok, mal) => { try { const pr = mCtx.decodeAudioData(ab, ok, mal); if(pr && pr.catch) pr.catch(mal); } catch(e){ mal(e); } }))
       .then(buf => { mBuf = buf; if(mQuiere) mArrancar(); })
-      .catch(() => { mCarga = null; });
+      .catch(() => { mCarga = null; mEstado = 'sin-descarga'; if(mQuiere && !mSrc) mReproductor(); });
     return mCarga;
   }
   function mArrancar(){
@@ -117,8 +123,10 @@
       if(mCtx.state === 'suspended') mCtx.resume();
       mSrc = mCtx.createBufferSource(); mSrc.buffer = mBuf; mSrc.loop = true; mSrc.connect(mGain);
       mGain.gain.cancelScheduledValues(mCtx.currentTime); mGain.gain.setValueAtTime(0.0001, mCtx.currentTime); mGain.gain.linearRampToValueAtTime(VOL_MUSICA, mCtx.currentTime + 1.5);
-      mSrc.start(0);
-    } catch(e){ mSrc = null; }
+      mSrc.start(0); mEstado = 'suena';
+      // Si en 2 segundos el móvil sigue sin dejar sonar la vía del regulador, se prueba con el reproductor normal
+      setTimeout(() => { if(mQuiere && mCtx && mCtx.state !== 'running' && !mEl){ mEstado = 'sin-despertar'; mReproductor(); } }, 2000);
+    } catch(e){ mSrc = null; mEstado = 'error'; mReproductor(); }
   }
   function musica(on, manual){
     try {
@@ -126,15 +134,24 @@
       if(on){
         if(mApagada && !manual) return;
         mQuiere = true;
-        if(!mContexto()) return;
+        if(mEl && !mEl.paused) return;
+        if(!mContexto()){ mReproductor(); return; }
         if(mCtx.state === 'suspended') mCtx.resume();
         if(mBuf) mArrancar(); else mCargar();
       } else {
         mQuiere = false;
+        if(mEl){ try { mEl.pause(); } catch(e){} }
         if(mSrc && mCtx){ const src = mSrc; mSrc = null; mGain.gain.cancelScheduledValues(mCtx.currentTime); mGain.gain.setValueAtTime(mGain.gain.value, mCtx.currentTime); mGain.gain.linearRampToValueAtTime(0.0001, mCtx.currentTime + 2); mFade = setTimeout(() => { try { src.stop(); } catch(e){} }, 2200); }
+        mEstado = '';
       }
     } catch(e){}
   }
+  // Botón ♪: un toque del dedo es lo único que el iPhone deja usar para despertar el sonido
+  function musicaBoton(on){
+    mApagada = !on;
+    if(on){ mQuiere = false; musica(true, true); } else musica(false);
+  }
+  const mSuena = () => !!(mEl && !mEl.paused) || (!!mSrc && !!mCtx && mCtx.state === 'running');
   // ---------- Sonido ----------
   // Se oye con un reproductor normal (<audio>), como el resto de la app: así suena aunque el iPhone tenga
   // el interruptor de silencio puesto. Cada frase se baja una vez, se mira dónde empieza y acaba la voz
@@ -474,5 +491,5 @@
   window.addEventListener('load', () => setTimeout(porEnlace, 2500));
   window.addEventListener('hashchange', porEnlace);
 
-  window.acgolfTele = { montar, actualizar, quitar, guion, _parar: parar, _hablando: () => hablando, _reposo: () => mesa(null), _musica: musica, _musicaBoton: musicaBoton, _musicaSuena: () => !!mSrc && !!mCtx && mCtx.state === 'running', _musicaApagada: () => mApagada, claveNombre, _reproducir: reproducir, _avisos: () => avisos.map(a => a.pasos.map(p => p.q + ':' + p.clips.join('+')).join(' / ')) };
+  window.acgolfTele = { montar, actualizar, quitar, guion, _parar: parar, _hablando: () => hablando, _reposo: () => mesa(null), _musica: musica, _musicaBoton: musicaBoton, _musicaSuena: mSuena, _musicaEstado: () => mEstado, _musicaApagada: () => mApagada, claveNombre, _reproducir: reproducir, _avisos: () => avisos.map(a => a.pasos.map(p => p.q + ':' + p.clips.join('+')).join(' / ')) };
 })();
