@@ -1,0 +1,11 @@
+-- 28-nov-2026 · SOLO base de PRUEBAS por ahora.
+-- avisos_otros_grupos() y ryder_mia(): la inscripción a una Ryder ya no se avisa cuando esa Ryder está creada con sus partidos
+-- (una fila «Ryder Cup» del mismo grupo con duelos y los mismos dos nombres de equipo que la inscripción).
+-- Condición añadida en las dos funciones (en la rama 'ryder' de avisos_otros_grupos y al final de ryder_mia):
+--   and not exists (
+--     select 1 from rounds rc
+--      where rc.grupo_id = r.grupo_id and rc.round_name = 'Ryder Cup'
+--        and exists (select 1 from jsonb_array_elements(rc.match_groups) d where d ? 'duelo')
+--        and (select array[lower(m.e->'meta'->>'nombreA'), lower(m.e->'meta'->>'nombreB')] from jsonb_array_elements(rc.match_groups) m(e) where m.e ? 'meta' limit 1)
+--            <@ (select array_agg(lower(q->>'nombre')) from jsonb_array_elements(r.match_groups) q where q ? 'equipo'))
+-- El texto completo de las dos funciones está en las migraciones «avisos_otros_grupos_sin_ryder_creada» y «ryder_mia_sin_ryder_creada» de la base de pruebas.
