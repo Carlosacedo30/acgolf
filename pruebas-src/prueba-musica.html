@@ -10,14 +10,14 @@
  #est{margin-top:16px;padding:14px;border:1px solid #E9CF8C;border-radius:14px;background:rgba(255,255,255,.06);white-space:pre-line;font-weight:600}
 </style></head><body>
 <h1>Prueba de música</h1>
-<p>Toca cada botón y dime en cuál oyes música. Sube el volumen del móvil.</p>
+<p>Suena <b>tu</b> música (la del servidor). Toca cada botón y dime en cuál la oyes. Sube el volumen del móvil.</p>
 <button id="a">1 · Reproductor normal</button>
 <button id="b">2 · WebAudio (se mezcla)</button>
 <button id="c">3 · Las dos a la vez</button>
 <button id="d">Parar todo</button>
 <div id="est">Esperando…</div>
 <script>
-var URLM='tv-musica.mp3?v=1',est=document.getElementById('est'),el=null,ctx=null,g=null,fu=null,buf=null;
+var URLM='https://qjtsjcfalettgvrlwwnr.supabase.co/storage/v1/object/public/voces-directo/tv/musica.mp3',est=document.getElementById('est'),el=null,ctx=null,g=null,fu=null,buf=null;
 function di(t){est.textContent=t;}
 function pon(){ if(!el){ el=new Audio(); el.loop=true; el.src=URLM; el.volume=0.4; } return el; }
 document.getElementById('a').onclick=function(){

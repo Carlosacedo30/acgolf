@@ -95,7 +95,11 @@
   //  2) se pasa a WebAudio, que sí se mezcla con la voz. Se le dice al móvil que esto es «música» (audioSession)
   //     para que suene aunque tenga puesto el interruptor de silencio.
   // Sin botón: arranca con el primer toque del dedo en la pantalla.
-  const MUSICA = 'tv-musica.mp3?v=1';
+  // Primero la música de siempre (la del servidor, tv/musica.mp3); si no se pudiera bajar, la de repuesto de la propia web
+  const MUSICAS = [VOCES_X.replace('/v1/', '/tv/') + 'musica.mp3', 'tv-musica.mp3?v=1'];
+  let mi = 0;
+  const MUSICA = () => MUSICAS[mi];
+  const mOtra = () => { if(mi < MUSICAS.length - 1){ mi++; mCarga = null; mBuf = null; if(mEl){ try { mEl.src = MUSICA(); mEl.load(); } catch(e){} } return true; } return false; };
   const VOL_MUSICA = 0.3;
   let mEl = null, mCtx = null, mGain = null, mFuente = null, mBuf = null, mCarga = null;
   let mQuiere = false, mEstado = '', mModo = '', mVigila = null;
@@ -103,7 +107,9 @@
   function mElDa(){
     if(!mEl){
       mEl = new Audio(); mEl.loop = true; mEl.preload = 'auto'; mEl.setAttribute('playsinline', '');
-      mEl.volume = VOL_MUSICA; mEl.onerror = () => { mEstado = 'sin-descarga'; }; mEl.src = MUSICA;
+      mEl.volume = VOL_MUSICA;
+      mEl.onerror = () => { if(mOtra()){ if(mQuiere) try { mEl.play(); } catch(e){} } else mEstado = 'sin-descarga'; };
+      mEl.src = MUSICA();
     }
     return mEl;
   }
@@ -117,7 +123,7 @@
     if(mCarga) return mCarga;
     mCarga = (async () => {
       const c = mCtxDa(); if(!c) throw new Error('sin webaudio');
-      const r = await fetch(MUSICA); if(!r.ok) throw new Error('sin música');
+      const r = await fetch(MUSICA()); if(!r.ok) throw new Error('sin música');
       const ab = await r.arrayBuffer();
       return await new Promise((ok, mal) => { try { const p = c.decodeAudioData(ab, ok, mal); if(p && p.then) p.then(ok, mal); } catch(e){ mal(e); } });
     })();
@@ -130,7 +136,9 @@
   async function mWeb(){
     const c = mCtxDa(); if(!c){ mEstado = 'sin-webaudio'; return; }
     if(c.state === 'suspended'){ try { await c.resume(); } catch(e){} }
-    let buf; try { buf = mBuf = mBuf || await mBajar(); } catch(e){ mEstado = 'sin-descarga'; return; }
+    let buf;
+    try { buf = mBuf = mBuf || await mBajar(); }
+    catch(e){ if(mOtra()){ try { buf = mBuf = await mBajar(); } catch(e2){ mEstado = 'sin-descarga'; return; } } else { mEstado = 'sin-descarga'; return; } }
     if(!mQuiere) return;
     try { if(mFuente) mFuente.stop(); } catch(e){}
     try {
