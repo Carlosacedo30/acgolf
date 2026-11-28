@@ -229,3 +229,9 @@ html.in-on body .og-juego .og-sub{ color:#B5BFD0 !important; }
   html.in-on #riOverlay .ri-dos .ri-tj{ padding:12px 10px; }
 }
 html.in-on #ryOverlay .ry-cerrada{ display:flex; align-items:center; justify-content:center; margin-top:12px; min-height:52px; border-radius:999px; background:#1B5E20; color:#fff; font:800 18px Archivo, system-ui, sans-serif; }
+html.in-on #ryOverlay .ry-hist{ display:block; width:100%; text-align:left; margin-top:12px; padding:14px; border-radius:18px; border:1.5px solid #E9CF8C; background:linear-gradient(180deg,#2A5AA6,#16315C); color:#fff; cursor:pointer; }
+html.in-on #ryOverlay .ry-hist small{ display:block; color:#DCE5F4; font:600 14px Barlow, system-ui, sans-serif; }
+html.in-on #ryOverlay .ry-hist b{ display:block; margin-top:3px; font:900 19px Archivo, system-ui, sans-serif; overflow-wrap:anywhere; }
+html.in-on #ryOverlay .ry-hist span{ display:block; margin-top:5px; font:700 16px Barlow, system-ui, sans-serif; color:#E9CF8C; overflow-wrap:anywhere; }
+html.in-on #ryOverlay .ry-hist:active{ transform:scale(.97); }
+html.in-on #ryOverlay .ry-fila.ry-solo{ cursor:default; }
