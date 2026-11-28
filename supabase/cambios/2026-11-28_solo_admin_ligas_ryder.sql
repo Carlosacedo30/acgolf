@@ -1,0 +1,9 @@
+-- 28-nov-2026 · NORMA DE CARLOS: ligas y Ryder solo las crea el administrador. SIN APLICAR (pendiente del permiso de Carlos).
+-- Hoy la política de inserción de «rounds» solo exige administrador para 'Ryder Cup'; cualquier jugador puede abrir una 'Inscripción Ryder'.
+-- Cambio propuesto para la base REAL (svnkgmbfanwftncopqjg). En PRUEBAS hay además una política «Allow anon insert» con true que habría que revisar aparte.
+-- drop policy "Allow anon insert" on public.rounds;
+-- create policy "Allow anon insert" on public.rounds for insert with check (
+--   (grupo_id = mi_grupo())
+--   and exists (select 1 from perfiles where perfiles.user_id = auth.uid())
+--   and (round_name is null or round_name not in ('Ryder Cup', 'Inscripción Ryder', 'Inscripción Liga', 'Liga de amigos') or is_admin(''::text)));
+-- Antes de aplicarlo: comprobar que ligas.js crea 'Liga de amigos' solo siendo administrador, y que la inscripción de liga (liga-inscripcion.js) también.

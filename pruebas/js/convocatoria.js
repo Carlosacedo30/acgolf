@@ -276,7 +276,7 @@
       h += '<button type="button" class="conv-btn primary" id="convCreateRound">Crear la partida con los apuntados</button>';
     }
     if(isAdmin || window.miPerfilId) h += '<button type="button" class="conv-link" id="convNewBtn">Organizar otro partido</button>';
-    if(isAdmin || organizo){
+    if(isAdmin){
       h += '<button type="button" class="conv-btn borrar" id="convDeleteBtn">' + icono('papelera') + ' Borrar este partido</button>';
     }
     h += '</div>';
