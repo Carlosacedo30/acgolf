@@ -88,55 +88,36 @@
   // Música con regulador de volumen (WebAudio): el iPhone no deja bajar el volumen de un <audio>.
   // Se baja el archivo con fetch (igual que las voces), se decodifica y se repite en bucle por un regulador de volumen.
   // El contexto de sonido se despierta dentro de un toque del dedo (desbloquear) y se pide que suene aunque el móvil esté en silencio.
-  // El iPhone solo deja sonar un <audio> si se arranca DENTRO del toque del dedo, y no deja bajarle el volumen con .volume.
-  // Por eso: en el toque (botón ♪ o «Escuchar») se crea el reproductor, se conecta a un regulador de volumen (WebAudio)
-  // y se pone a sonar en el mismo instante. El archivo se baja como <audio> normal (así no depende de nada más).
-  let mCtx = null, mGain = null, mEl = null, mQuiere = false, mFade = null, mEstado = '';
-  const VOL_MUSICA = 0.22;
+  // Música: un <audio> normal (igual que las voces, que sí suenan en el iPhone), de la misma web (sin permisos raros)
+  // y ya grabada bajita (el iPhone no deja bajar el volumen con código). Se arranca dentro del toque del dedo.
+  let mEl = null, mQuiere = false, mFade = null, mEstado = '';
   let mApagada = false;   // el jugador la apagó con el botón ♪: ya no arranca sola
   function mCrear(){
     if(mEl) return;
-    mEl = new Audio(); mEl.crossOrigin = 'anonymous'; mEl.loop = true; mEl.preload = 'auto'; mEl.setAttribute('playsinline', '');
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if(AC){
-        try { if(navigator.audioSession) navigator.audioSession.type = 'playback'; } catch(e){}
-        mCtx = new AC(); mGain = mCtx.createGain(); mGain.gain.value = VOL_MUSICA; mGain.connect(mCtx.destination);
-        mCtx.createMediaElementSource(mEl).connect(mGain);
-      }
-    } catch(e){ mCtx = null; mGain = null; }
-    if(!mGain) mEl.volume = VOL_MUSICA;
+    mEl = new Audio(); mEl.loop = true; mEl.preload = 'auto'; mEl.setAttribute('playsinline', '');
     mEl.onerror = () => { mEstado = 'sin-descarga'; };
-    mEl.src = VOCES_X.replace('/v1/', '/tv/') + 'musica.mp3';
+    mEl.src = 'tv-musica.mp3?v=1';
   }
   function musica(on, manual){
     try {
       clearTimeout(mFade);
       if(on){
         if(mApagada && !manual) return;
-        mQuiere = true; mCrear();
-        if(mCtx && mCtx.state === 'suspended') mCtx.resume();
-        if(mGain){ mGain.gain.cancelScheduledValues(mCtx.currentTime); mGain.gain.setValueAtTime(0.0001, mCtx.currentTime); mGain.gain.linearRampToValueAtTime(VOL_MUSICA, mCtx.currentTime + 1.5); }
-        mEstado = 'bajando';
+        mQuiere = true; mCrear(); mEstado = 'bajando';
         const pr = mEl.play();
         if(pr && pr.then) pr.then(() => { mEstado = 'suena'; }, e => { mEstado = (e && e.name === 'NotAllowedError') ? 'bloqueada' : 'error'; });
         else mEstado = 'suena';
       } else {
         mQuiere = false; mEstado = '';
-        if(mEl){
-          const el = mEl;
-          if(mGain){ mGain.gain.cancelScheduledValues(mCtx.currentTime); mGain.gain.setValueAtTime(mGain.gain.value, mCtx.currentTime); mGain.gain.linearRampToValueAtTime(0.0001, mCtx.currentTime + 2); mFade = setTimeout(() => { try { el.pause(); } catch(e){} }, 2200); }
-          else { try { el.pause(); } catch(e){} }
-        }
+        if(mEl){ const el = mEl; mFade = setTimeout(() => { try { el.pause(); } catch(e){} }, 300); }
       }
     } catch(e){ mEstado = 'error'; }
   }
-  // Botón ♪: un toque del dedo es lo único que el iPhone deja usar para despertar el sonido
   function musicaBoton(on){
     mApagada = !on;
     if(on) musica(true, true); else musica(false);
   }
-  const mSuena = () => !!mEl && !mEl.paused && mQuiere && (!mCtx || mCtx.state === 'running');
+  const mSuena = () => !!mEl && !mEl.paused && mQuiere;
   // ---------- Sonido ----------
   // Se oye con un reproductor normal (<audio>), como el resto de la app: así suena aunque el iPhone tenga
   // el interruptor de silencio puesto. Cada frase se baja una vez, se mira dónde empieza y acaba la voz
