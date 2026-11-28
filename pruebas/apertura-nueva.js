@@ -21,7 +21,7 @@
     el.id = 'anuncioOverlay'; el.className = 'an-ov';
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '3 bolas gratis con tu pedido');
     el.innerHTML = '<div class="an-caja"><div class="an-ent"><small>PROMOCIÓN DE NUESTRO PATROCINADOR</small>'
-      + '<img src="promo-bolas.jpg?v=1" alt="Pack de 3 bolas TaylorMade SpeedSoft Ink gratis con cualquier pedido en Bolarecuperada. Escribe acgolf en observaciones. Válido hasta el 31 de diciembre de 2026."></div>'
+      + '<img src="promo-bolas-arriba.jpg?v=2" alt="Pack de 3 bolas TaylorMade SpeedSoft Ink gratis con cualquier pedido en Bolarecuperada"><div class="an-pie"><p>Escribe <b>acgolf</b> en observaciones</p><p class="v">Válido hasta el 31 de diciembre de 2026</p><p class="d">Pide ya desde la app acgolf</p></div></div>'
       + '<a class="an-ir" href="' + WEB + '" target="_blank" rel="noopener sponsored">Ir a la tienda</a>'
       + '<button type="button" class="an-cerrar">Cerrar y entrar</button></div>';
     document.body.appendChild(el);
@@ -39,7 +39,7 @@
     const ov = document.createElement('div');
     ov.id = 'aperturaOverlay'; ov.className = 'ap-ov'; ov.setAttribute('aria-label', 'acgolf. El golf entre amigos');
     ov.innerHTML =
-      '<svg class="ap-verde" viewBox="0 0 400 260" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70 Q130 20 260 52 T400 38 V260 H0Z" fill="#DCEBD8"/></svg>'
+      ''
       + '<svg class="ap-arco" viewBox="0 0 393 852" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="apga" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#C9A54A" stop-opacity="0"/><stop offset=".7" stop-color="#C9A54A" stop-opacity=".9"/><stop offset="1" stop-color="#B8923A"/></linearGradient>'
       + '<radialGradient id="apb" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#AEBBD3"/></radialGradient></defs>'
       + '<path class="l" pathLength="1" d="M-20 330 C90 250 240 160 346 150" fill="none" stroke="url(#apga)" stroke-width="2.5" stroke-linecap="round"/>'
@@ -48,8 +48,9 @@
       + '<svg class="ap-bola" viewBox="0 0 52 52"><defs><radialGradient id="apb2" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#AEBBD3"/></radialGradient></defs><circle cx="26" cy="26" r="23" fill="url(#apb2)" stroke="#C9A54A" stroke-width="3"/>' + BOLA + '</svg>'
       + '<svg class="ap-asta" viewBox="0 0 38 96"><rect x="4" y="6" width="11" height="84" rx="3" fill="#16315C"/><polygon points="15,6 38,15 15,24" fill="#E5484D"/></svg><span>f</span></div>'
       + '<p class="ap-lema">EL GOLF ENTRE AMIGOS</p><div class="ap-fil"></div></div>'
+      + '<div class="ap-verde">'
       + '<div class="ap-pat"><small>CON LA COLABORACIÓN DE</small><div class="ap-tar"><img src="promo-bolas-mini.jpg?v=1" alt=""><div><b>Bolarecuperada</b><span>Bolas de golf recuperadas</span></div></div></div>'
-      + '<div class="ap-carga"><i style="animation-duration:' + (corto ? 1.5 : MS / 1000) + 's"></i></div>';
+      + '<div class="ap-carga"><i style="animation-duration:' + (corto ? 1.5 : MS / 1000) + 's"></i></div></div>';
     document.body.appendChild(ov);
     let hecho = false;
     const fin = () => {
