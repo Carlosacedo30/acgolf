@@ -185,7 +185,8 @@
     // Habla con las voces grabadas; si el móvil no deja sonar, espera el tiempo mínimo en silencio
     const ini = Date.now(); let r;
     try { r = await T_()._reproducir(pasos); } catch(e){ r = false; }
-    const resto = minMs - (Date.now() - ini); if(resto > 0) await espera(resto, g);
+    // Si han hablado de verdad, solo una pausa corta; el tiempo mínimo largo es para cuando no hay voz (así no hay huecos mudos)
+    const resto = (r === true && pasos && pasos.length ? Math.min(minMs, 1800) : minMs) - (Date.now() - ini); if(resto > 0) await espera(resto, g);
     return r;
   }
   function rotar(on){
