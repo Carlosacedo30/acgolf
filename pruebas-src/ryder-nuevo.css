@@ -235,3 +235,8 @@ html.in-on #ryOverlay .ry-hist b{ display:block; margin-top:3px; font:900 19px A
 html.in-on #ryOverlay .ry-hist span{ display:block; margin-top:5px; font:700 16px Barlow, system-ui, sans-serif; color:#E9CF8C; overflow-wrap:anywhere; }
 html.in-on #ryOverlay .ry-hist:active{ transform:scale(.97); }
 html.in-on #ryOverlay .ry-fila.ry-solo{ cursor:default; }
+
+/* Ryder pasada: en móviles estrechos los nombres no se parten; se apilan: equipo A, resultado, equipo B */
+html.in-on #ryOverlay .ry-fila.ry-solo{ display:grid; grid-template-columns:minmax(0,1fr); gap:6px; justify-items:center; text-align:center; }
+html.in-on #ryOverlay .ry-fila.ry-solo .ry-j{ display:flex; flex-direction:column; align-items:center; width:100%; text-align:center; overflow-wrap:anywhere; }
+html.in-on #ryOverlay .ry-fila.ry-solo .ry-j span{ display:block; }
