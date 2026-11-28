@@ -96,10 +96,13 @@
   //     para que suene aunque tenga puesto el interruptor de silencio.
   // Sin botón: arranca con el primer toque del dedo en la pantalla.
   // Primero la música de siempre (la del servidor, tv/musica.mp3); si no se pudiera bajar, la de repuesto de la propia web
-  const MUSICAS = [VOCES_X.replace('/v1/', '/tv/') + 'musica.mp3', 'tv-musica.mp3?v=1'];
+  // OJO: la carpeta de la música es la de al lado de «v1» (…/voces-directo/tv/), no se puede cambiar el «/v1/» de
+  // «/storage/v1/object/», que es parte de la dirección del servidor. Este era el fallo por el que nunca sonó.
+  const MUSICAS = [VOCES_X.replace(/v1\/$/, 'tv/') + 'musica.mp3', 'tv-musica.mp3?v=1'];
   let mi = 0;
   const MUSICA = () => MUSICAS[mi];
-  const mOtra = () => { if(mi < MUSICAS.length - 1){ mi++; mCarga = null; mBuf = null; if(mEl){ try { mEl.src = MUSICA(); mEl.load(); } catch(e){} } return true; } return false; };
+  let mFallo = '';
+  const mOtra = () => { if(mi < MUSICAS.length - 1){ mFallo = 'fallo-servidor'; mi++; mCarga = null; mBuf = null; if(mEl){ try { mEl.src = MUSICA(); mEl.load(); } catch(e){} } return true; } return false; };
   const VOL_MUSICA = 0.3;
   let mEl = null, mCtx = null, mGain = null, mFuente = null, mBuf = null, mCarga = null;
   let mQuiere = false, mEstado = '', mModo = '', mVigila = null;
@@ -467,7 +470,7 @@
     diagT = setInterval(() => {
       const d = document.querySelector('#vvOverlay .vt-diag'); if(!d){ clearInterval(diagT); return; }
       const n = mEl ? mEl.currentTime.toFixed(1) + (mEl.paused ? ' paro' : ' anda') : 'no hay';
-      d.textContent = '\u266a ' + (mEstado || 'sin pedir') + ' | modo ' + (mModo || '-') + ' | normal ' + n + ' | web ' + (mCtx ? mCtx.state : '-') + ' | v35';
+      d.textContent = '\u266a ' + (mEstado || 'sin pedir') + ' | ' + (mi === 0 ? 'TU MUSICA (servidor)' : 'REPUESTO (' + (mFallo || '?') + ')') + ' | modo ' + (mModo || '-') + ' | normal ' + n + ' | web ' + (mCtx ? mCtx.state : '-') + ' | v37';
     }, 1000);
     clearInterval(reloj); reloj = setInterval(pintarReloj, 30000);
     // Al entrar, se intenta empezar solos (vienen de tocar «Seguir en vivo»); si el móvil no deja, sale el botón
