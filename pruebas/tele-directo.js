@@ -389,7 +389,7 @@
   }
 
   // ---------- La pantalla ----------
-  let ronda = null, codigo = null, reloj = null, empezado = false;
+  let ronda = null, codigo = null, reloj = null, empezado = false, diagT = null;
 
   // ---------- Lola y Curro vuelven a hablar solos cuando pasa algo importante ----------
   // Cambio de líder, empate arriba, birdie o águila, un hoyo desastroso y la recta final (hoyo 15).
@@ -453,6 +453,7 @@
       + '<button type="button" class="vt-grande" aria-label="Ver a pantalla completa">⤢</button></div>'
       + '<div class="vt-bajo"><div class="vt-reloj"></div><div class="vt-marcador"><div class="vt-cinta"></div></div></div>'
       + '<button type="button" class="vt-oir">🔊 <span>Escuchar a Lola y Curro</span></button>'
+      + '<div class="vt-diag" style="position:absolute;z-index:7;top:20cqw;left:3cqw;max-width:60cqw;padding:5px 9px;border-radius:9px;background:rgba(0,0,0,.8);border:1px solid #E9CF8C;color:#E9CF8C;font:700 11px/1.3 monospace;pointer-events:none"></div>'
       + '</div>';
     sitio.querySelector('.vt-oir').onclick = () => { desbloquear(); if(window.acgolfTeleDir) window.acgolfTeleDir({ inicio: true, toque: true }); else reproducir(guion(ronda)); };
     sitio.querySelector('.vt-grande').onclick = () => {
@@ -461,6 +462,13 @@
     };
     actualizar(round);
     musicaAlPrimerToque();   // sin botón: la música entra con el primer toque del dedo en la pantalla
+    // Cartelito temporal para ver qué hace la música en el móvil de verdad (se quitará cuando esté resuelto)
+    clearInterval(diagT);
+    diagT = setInterval(() => {
+      const d = document.querySelector('#vvOverlay .vt-diag'); if(!d){ clearInterval(diagT); return; }
+      const n = mEl ? mEl.currentTime.toFixed(1) + (mEl.paused ? ' paro' : ' anda') : 'no hay';
+      d.textContent = '\u266a ' + (mEstado || 'sin pedir') + ' | modo ' + (mModo || '-') + ' | normal ' + n + ' | web ' + (mCtx ? mCtx.state : '-') + ' | v35';
+    }, 1000);
     clearInterval(reloj); reloj = setInterval(pintarReloj, 30000);
     // Al entrar, se intenta empezar solos (vienen de tocar «Seguir en vivo»); si el móvil no deja, sale el botón
     setTimeout(() => { if(!empezado){ empezado = true; if(window.acgolfTeleDir) window.acgolfTeleDir({ inicio: true }); else reproducir(guion(ronda)); } }, 600);
