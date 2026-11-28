@@ -238,7 +238,7 @@
     vt0.appendChild(f); requestAnimationFrame(() => f.classList.add('on'));
     await espera(4500, g); f.classList.remove('on'); setTimeout(() => f.remove(), 900); if(!vive(g)) return;
     setModo('rot'); vistaForzada = vClasif; pinta();
-    const vt = vtEl(); if(vt && !vt.querySelector('.tv-otra')){ const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'tv-otra'; bt.textContent = '↺ Ver la emisión otra vez'; bt.onclick = () => { bt.remove(); T_()._musica && T_()._musica(true); window.acgolfTeleDir({ inicio: true }); }; vt.appendChild(bt); }
+    const vt = vtEl(); if(vt && !vt.querySelector('.tv-otra')){ const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'tv-otra'; bt.textContent = '↺ Ver la emisión otra vez'; bt.onclick = () => { bt.remove(); T_()._musica && T_()._musica(true, true); window.acgolfTeleDir({ inicio: true }); }; vt.appendChild(bt); }
   }
   // ---------- El resumen final: la misma emisión, con el ganador en pantalla negra, el podio y las cervezas ----------
   async function programaFinal(g, P, D){

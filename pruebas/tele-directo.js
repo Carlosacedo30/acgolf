@@ -157,9 +157,15 @@
     if(mSuenaEl()){ mModo = 'normal'; mEstado = 'suena'; return; }
     mWeb();
   }
-  function musica(on){
+  // Cuando la emisión termina, la música queda APAGADA: ni un toque en la pantalla ni nada la vuelve a encender.
+  // Solo vuelve con «Ver la emisión otra vez» o cuando empieza otra emisión (forzar = true).
+  let mFin = false;
+  function musica(on, forzar){
     try {
+      if(on && mFin && !forzar) return;
+      if(on && forzar) mFin = false;
       if(!on){
+        mFin = true;
         mQuiere = false; mEstado = ''; mModo = ''; clearInterval(mVigila); mVigila = null;
         try { if(mFuente){ mFuente.stop(); mFuente = null; } } catch(e){}
         try { if(mEl) mEl.pause(); } catch(e){}
@@ -303,7 +309,7 @@
         if(cola !== mia) return;
         mesa(p.q);
         const r = await tocar(s, moverBoca);
-        if(r === 'ok'){ suena = true; musica(true); }
+        if(r === 'ok'){ suena = true; musica(true, true); }
         if(r === 'bloqueado'){ hablando = false; mesa(null); rotulo(''); cola = []; botonOir(true, 'Escuchar a Lola y Curro'); return false; }
       }
       mesa(null);
@@ -466,6 +472,7 @@
   function montar(code, round){
     const sitio = document.querySelector('#vvOverlay .vt-sitio'); if(!sitio) return;
     codigo = code; ronda = round; empezado = false; antes = null; avisos = []; ultimoAviso = Date.now();
+    mFin = false;
     sitio.innerHTML = '<div class="vt" role="region" aria-label="acgolf TV, partida en directo">'
       + '<div class="vt-fondo"></div>'
       + '<div class="vt-logo">acgolf <b>TV</b></div>'
