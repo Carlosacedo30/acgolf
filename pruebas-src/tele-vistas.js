@@ -142,7 +142,8 @@
     return '<div class="tv-card tv-podio"><h4><span>EL PODIO</span><span>RESULTADO FINAL</span></h4><div class="tv-pds">' + cols + '</div></div>';
   }
   const VISTAS = [vClasif, vHoyo, vGrupos];
-  const ordenVistas = fase => fase === 'inicio' ? [vGrupos, vHoyo, vClasif] : fase === 'final' ? [vClasif, vHoyo, vClasif, vGrupos] : fase === 'fin' ? [vPodio, vClasif, vGrupos] : VISTAS;
+  const rtyV = () => { try { return (window.acgolfRyderTele && window.acgolfRyderTele.vistas()) || []; } catch(e){ return []; } };
+  const ordenVistas = fase => (fase === 'inicio' ? [vGrupos, vHoyo, vClasif] : fase === 'final' ? [vClasif, vHoyo, vClasif, vGrupos] : fase === 'fin' ? [vPodio, vClasif, vGrupos] : VISTAS).concat(fase === 'fin' ? [] : rtyV());
 
   function pinta(){
     const cap = document.querySelector('#vvOverlay .tv-cap'); if(!cap || !ronda) return;
@@ -395,9 +396,9 @@
   function arrancar(){
     const T = window.acgolfTele; if(!T || T._tv) return; T._tv = true;
     const m0 = T.montar, a0 = T.actualizar, q0 = T.quitar;
-    T.montar = function(code, round){ const r = m0.apply(this, arguments); try { engancharse(code, round); } catch(e){} return r; };
+    T.montar = function(code, round){ const r = m0.apply(this, arguments); try { engancharse(code, round); if(window.acgolfRyderTele) window.acgolfRyderTele.vigilar(true); } catch(e){} return r; };
     T.actualizar = function(round){ const r = a0.apply(this, arguments); try { ronda = round; mirarNovedades(); } catch(e){} return r; };
-    T.quitar = function(){ gen++; clearInterval(rotT); rotT = null; ronda = null; memoria = null; pend = []; ocupado = false; return q0.apply(this, arguments); };
+    T.quitar = function(){ try { if(window.acgolfRyderTele) window.acgolfRyderTele.vigilar(false); } catch(e){} gen++; clearInterval(rotT); rotT = null; ronda = null; memoria = null; pend = []; ocupado = false; return q0.apply(this, arguments); };
     T.montarFinal = montarFinal; T._tvEvento = evento; T._tvPinta = pinta; T._tvModo = setModo;
   }
   if(window.acgolfTele) arrancar(); else window.addEventListener('load', () => setTimeout(arrancar, 300));
