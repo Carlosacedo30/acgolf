@@ -20,7 +20,9 @@
   const VOCES_X = 'https://qjtsjcfalettgvrlwwnr.supabase.co/storage/v1/object/public/voces-directo/v1/';
   const NUEVOS = ['n-javier','n-aitor','n-carlitos','n-cesar','n-chente','n-covadonga','n-enrique','n-isidro','n-juanma','n-miguel','n-moises'];
   const esNueva = k => k.indexOf('x-') === 0 || NUEVOS.indexOf(k) >= 0;
-  const urlVoz = k => (esNueva(k) ? VOCES_X : VOCES) + k + '.mp3';
+  // Los números de hoyo y sus frases (x-hoyo-a, x-hoyo-b, x-h1…x-h18) viven en la carpeta voz-hoyos/ de la propia web
+  const esHoyo = k => /^x-(hoyo-[ab]|h\d+)$/.test(k);
+  const urlVoz = k => esHoyo(k) ? 'voz-hoyos/' + k + '.mp3?v=1' : (esNueva(k) ? VOCES_X : VOCES) + k + '.mp3';
   // Vídeos nuevos del plató (28-nov-2026): Lola y Curro oficiales juntos en la mesa; la boca se mueve solo cuando suena la voz
   const VIDEOS = { lola: ['tv-mesa-b.mp4?v=1'], curro: ['tv-mesa-curro.mp4?v=1'] };
 
@@ -373,6 +375,12 @@
     // Siempre se cuenta por dónde van (antes, entre el hoyo 5 y la mitad, no se decía nada y quedaba un hueco)
     const dnd = porDonde(t) || 'Hoyo ' + window.etqV(av.num);
     const varios = gruposConHoyo(t).length > 1;   // con varios grupos el rótulo ya es largo: no se le añade nada
+    // Lola dice en voz alta por qué hoyo van: «Van por el hoyo» + el número (x-hoyo-a + x-h1…x-h18).
+    // Con varios grupos, una sola frase («cada grupo va por un hoyo, los tenéis en pantalla»): x-hoyo-b.
+    // Mientras esas grabaciones no estén subidas, el paso se salta solo y el hoyo se sigue viendo escrito.
+    const gsH = gruposConHoyo(t);
+    const clipsHoyo = varios ? ['x-hoyo-b'] : (gsH[0] && gsH[0].num >= 1 && gsH[0].num <= 18 ? ['x-hoyo-a', 'x-h' + gsH[0].num] : []);
+    if(clipsHoyo.length) L(clipsHoyo, dnd);
     const mas = txt => varios ? dnd : dnd + ' · <b>' + txt + '</b>';
     if(hoyo <= 4) L('l-empieza', mas('está todo por decidir'));
     else if(hoyo >= NH(t) - 3) pasos.push(pasoFinal(mas('¡se decide en los últimos hoyos!')));
