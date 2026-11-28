@@ -95,14 +95,10 @@
   //  2) se pasa a WebAudio, que sí se mezcla con la voz. Se le dice al móvil que esto es «música» (audioSession)
   //     para que suene aunque tenga puesto el interruptor de silencio.
   // Sin botón: arranca con el primer toque del dedo en la pantalla.
-  // Primero la música de siempre (la del servidor, tv/musica.mp3); si no se pudiera bajar, la de repuesto de la propia web
-  // OJO: la carpeta de la música es la de al lado de «v1» (…/voces-directo/tv/), no se puede cambiar el «/v1/» de
-  // «/storage/v1/object/», que es parte de la dirección del servidor. Este era el fallo por el que nunca sonó.
-  const MUSICAS = [VOCES_X.replace(/v1\/$/, 'tv/') + 'musica.mp3', 'tv-musica.mp3?v=1'];
-  let mi = 0;
-  const MUSICA = () => MUSICAS[mi];
-  let mFallo = '';
-  const mOtra = () => { if(mi < MUSICAS.length - 1){ mFallo = 'fallo-servidor'; mi++; mCarga = null; mBuf = null; if(mEl){ try { mEl.src = MUSICA(); mEl.load(); } catch(e){} } return true; } return false; };
+  // La música de siempre, la del servidor: …/voces-directo/tv/musica.mp3
+  // OJO: solo se cambia el «v1/» del final. El «/v1/» de «/storage/v1/object/» es parte de la dirección del
+  // servidor y no se toca: cambiarlo fue el fallo por el que la música no sonó nunca (28-nov-2026).
+  const MUSICA = VOCES_X.replace(/v1\/$/, 'tv/') + 'musica.mp3';
   const VOL_MUSICA = 0.3;
   let mEl = null, mCtx = null, mGain = null, mFuente = null, mBuf = null, mCarga = null;
   let mQuiere = false, mEstado = '', mModo = '', mVigila = null;
@@ -111,8 +107,8 @@
     if(!mEl){
       mEl = new Audio(); mEl.loop = true; mEl.preload = 'auto'; mEl.setAttribute('playsinline', '');
       mEl.volume = VOL_MUSICA;
-      mEl.onerror = () => { if(mOtra()){ if(mQuiere) try { mEl.play(); } catch(e){} } else mEstado = 'sin-descarga'; };
-      mEl.src = MUSICA();
+      mEl.onerror = () => { mEstado = 'sin-descarga'; };
+      mEl.src = MUSICA;
     }
     return mEl;
   }
@@ -126,7 +122,7 @@
     if(mCarga) return mCarga;
     mCarga = (async () => {
       const c = mCtxDa(); if(!c) throw new Error('sin webaudio');
-      const r = await fetch(MUSICA()); if(!r.ok) throw new Error('sin música');
+      const r = await fetch(MUSICA); if(!r.ok) throw new Error('sin música');
       const ab = await r.arrayBuffer();
       return await new Promise((ok, mal) => { try { const p = c.decodeAudioData(ab, ok, mal); if(p && p.then) p.then(ok, mal); } catch(e){ mal(e); } });
     })();
@@ -139,9 +135,7 @@
   async function mWeb(){
     const c = mCtxDa(); if(!c){ mEstado = 'sin-webaudio'; return; }
     if(c.state === 'suspended'){ try { await c.resume(); } catch(e){} }
-    let buf;
-    try { buf = mBuf = mBuf || await mBajar(); }
-    catch(e){ if(mOtra()){ try { buf = mBuf = await mBajar(); } catch(e2){ mEstado = 'sin-descarga'; return; } } else { mEstado = 'sin-descarga'; return; } }
+    let buf; try { buf = mBuf = mBuf || await mBajar(); } catch(e){ mEstado = 'sin-descarga'; return; }
     if(!mQuiere) return;
     try { if(mFuente) mFuente.stop(); } catch(e){}
     try {
@@ -392,7 +386,7 @@
   }
 
   // ---------- La pantalla ----------
-  let ronda = null, codigo = null, reloj = null, empezado = false, diagT = null;
+  let ronda = null, codigo = null, reloj = null, empezado = false;
 
   // ---------- Lola y Curro vuelven a hablar solos cuando pasa algo importante ----------
   // Cambio de líder, empate arriba, birdie o águila, un hoyo desastroso y la recta final (hoyo 15).
@@ -456,7 +450,6 @@
       + '<button type="button" class="vt-grande" aria-label="Ver a pantalla completa">⤢</button></div>'
       + '<div class="vt-bajo"><div class="vt-reloj"></div><div class="vt-marcador"><div class="vt-cinta"></div></div></div>'
       + '<button type="button" class="vt-oir">🔊 <span>Escuchar a Lola y Curro</span></button>'
-      + '<div class="vt-diag" style="position:absolute;z-index:7;top:20cqw;left:3cqw;max-width:60cqw;padding:5px 9px;border-radius:9px;background:rgba(0,0,0,.8);border:1px solid #E9CF8C;color:#E9CF8C;font:700 11px/1.3 monospace;pointer-events:none"></div>'
       + '</div>';
     sitio.querySelector('.vt-oir').onclick = () => { desbloquear(); if(window.acgolfTeleDir) window.acgolfTeleDir({ inicio: true, toque: true }); else reproducir(guion(ronda)); };
     sitio.querySelector('.vt-grande').onclick = () => {
@@ -465,13 +458,6 @@
     };
     actualizar(round);
     musicaAlPrimerToque();   // sin botón: la música entra con el primer toque del dedo en la pantalla
-    // Cartelito temporal para ver qué hace la música en el móvil de verdad (se quitará cuando esté resuelto)
-    clearInterval(diagT);
-    diagT = setInterval(() => {
-      const d = document.querySelector('#vvOverlay .vt-diag'); if(!d){ clearInterval(diagT); return; }
-      const n = mEl ? mEl.currentTime.toFixed(1) + (mEl.paused ? ' paro' : ' anda') : 'no hay';
-      d.textContent = '\u266a ' + (mEstado || 'sin pedir') + ' | ' + (mi === 0 ? 'TU MUSICA (servidor)' : 'REPUESTO (' + (mFallo || '?') + ')') + ' | modo ' + (mModo || '-') + ' | normal ' + n + ' | web ' + (mCtx ? mCtx.state : '-') + ' | v37';
-    }, 1000);
     clearInterval(reloj); reloj = setInterval(pintarReloj, 30000);
     // Al entrar, se intenta empezar solos (vienen de tocar «Seguir en vivo»); si el móvil no deja, sale el botón
     setTimeout(() => { if(!empezado){ empezado = true; if(window.acgolfTeleDir) window.acgolfTeleDir({ inicio: true }); else reproducir(guion(ronda)); } }, 600);
