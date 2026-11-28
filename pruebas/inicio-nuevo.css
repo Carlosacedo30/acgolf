@@ -274,3 +274,6 @@ html.in-on .og-partido .og-ry-mar i{ width:10px; height:10px; border-radius:50%;
 html.in-on .og-partido .og-ry-mar em{ color:#C9D2E3; font-style:normal; }
 html.in-on .og-partido .og-tu{ display:block; margin-top:10px; padding-top:8px; border-top:1px solid rgba(217,190,122,.35); color:#E9CF8C; font:800 11px Archivo, system-ui, sans-serif; letter-spacing:.1em; text-transform:uppercase; }
 html.in-on .og-partido .og-ir{ background:none !important; border:1.5px solid #D9BE7A; color:#E9CF8C !important; }
+/* Tarjetas de la Ryder en el Inicio: «EN DIRECTO» y resultado del partido finalizado */
+html.in-on .og-vivo .og-tu, html.in-on .og-resul .og-tu{ font:900 19px/1.25 Archivo, system-ui, sans-serif; letter-spacing:0; text-transform:none; color:#fff; border-top:0; padding-top:0; }
+html.in-on .og-vivo .og-ir, html.in-on .og-resul .og-ir{ display:block; margin-top:12px; padding:13px; border-radius:999px; text-align:center; font:900 16px Archivo, system-ui, sans-serif; letter-spacing:.04em; background:none !important; border:1.5px solid #D9BE7A; color:#E9CF8C !important; }

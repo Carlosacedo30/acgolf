@@ -16,6 +16,8 @@
     [/^¿Eres/, 'Sí, soy yo', 'No soy yo', false],
     [/^¿Seguro que tu correo/, 'Sí, está bien', 'Voy a corregirlo', false],
     [/^¿Salir sin guardar|sin guardar/, 'Salir sin guardar', 'Seguir aquí', true],
+    [/^¿Seguro que quieres finalizar/, 'Finalizar', 'Todavía no', false],
+    [/^¿Reabrir/, 'Reabrir', 'No', false],
     [/^¿Entregas/, 'Entregar', 'Todavía no', false],
     [/^¿Cerrar la tarjeta/, 'Cerrar la tarjeta', 'No', false],
     [/^¿Crear la partida/, 'Crear la partida', 'Ahora no', false],
