@@ -180,7 +180,26 @@
   const T_ = () => window.acgolfTele || {};
   const espera = (ms, g) => new Promise(ok => { const t = setTimeout(ok, ms); });
   const vive = g => g === gen && !!ronda && !!vtEl();
-  function setModo(m){ modo = m; const vt = vtEl(); if(vt) vt.dataset.modo = m; }
+  function setModo(m){
+    modo = m; const vt = vtEl(); if(vt) vt.dataset.modo = m;
+    if(m !== 'hoyo'){ const c = document.querySelector('#vvOverlay .tv-cap'); if(c) c.classList.remove('grande'); }   // la tarjeta grande solo en modo hoyo
+  }
+  // Mientras Lola dice por qué hoyo van, sale la tarjeta de ese hoyo en grande; al acabar, se vuelve a donde se estaba.
+  let antesHoyo = null;
+  window.acgolfTeleHoyo = function(on){
+    if(!ronda || !vtEl()) return;
+    const cp = document.querySelector('#vvOverlay .tv-cap'); if(!cp) return;
+    if(on){
+      if(modo !== 'rot' && modo !== 'host' && modo !== 'intro') return;   // en pantalla negra de evento no se toca
+      antesHoyo = modo;
+      rotar(false); setModo('hoyo'); vistaForzada = vHoyo; pinta(); cp.classList.add('grande');
+    } else if(antesHoyo){
+      const m = antesHoyo; antesHoyo = null;
+      if(modo !== 'hoyo') return;   // el director ya cambió de pantalla por su cuenta
+      setModo(m);
+      if(m === 'rot') rotar(true); else { vistaForzada = null; marcas(); }
+    }
+  };
   async function decir(pasos, minMs, g){
     // Habla con las voces grabadas; si el móvil no deja sonar, espera el tiempo mínimo en silencio
     const ini = Date.now(); let r; const hay = !!(pasos && pasos.length);
