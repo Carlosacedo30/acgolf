@@ -2,7 +2,7 @@
    Colores del diseño nuevo: azul #2A5AA6→#16315C, dorado #E9CF8C, rojo #C62B3A, texto blanco. Contraste mínimo 4,5:1. */
 .vt.tv-on{ container-type:inline-size; }
 /* Fondo de plató difuminado y oscuro (no se reconoce a ningún presentador: los oficiales salen en la ventanita) */
-.vt.tv-on .vt-fondo{ background:#0A0C10 url('tv-plato-ancho.jpg?v=1') center/cover !important; filter:blur(5px) brightness(.5); transform:scale(1.08); animation:tvLento 24s ease-in-out infinite alternate; }
+.vt.tv-on .vt-fondo{ background:radial-gradient(120% 85% at 50% 0%, rgba(42,90,166,.50), rgba(10,20,40,0) 62%),linear-gradient(118deg, rgba(233,207,140,0) 36%, rgba(233,207,140,.16) 38%, rgba(233,207,140,0) 40%),linear-gradient(118deg, rgba(120,180,255,0) 50%, rgba(120,180,255,.18) 52%, rgba(120,180,255,0) 55%),linear-gradient(62deg, rgba(233,207,140,0) 62%, rgba(233,207,140,.10) 63.5%, rgba(233,207,140,0) 65%),linear-gradient(180deg, #0D1C36 0%, #0A1428 58%, #060C18 100%) !important; filter:blur(1px) brightness(.9); transform:scale(1.08); animation:tvLento 24s ease-in-out infinite alternate; }
 .vt.tv-on .vt-fondo::before, .vt.tv-on .vt-fondo::after{ display:none; }
 @keyframes tvLento{ from{ transform:scale(1.08); } to{ transform:scale(1.2); } }
 .vt.tv-on .vt-centro{ display:none; }
@@ -13,7 +13,7 @@
 .vt.tv-on .vt-mesa{ transition:opacity .5s, transform .5s; }
 .vt.tv-grande .vt-mesa{ opacity:0; transform:scale(.9); pointer-events:none; }
 .vt.tv-on .vt-rot{ z-index:3; }
-.vt.tv-grande .vt-fondo{ filter:blur(6px) brightness(.35); }
+.vt.tv-grande .vt-fondo{ filter:blur(2px) brightness(.6); }
 .tv-v{ position:absolute; inset:0; opacity:0; transform:translateY(8px); transition:opacity .6s, transform .6s; }
 .tv-v.on{ opacity:1; transform:none; }
 .tv-card{ height:100%; background:linear-gradient(180deg,#2A5AA6 0%,#16315C 100%); border:1.5px solid #E9CF8C; border-radius:3.2cqw; padding:1.6cqw 2cqw; color:#fff;
@@ -83,7 +83,7 @@
 .vt[data-modo="intro"] .vt-mesa span, .vt[data-modo="host"] .vt-mesa span, .vt[data-modo="intro"] .vt-grande, .vt[data-modo="host"] .vt-grande{ opacity:0; pointer-events:none; }
 .tv-cap{ opacity:0; }
 .vt[data-modo="rot"] .tv-cap, .vt[data-modo="hoyo"] .tv-cap{ opacity:1; }
-.vt[data-modo="host"] .vt-fondo, .vt[data-modo="intro"] .vt-fondo{ filter:blur(5px) brightness(.5); }
+.vt[data-modo="host"] .vt-fondo, .vt[data-modo="intro"] .vt-fondo{ filter:blur(1px) brightness(.8); }
 /* Las marcas en la tele (arriba a la izquierda, sobre la pantalla del plató) */
 .tv-marcas{ position:absolute; left:2.5cqw; top:9cqw; width:27cqw; z-index:2; padding:1.2cqw 1.6cqw; color:#fff; opacity:0; transform:translateY(-1cqw); transition:opacity .7s, transform .7s; pointer-events:none;
   background:linear-gradient(180deg,rgba(42,90,166,.96),rgba(22,49,92,.96)); border:1.5px solid #E9CF8C; border-radius:2.2cqw; box-shadow:0 .8cqw 2cqw rgba(0,0,0,.55); }
@@ -102,7 +102,7 @@
 .tv-liv .l2{ left:-2%; width:.6cqw; background:#fff; animation:tvBarra 1.2s .1s cubic-bezier(.2,.85,.2,1) both; }
 .tv-liv.oro i.l1{ background:#E9CF8C; } .tv-liv.azul i.l1{ background:#2A5AA6; }
 @keyframes tvBarra{ from{ transform:translateX(-30cqw) skewX(-18deg); } to{ transform:translateX(0) skewX(-18deg); } }
-.tv-lt{ position:absolute; left:6cqw; top:7cqw; max-width:62cqw; animation:tvEntra .9s .15s cubic-bezier(.2,.85,.2,1) both; }
+.tv-lt{ position:absolute; left:8.5cqw; top:7cqw; max-width:60cqw; animation:tvEntra .9s .15s cubic-bezier(.2,.85,.2,1) both; }
 @keyframes tvEntra{ from{ opacity:0; transform:translateX(-6cqw); } to{ opacity:1; transform:none; } }
 .tv-lt small{ display:block; font:800 1.9cqw 'Archivo',sans-serif; letter-spacing:.22em; color:#E9CF8C; }
 .tv-lt > b{ display:block; margin-top:.4cqw; font:900 italic 14cqw/1 'Archivo',sans-serif; letter-spacing:.01em; text-transform:uppercase; }
@@ -167,6 +167,8 @@
 /* --- Sin carteles pisados (28-nov-2026): la tarjeta deja sitio al rótulo de lo que dicen Lola y Curro (2 líneas) y, con la tarjeta del hoyo en grande, el rótulo se esconde --- */
 .vt.tv-on .tv-cap:not(.grande){ height:50%; }
 .vt.tv-on[data-modo="hoyo"] .vt-rot{ opacity:0; }
+/* El nombre (Lola/Curro) no se pisa con el rótulo: cuando hay rótulo, el nombre se quita */
+.vt.tv-on[data-modo="host"]:has(.vt-rot.ver) .vt-mesa span, .vt.tv-on[data-modo="intro"]:has(.vt-rot.ver) .vt-mesa span{ opacity:0; }
 .vt.tv-on .vt-rot{ bottom:19.5%; max-width:58%; }
 /* El marcador que se mueve: los bordes se funden en vez de cortar los nombres */
 .vt.tv-on .vt-marcador{ -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%); mask-image:linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%); }

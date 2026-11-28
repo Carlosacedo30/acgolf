@@ -183,10 +183,12 @@
   function setModo(m){ modo = m; const vt = vtEl(); if(vt) vt.dataset.modo = m; }
   async function decir(pasos, minMs, g){
     // Habla con las voces grabadas; si el móvil no deja sonar, espera el tiempo mínimo en silencio
-    const ini = Date.now(); let r;
-    try { r = await T_()._reproducir(pasos); } catch(e){ r = false; }
-    // Si han hablado de verdad, solo una pausa corta; el tiempo mínimo largo es para cuando no hay voz (así no hay huecos mudos)
-    const resto = (r === true && pasos && pasos.length ? Math.min(minMs, 1800) : minMs) - (Date.now() - ini); if(resto > 0) await espera(resto, g);
+    const ini = Date.now(); let r; const hay = !!(pasos && pasos.length);
+    try { r = hay ? await T_()._reproducir(pasos) : false; } catch(e){ r = false; }
+    // Han hablado: pausa corta. No había nada que decir: pausa muy corta (así no quedan huecos mudos).
+    // El tiempo largo solo cuando el móvil no deja sonar, para que dé tiempo a leer la pantalla.
+    const tope = r === true ? Math.min(minMs, 1800) : (hay ? minMs : Math.min(minMs, 3000));
+    const resto = tope - (Date.now() - ini); if(resto > 0) await espera(resto, g);
     return r;
   }
   function rotar(on){
@@ -209,7 +211,7 @@
     if(DD && DD.final) return programaFinal(g, P, DD);
     const A = P.slice(0, 3), B = P.slice(3, 6), C = P.slice(6);
     await decir(A, 9000, g); if(!vive(g)) return;
-    await reel(g, 2, true); if(!vive(g)) return;
+    await reel(g, 2, true, 1); if(!vive(g)) return;   // desde la 2.ª: la 1.ª ya la comentan en el guion (un evento, una sola vez)
     await bucle(g, B, C);
   }
   // La emisión: rotación (mesa pequeña) → mesa grande con marcas → fundido al hoyo (se sigue comentando) → FIN.
@@ -261,19 +263,23 @@
     await finEmision(g, true);
   }
   // Lo mejor del día: los birdies y águilas que ya hay (los mejores primero), cada uno en pantalla negra con su celebración
-  function mejoresMomentos(n){
+  function mejoresMomentos(n, desde){
     const E = EV(); if(!E.momentos) return [];
     let m = []; try { m = E.momentos(ronda); } catch(e){}
     const vistos = {};
-    return m.filter(x => x.d < 0).sort((a, b) => a.d - b.d || b.pos - a.pos).filter(x => { const k = x.n + ':' + x.h; if(vistos[k]) return false; vistos[k] = 1; return true; }).slice(0, n || 3);
+    return m.filter(x => x.d < 0).sort((a, b) => a.d - b.d || b.pos - a.pos).filter(x => { const k = x.n + ':' + x.h; if(vistos[k]) return false; vistos[k] = 1; return true; }).slice(desde || 0, (desde || 0) + (n || 3));
   }
-  async function reel(g, n, conVoz){
-    const L = mejoresMomentos(n); if(!L.length) return;
+  async function reel(g, n, conVoz, desde){
+    const L = mejoresMomentos(n, desde); if(!L.length) return;
     for(let i = 0; i < L.length; i++){
-      const x = L[i], ev = { tipo: x.d <= -2 ? 'ÁGUILA' : 'BIRDIE', n: x.n, nombre: largo(x.n), detalle: 'HOYO ' + etq(x.h) + ' · PAR ' + x.par, golpes: x.v, tit: 'LO MEJOR DEL DÍA' };
-      const r = 'Birdie de <b>' + esc(largo(x.n)) + '</b> en el hoyo ' + etq(x.h);
-      const hab = (conVoz && i === 0) ? T_()._reproducir([{ q: 'lola', clips: ['l-birdie'], rot: r }, { q: 'curro', clips: ['c-birdie'], rot: r }]) : null;
-      await liv(ev, g, 7000); if(hab) await hab; if(!vive(g)) return;
+      const x = L[i], agu = x.d <= -2;
+      const ev = { tipo: agu ? 'ÁGUILA' : 'BIRDIE', n: x.n, nombre: largo(x.n), detalle: 'HOYO ' + etq(x.h) + ' · PAR ' + x.par, golpes: x.v, tit: 'LO MEJOR DEL DÍA' };
+      const r = (agu ? 'Águila' : 'Birdie') + ' de <b>' + esc(largo(x.n)) + '</b> en el hoyo ' + etq(x.h);
+      // Hablan en TODAS las jugadas del repaso: antes solo en la primera y las demás se quedaban mudas
+      const hab = conVoz ? T_()._reproducir(i % 2
+        ? [{ q: 'lola', clips: [agu ? 'x-aguila-b' : 'x-birdie-c'], rot: r }, { q: 'curro', clips: ['c-eso-es-golf'], rot: r }]
+        : [{ q: 'lola', clips: ['l-birdie'], rot: r }, { q: 'curro', clips: ['c-birdie'], rot: r }]) : null;
+      await liv(ev, g, conVoz ? 7000 : 4000); if(hab) await hab; if(!vive(g)) return;
     }
   }
   async function brindis(pagan, voz, g){
@@ -314,12 +320,12 @@
         const hab = voz ? T_()._reproducir(voz) : null;   // hablan mientras se ve la pantalla negra
         await liv(ev, g); if(!vive(g)) return;
         if(hab) await hab; if(!vive(g)) return;
-        setModo('host'); marcas(); await espera(5000, g); if(!vive(g)) return;
+        setModo('host'); marcas(); await espera(3500, g); if(!vive(g)) return;
       } else if(voz){
         setModo('host'); marcas(); rotar(false); await decir(voz, 6000, g); if(!vive(g)) return;
       }
       setModo('hoyo'); vistaForzada = vHoyo; pinta(); const cp = document.querySelector('#vvOverlay .tv-cap'); if(cp) cp.classList.add('grande');
-      await espera(8000, g); if(!vive(g)) return;
+      await espera(5000, g); if(!vive(g)) return;
       if(cp) cp.classList.remove('grande');
       await finEmision(g);
     } finally { ocupado = false; }
