@@ -70,6 +70,7 @@
   let vista = 'marcador'; // 'marcador' | 'duelo' | 'crear' | 'info'
   let dueloIdx = -1, hoyoSel = 0, cuentas = null; // anotando un hoyo: golpes de cada bola
   let borrador = null;    // creando una Ryder nueva
+  let pasadas = [], pasada = null; // Ryders ya terminadas (todos sus partidos finalizados)
 
   // ---------- Base de datos ----------
   // Cada partido: { tipo, a:[nombres], b:[nombres], ha:[hcp], hb:[hcp], ga:[[golpes por hoyo] por bola], gb:[...] }
@@ -94,6 +95,13 @@
       .eq('round_name', TAG).order('created_at', { ascending: false }).limit(1);
     if(error || !data || !data.length) return null;
     return deFila(data[0]);
+  }
+  const terminada = r => !!(r.duelos && r.duelos.length && r.duelos.every(d => d.cerrado));
+  async function traerTerminadas(){
+    const client = initSupabase(); if(!client) return [];
+    const { data, error } = await client.from('rounds').select('id, code, match_groups, updated_at').eq('round_name', TAG).order('created_at', { ascending: false }).limit(30);
+    if(error || !data) return [];
+    return data.map(deFila).filter(terminada);
   }
   async function traer(code){
     const client = initSupabase(); if(!client) return null;
@@ -220,6 +228,7 @@
     vista = 'marcador';
     $('ryBody').innerHTML = '<div class="ry-cargando">Cargando…</div>';
     try { ryder = await traerUltima(); } catch(e){ ryder = null; }
+    try { pasadas = await traerTerminadas(); } catch(e){ pasadas = []; }
     if(ryder) vigilar();
     pintar();
   }
@@ -236,11 +245,54 @@
   function pintar(){
     if(vista === 'crear') return pintarCrear();
     if(vista === 'info') return pintarInfo();
+    if(vista === 'historial') return pintarHistorial();
+    if(vista === 'pasada' && pasada) return pintarPasada();
     if(vista === 'duelo' && ryder && ryder.duelos[dueloIdx]) return pintarDuelo();
     vista = 'marcador'; pintarMarcador();
   }
 
   // ---------- Marcador ----------
+  const anteriores = () => pasadas.filter(x => !ryder || x.code !== ryder.code);
+  const histBtn = () => anteriores().length ? '<button type="button" class="ry-btn ry-sec" id="ryHist">Ryders anteriores</button>' : '';
+  function ponerHist(){
+    const b = $('ryHist'); if(b){ b.onclick = () => { vista = 'historial'; pintar(); }; return; }
+    if(!anteriores().length || !$('ryInfo')) return;
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'ry-btn ry-sec'; x.id = 'ryHist'; x.textContent = 'Ryders anteriores';
+    x.onclick = () => { vista = 'historial'; pintar(); };
+    $('ryInfo').parentNode.insertBefore(x, $('ryInfo'));
+  }
+  function resultadoDe(r){
+    const p = puntos(r), m = r.meta;
+    return p.A > p.B ? 'ganó ' + m.nombreA : p.B > p.A ? 'ganó ' + m.nombreB : 'empate';
+  }
+  function pintarHistorial(){
+    const l = anteriores();
+    $('ryBody').innerHTML = '<button type="button" class="ry-volver" id="ryVolver">‹ Marcador</button><div class="ry-tit">Ryders anteriores</div>'
+      + (l.length ? l.map((r, i) => { const m = r.meta, p = puntos(r);
+          return '<button type="button" class="ry-hist" data-i="' + i + '"><small>' + esc((m.date ? fechaLarga(m.date) : 'Sin fecha') + ' · ' + campoDe(m.courseId).name) + '</small><b>' + esc(m.titulo || 'Ryder Cup') + '</b><span>' + esc(m.nombreA) + ' ' + pts(p.A) + ' – ' + pts(p.B) + ' ' + esc(m.nombreB) + ' · ' + esc(resultadoDe(r)) + '</span></button>'; }).join('')
+        : '<p class="ry-p">Todavía no hay Ryders terminadas.</p>');
+    $('ryVolver').onclick = () => { vista = 'marcador'; pintar(); };
+    $('ryBody').querySelectorAll('.ry-hist').forEach(b => b.onclick = () => { pasada = l[+b.dataset.i]; vista = 'pasada'; pintar(); });
+  }
+  function pintarPasada(){
+    const r = pasada, m = r.meta, p = puntos(r);
+    let h = '<button type="button" class="ry-volver" id="ryVolver">‹ Ryders anteriores</button>'
+      + '<div class="ry-cab" style="--ca:' + esc(m.colorA) + ';--cb:' + esc(m.colorB) + '"><div class="ry-cab-t">' + esc(m.titulo || 'Ryder Cup') + '<small>' + esc((m.date ? fechaLarga(m.date) : '') + ' · ' + campoDe(m.courseId).name) + '</small></div>'
+      + '<div class="ry-pts"><div class="ry-eq a">' + esc(m.nombreA) + '</div><div class="ry-num a">' + pts(p.A) + '</div><div class="ry-num b">' + pts(p.B) + '</div><div class="ry-eq b">' + esc(m.nombreB) + '</div></div>'
+      + '<div class="ry-meta">🏆 Final · ' + esc(resultadoDe(r)) + '</div></div><div class="ry-cerrada">🔒 Ryder terminada</div>';
+    ORDEN_MODOS.forEach(t => {
+      const idx = r.duelos.map((d, i) => i).filter(i => r.duelos[i].tipo === t); if(!idx.length) return;
+      h += '<div class="ry-sesion">' + MODOS[t].nombre + '</div><div class="ry-lista">' + idx.map(i => {
+        const d = r.duelos[i], e = estado(r, d), col = e.lider === 'A' ? m.colorA : e.lider === 'B' ? m.colorB : '#3A3F46';
+        const nom = l => l.map(n => '<span>' + esc(n) + '</span>').join('');
+        return '<div class="ry-fila ry-solo"><span class="ry-j a" style="color:' + esc(m.colorA) + ';--c:' + esc(m.colorA) + '">' + nom(d.a) + '</span>'
+          + '<span class="ry-est" style="background:' + esc(col) + '"><b>' + esc(e.grande) + '</b><small>' + esc(e.pequeno) + '</small></span>'
+          + '<span class="ry-j b" style="color:' + esc(m.colorB) + ';--c:' + esc(m.colorB) + '">' + nom(d.b) + '</span></div>';
+      }).join('') + '</div>';
+    });
+    $('ryBody').innerHTML = h;
+    $('ryVolver').onclick = () => { vista = 'historial'; pintar(); };
+  }
   function pintarMarcador(){
     const body = $('ryBody');
     if(!ryder){
@@ -256,6 +308,7 @@
             + '<button type="button" class="ry-btn ry-sec" id="ryLista">Ver la lista de inscripción</button>'
             + '<button type="button" class="ry-info-btn" id="ryNueva">Crear una Ryder eligiendo jugadores</button>'
           : '<button type="button" class="ry-btn" id="ryLista">Ver la lista de inscripción</button><p class="ry-p">Todavía no hay ninguna Ryder en marcha. La organiza el administrador del grupo.</p>');
+      ponerHist();
       if($('ryNueva')) $('ryNueva').onclick = empezarCrear;
       if($('ryPublica')) $('ryPublica').onclick = () => { cerrar(); if(window.acgolfRyderIns && window.acgolfRyderIns.nueva) window.acgolfRyderIns.nueva(); };
       if($('ryLista')) $('ryLista').onclick = () => { cerrar(); if(window.acgolfRyderIns) window.acgolfRyderIns.abrir(); };
@@ -271,6 +324,7 @@
       + '<div class="ry-pts"><div class="ry-eq a">' + esc(m.nombreA) + '</div><div class="ry-num a">' + pts(p.A) + '</div><div class="ry-num b">' + pts(p.B) + '</div><div class="ry-eq b">' + esc(m.nombreB) + '</div></div>'
       + '<div class="ry-prev"><span>' + pts(p.pa) + '</span> Previsto <span>' + pts(p.pb) + '</span></div>'
       + '<div class="ry-meta">' + (ganado === 'A' ? '🏆 ¡Ganan los ' + esc(m.nombreA) + '!' : ganado === 'B' ? '🏆 ¡Ganan los ' + esc(m.nombreB) + '!' : ganado === '=' ? 'Empate final' : 'Para ganar: ' + pts(paraGanar) + ' puntos de ' + total) + '</div></div>';
+    h += histBtn();
     h += '<button type="button" class="ry-info-btn" id="ryInfo"><span aria-hidden="true">i</span>Cómo se juega: modalidades, puntos y quién sale primero</button>';
     ORDEN_MODOS.forEach(t => {
       const idx = ryder.duelos.map((d, i) => i).filter(i => ryder.duelos[i].tipo === t);
@@ -308,6 +362,7 @@
     if($('ryNueva')) $('ryNueva').onclick = empezarCrear;
     if($('ryBorrar')) $('ryBorrar').onclick = borrar;
     if($('ryInfo')) $('ryInfo').onclick = verInfo;
+    ponerHist();
   }
 
   // ---------- Cómo se juega (información completa) ----------
