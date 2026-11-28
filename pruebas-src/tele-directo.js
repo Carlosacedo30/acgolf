@@ -303,6 +303,7 @@
     for(const p of pasos){
       if(cola !== mia) return;
       rotulo(p.rot || '');
+      if(p.hoyo && window.acgolfTeleHoyo){ try { window.acgolfTeleHoyo(true); } catch(e){} }   // tarjeta del hoyo en grande
       for(const k of p.clips){
         if(cola !== mia) return;
         let s; try { s = await cargar(k); } catch(e){ delete cache[k]; try { s = await cargar(k); } catch(e2){ continue; } }   // si falla la bajada, se reintenta una vez
@@ -313,6 +314,7 @@
         if(r === 'bloqueado'){ hablando = false; mesa(null); rotulo(''); cola = []; botonOir(true, 'Escuchar a Lola y Curro'); return false; }
       }
       mesa(null);
+      if(p.hoyo && window.acgolfTeleHoyo){ try { window.acgolfTeleHoyo(false); } catch(e){} }   // se vuelve a donde estaba
       await new Promise(ok => setTimeout(ok, 220));
     }
     if(cola === mia){ rotulo(''); hablando = false; setTimeout(siguienteAviso, 1500); }
@@ -350,10 +352,18 @@
     return pasos;
   }
   // Por qué hoyo va cada grupo (según su hoyo de salida; nunca se da por hecho 1→18)
+  // Cada grupo con el hoyo que está JUGANDO ahora (el siguiente al último apuntado, según su hoyo de salida):
+  // el mismo que enseña la tarjeta del hoyo. Los grupos que ya acabaron no cuentan mientras otros sigan jugando.
   function gruposConHoyo(t){
-    const m = {};
-    t.forEach(x => { const a = m[x.gi] || (m[x.gi] = { gi: x.gi, g: x.g, pos: 0, num: 0 }); if((x.pos || 0) > a.pos){ a.pos = x.pos; a.num = x.ultimo; } });
-    return Object.keys(m).map(k => m[k]).filter(a => a.num).sort((a, b) => a.gi - b.gi);
+    const m = {}, EVv = window.acgolfEnVivo || {};
+    t.forEach(x => { const a = m[x.gi] || (m[x.gi] = { gi: x.gi, g: x.g, pos: 0 }); if((x.pos || 0) > a.pos) a.pos = x.pos; });
+    const todos = Object.keys(m).map(k => m[k]).filter(a => a.pos > 0).map(a => {
+      const orden = (EVv.ordenDe && a.g) ? EVv.ordenDe(a.g) : [], n = orden.length || 18;
+      a.n = n; a.fin = a.pos >= n; a.num = orden.length ? orden[Math.min(a.pos, n - 1)] : Math.min(a.pos + 1, n);
+      return a;
+    }).sort((a, b) => a.gi - b.gi);
+    const jugando = todos.filter(a => !a.fin);
+    return jugando.length ? jugando : todos;
   }
   function porDonde(t){
     const gs = gruposConHoyo(t); if(!gs.length) return '';
@@ -386,8 +396,8 @@
     // Mientras esas grabaciones no estén subidas, el paso se salta solo y el hoyo se sigue viendo escrito.
     const gsH = gruposConHoyo(t);
     const clipsHoyo = varios ? ['x-hoyo-b'] : (gsH[0] && gsH[0].num >= 1 && gsH[0].num <= 18 ? ['x-hoyo-a', 'x-h' + gsH[0].num] : []);
-    if(clipsHoyo.length) L(clipsHoyo, dnd);
-    const mas = txt => varios ? dnd : dnd + ' · <b>' + txt + '</b>';
+    if(clipsHoyo.length){ L(clipsHoyo, dnd); pasos[pasos.length - 1].hoyo = true; }   // mientras se dice, sale la tarjeta del hoyo
+    const mas = txt => clipsHoyo.length ? '<b>' + txt + '</b>' : dnd + ' · <b>' + txt + '</b>';
     if(hoyo <= 4) L('l-empieza', mas('está todo por decidir'));
     else if(hoyo >= NH(t) - 3) pasos.push(pasoFinal(mas('¡se decide en los últimos hoyos!')));
     else if(hoyo >= Math.ceil(NH(t) / 2)) L('l-mitad', mas('segunda mitad de la partida'));
@@ -506,7 +516,7 @@
     const av = avance(t), uno = gruposConHoyo(t).length === 1;
     const der = !hoyo ? 'Sin golpes aún'
       : hoyo >= NH(t) ? 'Último hoyo'
-      : (uno && av.num) ? 'Hoyo <b>' + (window.etqV ? window.etqV(av.num) : av.num) + '</b>'
+      : (uno && gruposConHoyo(t)[0]) ? 'Hoyo <b>' + (window.etqV ? window.etqV(gruposConHoyo(t)[0].num) : gruposConHoyo(t)[0].num) + '</b>'
       : 'Faltan <b>' + (NH(t) - hoyo) + '</b> hoyos';
     r.innerHTML = (txt ? '<span>⏱ <b>' + txt + '</b></span>' : '') + '<span>' + der + '</span>';
   }
