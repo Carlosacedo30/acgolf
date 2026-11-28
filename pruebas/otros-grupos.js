@@ -127,6 +127,7 @@
     const box = document.getElementById('convHome') || ahora;
     box.addEventListener('click', async ev => {
       const b = ev.target.closest('.og-card'); if(!b) return;
+      if(b._tv){ if(window.acgolfRyderTele) window.acgolfRyderTele.abrir(b._tv.code); return; }
       if(b._partido){ if(window.acgolfRyder && window.acgolfRyder.abrirPartido) window.acgolfRyder.abrirPartido(b._partido.code, b._partido.i); return; }
       if(b._ryder){ if(window.acgolfRyderIns && window.acgolfRyderIns.abrirCodigo) window.acgolfRyderIns.abrirCodigo(b._ryder.code); return; }
       const a = b._aviso; if(!a) return;
@@ -139,10 +140,11 @@
   })();
 
   // ---- «Tu partido de la Ryder»: si la Ryder ya tiene partidos y juego en alguno, sale mi partido con un toque para abrirlo ----
+  const pt0 = v => { const n = Math.floor(v); return (n || v < .5 ? n : '') + (v - n >= .5 ? '½' : ''); };
   const MODO = { foursome: 'Foursome', fourball: 'Fourball', individual: 'Individual' };
   function pintarPartidos(filas){
     const yo = norm(window.miPerfil && window.miPerfil.player_name);
-    const items = []; codigosConPartido = new Set();
+    const items = [], cerrados = [], vivos = []; codigosConPartido = new Set();
     (filas || []).forEach(f => {
       const mg = Array.isArray(f.match_groups) ? f.match_groups : [], meta = metaDe(mg);
       const dia = meta.date || meta.fecha || ''; if(dia && dia < hoy()) return;
@@ -153,6 +155,7 @@
         const con = conmigo.filter(n => norm(n) !== yo);
         const campo = (typeof COURSES !== 'undefined' ? COURSES : []).find(c => c.id === meta.courseId);
         codigosConPartido.add(f.code);
+        if(d.cerrado){ cerrados.push({ f, d, i, conmigo, a, meta, dia }); return; }
         const R = window.acgolfRyder && window.acgolfRyder.resumenFila ? window.acgolfRyder.resumenFila(f) : null;
         const lado = conmigo === a ? 'A' : 'B';
         let va = '';
@@ -168,11 +171,32 @@
           sub: (dia ? fecha(dia) + ' ' + new Date(dia + 'T12:00:00').toLocaleDateString('es-ES', { month: 'long' }) : 'Fecha por confirmar') + (campo ? ' · ' + campo.name : '') });
       });
     });
+    // Partido ya jugado y cerrado con «Finalizar»: no sale la tarjeta de anotar; sale el resultado (hasta las 12 de la noche)
+    const resultados = cerrados.map(c => {
+      const R = window.acgolfRyder && window.acgolfRyder.resumenFila ? window.acgolfRyder.resumenFila(c.f) : null;
+      const e = R ? R.estado(c.i) : null, lado = c.conmigo === c.a ? 'A' : 'B';
+      const txt = !e ? 'Partido finalizado' : !e.lider ? 'Empatasteis' : e.lider === lado ? 'Ganasteis ' + String(e.grande) : 'Perdisteis ' + String(e.grande);
+      const m = R ? esc(String(c.meta.nombreA || 'Equipo 1')) + ' ' + pt0(R.p.A) + ' – ' + pt0(R.p.B) + ' ' + esc(String(c.meta.nombreB || 'Equipo 2')) : '';
+      const n = nodo('<button type="button" class="og-card og-juego og-partido og-resul"><span class="og-etq">Tu partido de hoy · Ryder</span><span class="og-tu">' + txt + '</span><span class="og-sub">' + m + ' · partido finalizado</span><span class="og-ir">VER EL RESULTADO</span></button>', c.dia);
+      n._partido = { code: c.f.code, i: c.i }; return n;
+    });
+    // «En directo»: mientras queda algún partido sin finalizar, tarjeta con el marcador de los equipos que abre la tele de la Ryder
+    (filas || []).forEach(f => {
+      const mg = Array.isArray(f.match_groups) ? f.match_groups : [], meta = metaDe(mg), dia = meta.date || meta.fecha || '';
+      if(dia !== hoy()) return;
+      const ds = mg.filter(g => g && g.duelo); if(!ds.length || ds.every(d => d.cerrado)) return;
+      const mio = mg.some(g => g && ((g.equipo && (g.players || []).some(n => norm(n) === yo)) || (g.duelo && (g.a || []).concat(g.b || []).some(n => norm(n) === yo))));
+      if(!mio) return;
+      const R = window.acgolfRyder && window.acgolfRyder.resumenFila ? window.acgolfRyder.resumenFila(f) : null;
+      const m = R ? esc(String(meta.nombreA || 'Equipo 1')) + ' ' + pt0(R.p.A) + ' – ' + pt0(R.p.B) + ' ' + esc(String(meta.nombreB || 'Equipo 2')) : '';
+      const n = nodo('<button type="button" class="og-card og-juego og-vivo"><span class="og-etq">EN DIRECTO · ' + esc(meta.titulo || 'Ryder Cup') + '</span><span class="og-tu">' + m + '</span><span class="og-ir">VER LA TELE</span></button>', dia);
+      n._tv = { code: f.code }; vivos.push(n);
+    });
     nodos.partido.forEach(n => n.remove());
-    nodos.partido = items.map(a => {
+    nodos.partido = resultados.concat(vivos).concat(items.map(a => {
       const n = nodo('<button type="button" class="og-card og-juego og-partido"><span class="og-etq">⚔ Ryder · ' + esc(a.titulo) + '</span>' + (a.marcador || '') + '<span class="og-tu">Tu partido</span><span class="og-vs">' + a.lineas + '</span><span class="og-sub">' + esc(a.sub) + (a.va ? ' · ' + esc(a.va) : '') + '</span><span class="og-ir">' + (window.acgolfTarjeta4h && a.fecha && window.acgolfTarjeta4h.cerrada(a.fecha, []) ? '🔒 SE ABRE ' + esc(window.acgolfTarjeta4h.texto(a.fecha, []).toUpperCase()) : 'ANOTAR MI PARTIDO') + '</span></button>', a.fecha);
       n._partido = a; return n;
-    });
+    }));
     colocar();
   }
 

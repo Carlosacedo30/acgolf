@@ -228,3 +228,4 @@ html.in-on body .og-juego .og-sub{ color:#B5BFD0 !important; }
   html.in-on #riOverlay .ri-dos{ gap:8px; }
   html.in-on #riOverlay .ri-dos .ri-tj{ padding:12px 10px; }
 }
+html.in-on #ryOverlay .ry-cerrada{ display:flex; align-items:center; justify-content:center; margin-top:12px; min-height:52px; border-radius:999px; background:#1B5E20; color:#fff; font:800 18px Archivo, system-ui, sans-serif; }

@@ -78,7 +78,7 @@
     const meta = (mg.find(g => g && g.meta) || {}).meta || {};
     const eq = k => ((mg.find(g => g && g.equipo === k) || {}).players || []).slice();
     const duelos = mg.filter(g => g && g.duelo).map(g => ({ tipo: g.tipo || 'individual', a: (g.a || []).slice(), b: (g.b || []).slice(),
-      ha: (g.ha || []).slice(), hb: (g.hb || []).slice(),
+      ha: (g.ha || []).slice(), hb: (g.hb || []).slice(), cerrado: !!g.cerrado,
       ga: (g.ga || []).map(x => (x || []).slice()), gb: (g.gb || []).map(x => (x || []).slice()) }));
     return { id: row.id, code: row.code, updatedAt: row.updated_at, meta, A: eq('A'), B: eq('B'), duelos };
   }
@@ -86,7 +86,7 @@
     const v = () => ({ scores: {}, handicaps: [] });
     return [Object.assign({ meta: r.meta, players: [] }, v()),
       Object.assign({ equipo: 'A', players: r.A }, v()), Object.assign({ equipo: 'B', players: r.B }, v())]
-      .concat(r.duelos.map(d => Object.assign({ duelo: true, tipo: d.tipo, a: d.a, b: d.b, ha: d.ha, hb: d.hb, ga: d.ga, gb: d.gb, players: d.a.concat(d.b) }, v())));
+      .concat(r.duelos.map(d => Object.assign({ duelo: true, tipo: d.tipo, a: d.a, b: d.b, ha: d.ha, hb: d.hb, ga: d.ga, gb: d.gb, cerrado: !!d.cerrado, players: d.a.concat(d.b) }, v())));
   }
   async function traerUltima(){
     const client = initSupabase(); if(!client) return null;
@@ -283,7 +283,7 @@
           + '<span class="ry-j a" style="color:' + esc(m.colorA) + ';--c:' + esc(m.colorA) + '">' + nomes(d.a, d.ha) + '</span>'
           + '<span class="ry-est" style="background:' + esc(col) + '"><b>' + esc(e.grande) + '</b><small>' + esc(e.pequeno) + '</small></span>'
           + '<span class="ry-j b" style="color:' + esc(m.colorB) + ';--c:' + esc(m.colorB) + '">' + nomes(d.b, d.hb) + '</span>'
-          + '<span class="ry-rec">Golpes: ' + esc(recibeTxt(e.g)) + ' · toca para anotar</span></button>';
+          + '<span class="ry-rec">Golpes: ' + esc(recibeTxt(e.g)) + ' · ' + (d.cerrado ? '🔒 finalizado' : 'toca para anotar') + '</span></button>';
       }).join('') + '</div>';
     });
     if(ryder.duelos.length){
@@ -298,7 +298,7 @@
           }).join('') + '</div>';
     }
     h += '<div class="ry-acc">'
-      + (mio >= 0 ? '<button type="button" class="ry-btn" id="ryMio">Anotar mi partido</button>' : '')
+      + (mio >= 0 && !ryder.duelos[mio].cerrado ? '<button type="button" class="ry-btn" id="ryMio">Anotar mi partido</button>' : '')
       + (admin() ? '<button type="button" class="ry-btn ghost" id="ryNueva">Crear otra Ryder</button>'
         + '<button type="button" class="ry-btn borrar" id="ryBorrar">Borrar esta Ryder</button>' : '')
       + '<p class="ry-nota">Ganar un partido = 1 punto · Empatarlo = ½ punto para cada equipo. «Previsto» es cómo quedaría si todo acabara como va ahora. Hándicap: individuales al 100 %, fourball al 90 % y foursome la mitad de la suma de la pareja.</p></div>';
@@ -409,7 +409,7 @@
     const col = e.lider === 'A' ? m.colorA : e.lider === 'B' ? m.colorB : '#3A3F46';
     const recibenAqui = g.BA.concat(g.BB).map(b => [b.nombre, g.enHoyo(b, hoyoSel)]).filter(x => x[1] > 0);
     const recTxt = recibenAqui.length ? recibenAqui.map(x => x[0] + ' recibe ' + (x[1] === 1 ? '1 golpe' : x[1] + ' golpes')).join(' · ') : 'Nadie recibe golpe en este hoyo';
-    const puedo = juegaEn(d);   // quien no juega este partido solo mira: sin botones − y +, sin «Guardar hoyo»
+    const cerrado = !!d.cerrado, puedo = juegaEn(d) && !cerrado;   // quien no juega este partido solo mira: sin botones − y +, sin «Guardar hoyo»
     const contador = (k, j, b, color) => puedo
       ? '<div class="ry-cont" style="--c:' + esc(color) + '"><div class="ry-cont-n" style="color:' + esc(color) + '">' + esc(b.nombre) + '</div>'
         + '<div class="ry-cont-f"><button type="button" class="ry-mm" data-k="' + k + '" data-j="' + j + '" data-d="-1" aria-label="Un golpe menos">−</button><b>' + cuentas[k][j] + '</b>'
@@ -430,10 +430,13 @@
       + (d.tipo === 'foursome' ? '<p class="ry-p ry-centro">Una bola por pareja: apunta los golpes de la pareja.</p>' : d.tipo === 'fourball' ? '<p class="ry-p ry-centro">Cada uno su bola: cuenta la mejor de cada pareja.</p>' : '')
       + '<div class="ry-conts' + (g.BA.length > 1 ? ' cuatro' : '') + '">'
       + g.BA.map((b, j) => contador('a', j, b, m.colorA)).join('') + g.BB.map((b, j) => contador('b', j, b, m.colorB)).join('') + '</div>'
-      + (!puedo ? '<p class="ry-p ry-centro">Solo pueden anotar los jugadores de este partido.</p>'
+      + (cerrado ? '<div class="ry-cerrada">🔒 Partido finalizado</div><p class="ry-p ry-centro">' + esc(e.lider ? 'Gana ' + (e.lider === 'A' ? lado(d.a) : lado(d.b)) + ' · ' + e.grande + ' · 1 punto para el equipo' : 'Empate · medio punto para cada equipo') + '</p>'
+          + (admin() ? '<button type="button" class="ry-btn ghost" id="ryReabrir">Reabrir el partido (administrador)</button>' : '')
+        : !puedo ? '<p class="ry-p ry-centro">Solo pueden anotar los jugadores de este partido.</p>'
         : (e.terminado && !hayHoyo ? '<p class="ry-p">El partido ya está decidido. Podéis seguir apuntando, pero no cambia el resultado.</p>' : '')
         + '<button type="button" class="ry-btn" id="ryGuardar">Guardar hoyo ' + (hoyoSel + 1) + '</button>'
-        + (hayHoyo ? '<button type="button" class="ry-btn ghost" id="ryQuitar">Borrar este hoyo</button>' : ''));
+        + (hayHoyo ? '<button type="button" class="ry-btn ghost" id="ryQuitar">Borrar este hoyo</button>' : '')
+        + (e.terminado ? '<button type="button" class="ry-btn ry-fin" id="ryFin">Finalizar partido</button>' : ''));
     $('ryBody').innerHTML = h;
     $('ryVolver').onclick = () => { vista = 'marcador'; pintar(); };
     $('ryBody').querySelectorAll('.ry-h').forEach(b => b.onclick = () => { hoyoSel = +b.dataset.h; cuentas = null; pintar(); });
@@ -454,12 +457,21 @@
       cuentas = null;
       // Al anotar el último hoyo (el 18), vuelve sola al marcador para ver la puntuación.
       // Si el partido ya está decidido antes, se deja seguir jugando los hoyos que falten.
-      if(ok && hh >= g.n - 1){ vista = 'marcador'; pintar(); return; }
+      if(ok && hh >= g.n - 1){ pintar(); return; }   // en el 18 se queda aquí para pulsar «Finalizar partido"
       if(ok && hh < g.n - 1) hoyoSel = hh + 1;
       pintar();
     };
+    const poner = async (v, texto) => {
+      const si = window.acgolfConfirmar ? await window.acgolfConfirmar(texto) : confirm(texto);
+      if(!si) return;
+      const i = dueloIdx; await cambiar(r => { if(r.duelos[i]) r.duelos[i].cerrado = v; });
+      if(v){ vista = 'marcador'; } pintar();
+    };
+    if($('ryFin')) $('ryFin').onclick = () => poner(true, '¿Seguro que quieres finalizar este partido? Después ya no se podrán cambiar los golpes.');
+    if($('ryReabrir')) $('ryReabrir').onclick = () => poner(false, '¿Reabrir este partido para poder cambiar los golpes?');
     if($('ryQuitar')) $('ryQuitar').onclick = async () => {
-      if(!confirm('¿Borrar los golpes del hoyo ' + (hoyoSel + 1) + '?')) return;
+      const sq = window.acgolfConfirmar ? await window.acgolfConfirmar('¿Borrar los golpes del hoyo ' + (hoyoSel + 1) + '?') : confirm('¿Borrar los golpes del hoyo ' + (hoyoSel + 1) + '?');
+      if(!sq) return;
       const hh = hoyoSel, i = dueloIdx;
       await cambiar(r => { const x = r.duelos[i]; if(!x) return; x.ga.concat(x.gb).forEach(l => { if(l) l[hh] = null; }); });
       cuentas = null; pintar();
