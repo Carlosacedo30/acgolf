@@ -341,6 +341,19 @@
     pasos.push(Cp(azar(['x-adios-a', 'x-adios-c']), ra)); pasos.push(Lp('x-adios-b', ra));
     return pasos;
   }
+  // Por qué hoyo va cada grupo (según su hoyo de salida; nunca se da por hecho 1→18)
+  function gruposConHoyo(t){
+    const m = {};
+    t.forEach(x => { const a = m[x.gi] || (m[x.gi] = { gi: x.gi, g: x.g, pos: 0, num: 0 }); if((x.pos || 0) > a.pos){ a.pos = x.pos; a.num = x.ultimo; } });
+    return Object.keys(m).map(k => m[k]).filter(a => a.num).sort((a, b) => a.gi - b.gi);
+  }
+  function porDonde(t){
+    const gs = gruposConHoyo(t); if(!gs.length) return '';
+    const et = n => (window.etqV ? window.etqV(n) : n);
+    if(gs.length === 1) return 'Van por el <b>hoyo ' + et(gs[0].num) + '</b>';
+    // Con varios grupos, corto: la hora de salida manda y cada uno con su hoyo (si no, no cabe en el móvil)
+    return gs.map(a => { const g = a.g || {}, q = g.time ? esc(String(g.time).replace(/^0/, '')) : 'G' + (a.gi + 1); return q + ' · <b>hoyo ' + et(a.num) + '</b>'; }).join(' · ');
+  }
   function guion(round){
     const EV = window.acgolfEnVivo || {};
     const t = EV.tabla ? EV.tabla(round) : [];
@@ -357,9 +370,14 @@
     if(!t.length){ L('l-empieza', 'Aún no hay golpes: <b>la partida está a punto de empezar</b>'); L('l-cierre', 'acgolf <b>TV</b> · seguimos en directo'); return pasos; }
     // 2. En qué momento está
     const av = avance(t), hoyo = av.pos;
-    if(hoyo <= 4) L('l-empieza', 'Hoyo ' + window.etqV(av.num) + ' · <b>está todo por decidir</b>');
-    else if(hoyo >= NH(t) - 3) pasos.push(pasoFinal('Hoyo ' + window.etqV(av.num) + ' · <b>¡se decide en los últimos hoyos!</b>'));
-    else if(hoyo >= Math.ceil(NH(t) / 2)) L('l-mitad', 'Hoyo ' + window.etqV(av.num) + ' · <b>segunda mitad de la partida</b>');
+    // Siempre se cuenta por dónde van (antes, entre el hoyo 5 y la mitad, no se decía nada y quedaba un hueco)
+    const dnd = porDonde(t) || 'Hoyo ' + window.etqV(av.num);
+    const varios = gruposConHoyo(t).length > 1;   // con varios grupos el rótulo ya es largo: no se le añade nada
+    const mas = txt => varios ? dnd : dnd + ' · <b>' + txt + '</b>';
+    if(hoyo <= 4) L('l-empieza', mas('está todo por decidir'));
+    else if(hoyo >= NH(t) - 3) pasos.push(pasoFinal(mas('¡se decide en los últimos hoyos!')));
+    else if(hoyo >= Math.ceil(NH(t) / 2)) L('l-mitad', mas('segunda mitad de la partida'));
+    else C(visitas % 2 ? 'c-eso-es-golf' : 'c-como-un-tiro', mas('la partida está en marcha'));
     // 3. El líder (en puntos si se juega por puntos, en neto si no)
     const l = t[0], k1 = claveNombre(l.n), esPtos = l.esPtos;
     const marca = x => esPtos ? x.pts + ' pts' : signo(x.neto) + ' neto';
@@ -469,7 +487,13 @@
     const ini = new Date(ronda.created_at).getTime();
     let min = Math.max(0, Math.round((Date.now() - ini) / 60000));
     const txt = min > 600 ? '' : (min >= 60 ? Math.floor(min / 60) + ' h ' + String(min % 60).padStart(2, '0') + ' min' : min + ' min');
-    r.innerHTML = (txt ? '<span>⏱ <b>' + txt + '</b></span>' : '') + '<span>' + (hoyo ? (hoyo >= NH(t) ? 'Último hoyo' : 'Faltan <b>' + (NH(t) - hoyo) + '</b> hoyos') : 'Sin golpes aún') + '</span>';
+    // Una sola línea: con un grupo se dice el hoyo; con varios, lo que falta (el hoyo de cada grupo va en el rótulo)
+    const av = avance(t), uno = gruposConHoyo(t).length === 1;
+    const der = !hoyo ? 'Sin golpes aún'
+      : hoyo >= NH(t) ? 'Último hoyo'
+      : (uno && av.num) ? 'Hoyo <b>' + (window.etqV ? window.etqV(av.num) : av.num) + '</b>'
+      : 'Faltan <b>' + (NH(t) - hoyo) + '</b> hoyos';
+    r.innerHTML = (txt ? '<span>⏱ <b>' + txt + '</b></span>' : '') + '<span>' + der + '</span>';
   }
   function actualizar(round){
     ronda = round;
