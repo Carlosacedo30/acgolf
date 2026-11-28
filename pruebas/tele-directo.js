@@ -101,14 +101,14 @@
   // OJO: solo se cambia el «v1/» del final. El «/v1/» de «/storage/v1/object/» es parte de la dirección del
   // servidor y no se toca: cambiarlo fue el fallo por el que la música no sonó nunca (28-nov-2026).
   const MUSICA = VOCES_X.replace(/v1\/$/, 'tv/') + 'musica.mp3';
-  const VOL_MUSICA = 0.3;
+  const VOL_MUSICA = 0.12;   // bajita, de fondo (antes 0,3). En el iPhone solo se puede bajar por WebAudio: por eso el reproductor normal va en silencio
   let mEl = null, mCtx = null, mGain = null, mFuente = null, mBuf = null, mCarga = null;
   let mQuiere = false, mEstado = '', mModo = '', mVigila = null;
   function mSesion(){ try { if(navigator.audioSession) navigator.audioSession.type = 'playback'; } catch(e){} }
   function mElDa(){
     if(!mEl){
       mEl = new Audio(); mEl.loop = true; mEl.preload = 'auto'; mEl.setAttribute('playsinline', '');
-      mEl.volume = VOL_MUSICA;
+      mEl.volume = VOL_MUSICA; mEl.muted = true;   // solo despierta el sonido en el toque; la música se oye por WebAudio (volumen controlable)
       mEl.onerror = () => { mEstado = 'sin-descarga'; };
       mEl.src = MUSICA;
     }
@@ -151,15 +151,15 @@
     } catch(e){ mEstado = 'error'; }
   }
   // Mira si de verdad se está oyendo; si el reproductor normal no avanza, se cambia a WebAudio
-  function mComprobar(){
+  async function mComprobar(){
     if(!mQuiere) return;
-    if(mModo === 'web'){ if(mSuena()) return; mWeb(); return; }   // se había quedado dormido: se reintenta
-    if(mSuenaEl()){ mModo = 'normal'; mEstado = 'suena'; return; }
-    mWeb();
+    if(mModo === 'web'){ if(mSuena()) return; await mWeb(); }
+    else {
+      await mWeb();
+      // Si WebAudio no ha podido, se oye el reproductor normal (en el iPhone no baja de volumen, pero suena)
+      if(mModo !== 'web' && mEl){ try { mEl.muted = false; mEl.volume = VOL_MUSICA; if(mEl.paused) mEl.play().catch(() => {}); } catch(e){} mEstado = mSuenaEl() ? 'suena' : mEstado; }
+    }
   }
-  // Cuando la emisión termina, la música queda APAGADA: ni un toque en la pantalla ni nada la vuelve a encender.
-  // Solo vuelve con «Ver la emisión otra vez» o cuando empieza otra emisión (forzar = true).
-  let mFin = false;
   function musica(on, forzar){
     try {
       if(on && mFin && !forzar) return;
