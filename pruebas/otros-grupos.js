@@ -78,7 +78,7 @@
       return { orden: prox.date, tipo: 'Liga', titulo: l.nombre || 'Liga', sub: 'Próxima jornada: ' + fecha(prox.date) + ' · jornada ' + prox.n + ' de ' + jornadas.length, f };
     }
     if(f.tipo === 'ryder'){
-      if(meta.cerrada) return null;
+      if(meta.cerrada || inscripcionCreada(f.match_groups)) return null;
       // si ya estoy apuntado sale arriba como «Juegas la Ryder»: no se repite aquí (norma: un evento, una tarjeta)
       if((f.match_groups || []).some(g => g && g.equipo && (g.players || []).some(n => norm(n) === yo))) return null;
       return { orden: '0', tipo: 'Ryder', titulo: tituloRyder(f.match_groups), sub: 'Inscripción abierta · apúntate a tu equipo', f };
@@ -105,11 +105,19 @@
   }
 
   // ---- «Juegas la Ryder»: aviso arriba del todo si estoy apuntado en la lista de una Ryder (de cualquiera de mis grupos) ----
+  // Una inscripción ya no se enseña cuando esa Ryder ya está creada con sus partidos (mismos nombres de equipo): ahora sale «Tu partido»
+  let ryderCreadas = [];
+  const parEq = (a, b) => norm(a) + '|' + norm(b);
+  function inscripcionCreada(mg){
+    const eq = (mg || []).filter(g => g && g.equipo); if(eq.length < 2) return false;
+    const k1 = parEq(eq[0].nombre, eq[1].nombre), k2 = parEq(eq[1].nombre, eq[0].nombre);
+    return ryderCreadas.some(c => c === k1 || c === k2);
+  }
   function pintarRyder(lista){
     const yo = norm(window.miPerfil && window.miPerfil.player_name);
     const items = lista.map(f => {
       const meta = metaDe(f.match_groups); if(meta.fecha && meta.fecha < hoy()) return null;
-      if(codigosConPartido.has(f.code)) return null;
+      if(codigosConPartido.has(f.code) || inscripcionCreada(f.match_groups)) return null;
       const eq = (f.match_groups || []).filter(g => g && g.equipo);
       const mio = eq.find(g => (g.players || []).some(n => norm(n) === yo)); if(!mio) return null;
       const cuando = meta.fecha ? fecha(meta.fecha) + ' ' + new Date(meta.fecha + 'T12:00:00').toLocaleDateString('es-ES', { month: 'long' }) : 'Fecha por confirmar';
@@ -143,6 +151,7 @@
   const pt0 = v => { const n = Math.floor(v); return (n || v < .5 ? n : '') + (v - n >= .5 ? '½' : ''); };
   const MODO = { foursome: 'Foursome', fourball: 'Fourball', individual: 'Individual' };
   function pintarPartidos(filas){
+    ryderCreadas = (filas || []).map(f => { const m = metaDe(Array.isArray(f.match_groups) ? f.match_groups : []); return (m.nombreA && m.nombreB && (Array.isArray(f.match_groups) ? f.match_groups : []).some(g => g && g.duelo)) ? parEq(m.nombreA, m.nombreB) : ''; }).filter(Boolean);
     const yo = norm(window.miPerfil && window.miPerfil.player_name);
     const items = [], cerrados = [], vivos = []; codigosConPartido = new Set();
     (filas || []).forEach(f => {
@@ -203,8 +212,8 @@
   async function cargar(){
     if(document.documentElement.classList.contains('es-invitado')) return;
     const client = initSupabase();
-    try { const r = await client.rpc('avisos_otros_grupos'); if(!r.error) pintar(Array.isArray(r.data) ? r.data : []); } catch(e){}
     try { const r = await client.from('rounds').select('code, match_groups').eq('round_name', 'Ryder Cup').order('created_at', { ascending: false }).limit(5); if(!r.error) pintarPartidos(r.data || []); } catch(e){}
+    try { const r = await client.rpc('avisos_otros_grupos'); if(!r.error) pintar(Array.isArray(r.data) ? r.data : []); } catch(e){}
     try { const r = await client.rpc('ryder_mia'); if(!r.error) pintarRyder(Array.isArray(r.data) ? r.data : []); } catch(e){}
   }
   (function esperar(n){
