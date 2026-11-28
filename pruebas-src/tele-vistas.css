@@ -187,8 +187,3 @@
 }
 
 /* Botón ♪ de la música (a la derecha, debajo de «EN DIRECTO» y encima de la ventanita) */
-.tv-mus{ position:absolute; z-index:6; top:12cqw; right:3cqw; width:38px; height:38px; border-radius:50%; border:1.5px solid #E9CF8C; background:linear-gradient(180deg,#2A5AA6,#16315C); color:#E9CF8C; font:900 22px/1 'Archivo',sans-serif; display:flex; align-items:center; justify-content:center; padding:0; cursor:pointer; }
-.tv-mus.off{ color:#fff; background:#16315C; opacity:.9; }
-.tv-mus:active{ transform:scale(.94); }
-.tv-mus-msg{ position:absolute; z-index:6; top:calc(12cqw + 2px); right:calc(3cqw + 46px); max-width:48cqw; padding:.8em 1em; border-radius:12px; border:1px solid #E9CF8C; background:rgba(10,24,54,.96); color:#fff; font:700 clamp(11px,2.4cqw,14px)/1.25 'Barlow',sans-serif; text-align:center; opacity:0; transition:opacity .3s; pointer-events:none; }
-.tv-mus-msg.on{ opacity:1; }
