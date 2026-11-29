@@ -21,6 +21,7 @@
   let vistos = {};      // {inicio:1, jugar:1, ...} o {saltar:1}
   let listo = false, activo = null, relojes = [];
   const $ = id => document.getElementById(id);
+  const seVe = e => !!e && !e.hidden && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
 
   const leerMovil = () => { try { return JSON.parse(localStorage.getItem(CLAVE) || '{}') || {}; } catch(e){ return {}; } };
   async function guardar(){
@@ -45,7 +46,7 @@
   // ¿Se puede enseñar un cartel ahora? Nada encima: ni la entrada, ni la apertura, ni ventanas ni pantallas de marcar.
   function libre(){
     const nav = $('inNav');
-    if(!nav || nav.offsetParent === null) return false;
+    if(!seVe(nav)) return false;
     const gate = $('cuentaGate'); if(gate && !gate.hidden) return false;
     if($('aperturaOverlay') || $('anuncioOverlay') || $('ayAviso')) return false;
     if(document.querySelector('.modal-overlay:not([hidden])') && Array.from(document.querySelectorAll('.modal-overlay:not([hidden])')).some(o => getComputedStyle(o).display !== 'none')) return false;
@@ -71,7 +72,7 @@
     // Aro dorado alrededor de lo que se explica
     try {
       const foco = d.foco && d.foco();
-      if(foco && foco.offsetParent !== null){
+      if(seVe(foco)){
         const r = foco.getBoundingClientRect();
         const a = document.createElement('div');
         a.id = 'gpAro'; a.className = 'gp-aro';
