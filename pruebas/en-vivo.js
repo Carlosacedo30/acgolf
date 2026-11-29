@@ -55,6 +55,9 @@
     const client = cliente();
     if(!client) return null;
     const { data, error } = await client.from('rounds').select('code, round_name, course_id, course_name, course_par, course_hcp, match_groups, created_at, updated_at').eq('code', code).maybeSingle();
+    if(data) return data;
+    // Sin permiso para esa partida (por ejemplo, alguien que recibe el enlace de acgolf TV por WhatsApp): se pide por su código
+    try { const r = await client.rpc('tv_publica', { p_code: code }); if(r && !r.error && r.data) return r.data; } catch(e){}
     return error ? null : data;
   }
   function paresDe(round){
@@ -381,6 +384,17 @@
       + '<button type="button" class="vv-mas" aria-label="Bajar para ver los resultados"><span>Ver resultados</span><i aria-hidden="true">⌄</i></button>'
       + '<a class="vv-patro" href="' + esc(PATRO.url) + '" target="_blank" rel="noopener"><small>Patrocinado por</small> <b>' + esc(PATRO.nombre) + '</b><span>' + PATRO.franja + '</span></a>';
     ov.querySelector('.vv-x').onclick = cerrar;
+    // Compartir acgolf TV por WhatsApp: un enlace que enseña solo la tele (Carlos, 29-nov-2026)
+    if(fin && !document.body.classList.contains('vv-comp')){
+      const sit = ov.querySelector('.vv-plato-sitio');
+      if(sit){
+        const url = location.origin + location.pathname.replace(/index\.html$/, '') + '#tv=' + encodeURIComponent(code);
+        const a = document.createElement('a'); a.className = 'vv-wa'; a.target = '_blank'; a.rel = 'noopener';
+        a.href = 'https://wa.me/?text=' + encodeURIComponent('Mira el resumen de la partida en acgolf TV: ' + url);
+        a.textContent = 'Compartir por WhatsApp';
+        sit.insertAdjacentElement('afterend', a);
+      }
+    }
     // Flecha «Ver resultados»: avisa de que hay más contenido debajo de la tele y baja sola al pulsarla
     const mas = ov.querySelector('.vv-mas');
     const vista = () => {

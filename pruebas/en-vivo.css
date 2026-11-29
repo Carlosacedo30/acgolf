@@ -203,3 +203,10 @@ html.es-invitado .vv-res-btn::after, html.es-invitado .vv-vivo-btn::after{ conte
 .vv-ley i{ display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; background:#1B1E22; border:1px solid #33383E; }
 .vv-ley i.a{ background:#C6F24E; } .vv-ley i.b{ background:#F2F4F5; } .vv-ley i.e{ background:#4A5058; }
 .vv-ley-n{ text-align:center; font:500 11px 'Barlow',sans-serif; color:#6B7680; margin-top:6px; }
+
+/* Compartir acgolf TV por WhatsApp (Carlos, 29-nov-2026) */
+.vv-wa{ display:block; margin:12px 16px 4px; padding:13px 16px; border-radius:999px; background:#1F9D55; color:#fff !important; text-align:center; font:800 16px 'Archivo','Barlow',sans-serif; text-decoration:none; min-height:44px; box-sizing:border-box; }
+.vv-wa:active{ transform:scale(.97); }
+/* Quien recibe el enlace ve solo la tele: sin clasificación, tarjetas ni patrocinador debajo */
+body.vv-comp .vv > *:not(.vv-top):not(.vv-plato-sitio):not(.vt-sitio){ display:none !important; }
+body.vv-comp .vv-x{ display:none; }

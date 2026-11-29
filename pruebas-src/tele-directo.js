@@ -571,8 +571,15 @@
     const code = m[1].toUpperCase(), r = await EV.leerRonda(code);
     if(r){ window.__teleForzada = true; EV.pantalla(code, r); }
   }
-  window.addEventListener('load', () => setTimeout(porEnlace, 2500));
-  window.addEventListener('hashchange', porEnlace);
+  // Enlace para mandar por WhatsApp: acgolf.es/#tv=CÓDIGO enseña solo la tele (sin cuenta, sin el resto de la app)
+  async function porEnlaceTv(){
+    const m = String(location.hash || '').match(/tv=([A-Za-z0-9]{4,12})/); if(!m) return;
+    const EV = window.acgolfEnVivo; if(!EV || !EV.leerRonda) return;
+    const code = m[1].toUpperCase(), r = await EV.leerRonda(code);
+    if(r){ document.body.classList.add('vv-comp'); EV.pantalla(code, r); }
+  }
+  window.addEventListener('load', () => { setTimeout(porEnlace, 2500); setTimeout(porEnlaceTv, 1800); });
+  window.addEventListener('hashchange', () => { porEnlace(); porEnlaceTv(); });
 
   window.acgolfTele = { montar, actualizar, quitar, guion, _parar: parar, _hablando: () => hablando, _reposo: () => mesa(null), _musica: musica,  _musicaSuena: mSuena, _musicaEstado: () => mEstado,  claveNombre, _reproducir: reproducir, _avisos: () => avisos.map(a => a.pasos.map(p => p.q + ':' + p.clips.join('+')).join(' / ')) };
 })();
