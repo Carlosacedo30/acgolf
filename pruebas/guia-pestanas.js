@@ -155,6 +155,11 @@
         if(g && typeof g === 'object') vistos = Object.assign({}, vistos, g);
       } catch(e){}
     }
+    // Enlace de prueba: ...?guia=1 vuelve a empezar la guía (para ver los carteles otra vez)
+    try {
+      const q = new URLSearchParams(location.search);
+      if(q.get('guia') === '1'){ vistos = {}; q.delete('guia'); const rest = q.toString(); history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash); await guardar(); }
+    } catch(e){}
     try { localStorage.setItem(CLAVE, JSON.stringify(vistos)); } catch(e){}
     listo = true;
     setInterval(() => { try { mirar(); } catch(e){} }, 700);
