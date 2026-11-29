@@ -289,8 +289,28 @@
     const vistos = {};
     return m.filter(x => x.d < 0).sort((a, b) => a.d - b.d || b.pos - a.pos).filter(x => { const k = x.n + ':' + x.h; if(vistos[k]) return false; vistos[k] = 1; return true; }).slice(desde || 0, (desde || 0) + (n || 3));
   }
+  async function resumenMejores(L, g, conVoz){
+    const vt = vtEl(); if(!vt) return;
+    const nAg = L.filter(x => x.d <= -2).length, tot = L.length;
+    const titulo = nAg === tot ? tot + ' ÁGUILAS' : nAg === 0 ? tot + ' BIRDIES' : 'BIRDIES Y ÁGUILAS';
+    const filas = L.map(x => '<div class="tv-mj"><span>' + esc(largo(x.n)) + (x.d <= -2 ? ' <u>águila</u>' : '') + '</span><em>hoyo ' + etq(x.h) + '</em></div>').join('');
+    const r = 'Lo mejor del día: ' + titulo.toLowerCase();
+    const hab = conVoz ? T_()._reproducir([{ q: 'lola', clips: [L[0].d <= -2 ? 'x-aguila-b' : 'x-birdie-c'], rot: r }, { q: 'curro', clips: ['c-eso-es-golf'], rot: r }]) : null;
+    const old = vt.querySelector('.tv-liv'); if(old) old.remove();
+    const e = document.createElement('div'); e.className = 'tv-liv oro mj';
+    e.innerHTML = '<i class="l1"></i><i class="l2"></i><div class="tv-lt"><small>LO MEJOR DEL DÍA · ' + esc(ronda.round_name || '') + '</small><b>' + titulo + '</b>' + filas + '</div>'
+      + '<div class="tv-pip"><video muted playsinline autoplay preload="auto" src="tv-birdie.mp4?v=1"></video></div>';
+    vt.appendChild(e); setModo('liv'); rotar(false);
+    requestAnimationFrame(() => e.classList.add('on'));
+    try { e.querySelector('video').play().catch(() => {}); } catch(er){}
+    await espera(conVoz ? 8000 : 5000, g);
+    if(hab) await hab;
+    e.classList.remove('on'); setTimeout(() => e.remove(), 700);
+  }
   async function reel(g, n, conVoz, desde){
     const L = mejoresMomentos(n, desde); if(!L.length) return;
+    // Con 2 o más: UNA sola pantalla con todos (antes eran varias seguidas y parecía que se repetía) — Carlos, 29-nov-2026
+    if(L.length >= 2) return resumenMejores(L, g, conVoz);
     for(let i = 0; i < L.length; i++){
       const x = L[i], agu = x.d <= -2;
       const ev = { tipo: agu ? 'ÁGUILA' : 'BIRDIE', n: x.n, nombre: largo(x.n), detalle: 'HOYO ' + etq(x.h) + ' · PAR ' + x.par, golpes: x.v, tit: 'LO MEJOR DEL DÍA' };
