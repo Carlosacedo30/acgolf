@@ -215,3 +215,6 @@ body.vv-comp .vv{ background:#0E1B3D !important; display:flex; flex-direction:co
 body.vv-comp .vv-top{ flex:0 0 auto; }
 body.vv-comp .vv-tit, body.vv-comp .vv-tit b{ color:#fff !important; }
 body.vv-comp .vv-plato-sitio, body.vv-comp .vt-sitio{ flex:0 0 auto; }
+
+/* Enlace de la tele por WhatsApp (#tv=CÓDIGO): sin pantalla de entrada ni avisos encima, para quien no tiene cuenta */
+body.vv-comp #cuentaGate, body.vv-comp .cg, body.vv-comp .ins-aviso, body.vv-comp #messageToast { display: none !important; }
