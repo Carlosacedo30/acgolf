@@ -1,0 +1,27 @@
+/* © 2026 Carlos Acedo Domínguez. Todos los derechos reservados. Ver LICENSE. */
+/* Guía de la primera vez (guia-pestanas.js): cartel azul con borde dorado, aro dorado y rayita de tiempo */
+.gp-cartel{
+  position:fixed; left:16px; right:16px; bottom:calc(max(8px, env(safe-area-inset-bottom, 0px)) + 96px); z-index:9500;
+  background:linear-gradient(160deg,#17233D,#0F1626); border:1.5px solid #E9CF8C; border-radius:20px;
+  padding:16px 18px 20px; box-sizing:border-box; max-width:520px; margin:0 auto;
+  font-family:'Barlow',system-ui,Arial,sans-serif; color:#F4F1E8;
+  box-shadow:0 10px 30px rgba(0,0,0,.55); animation:gp-entra .45s ease both; cursor:pointer;
+}
+.gp-cartel.gp-alto{ bottom:calc(max(8px, env(safe-area-inset-bottom, 0px)) + 110px); }
+.gp-cartel b{ display:block; font-family:'Archivo',system-ui,Arial,sans-serif; font-weight:800; font-size:20px; line-height:1.2; margin:0 0 6px; color:#F4F1E8; }
+.gp-cartel span{ display:block; font-size:17px; font-weight:600; line-height:1.4; color:#F4F1E8; padding-right:70px; }
+.gp-saltar{
+  position:absolute; right:14px; bottom:18px; background:transparent; border:1px solid rgba(217,190,122,.45); color:#E9CF8C;
+  border-radius:999px; font:700 14px 'Archivo',system-ui,Arial,sans-serif; padding:6px 14px; min-height:34px; cursor:pointer;
+}
+.gp-barra{ position:absolute; left:18px; right:18px; bottom:8px; height:3px; border-radius:3px; background:rgba(233,207,140,.2); overflow:hidden; display:block; }
+.gp-barra i{ display:block; height:100%; width:100%; background:#E9CF8C; transform-origin:left center; animation-name:gp-tiempo; animation-timing-function:linear; animation-fill-mode:forwards; }
+.gp-cartel.fuera{ animation:gp-sale .3s ease forwards; }
+.gp-aro{
+  position:fixed; z-index:9490; border:2.5px solid #E9CF8C; border-radius:18px; pointer-events:none;
+  box-shadow:0 0 0 3px rgba(233,207,140,.25); animation:gp-late 1.6s ease-in-out infinite;
+}
+@keyframes gp-entra{ from{ opacity:0; transform:translateY(14px) } to{ opacity:1; transform:none } }
+@keyframes gp-sale{ to{ opacity:0; transform:translateY(10px) } }
+@keyframes gp-tiempo{ from{ transform:scaleX(1) } to{ transform:scaleX(0) } }
+@keyframes gp-late{ 0%,100%{ box-shadow:0 0 0 3px rgba(233,207,140,.25) } 50%{ box-shadow:0 0 0 7px rgba(233,207,140,.12) } }
