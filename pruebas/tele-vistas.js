@@ -293,7 +293,7 @@
     const vt = vtEl(); if(!vt) return;
     const nAg = L.filter(x => x.d <= -2).length, tot = L.length;
     const titulo = nAg === tot ? tot + ' ÁGUILAS' : nAg === 0 ? tot + ' BIRDIES' : 'BIRDIES Y ÁGUILAS';
-    const filas = L.map(x => '<div class="tv-mj"><span>' + esc(largo(x.n)) + (x.d <= -2 ? ' <u>águila</u>' : '') + '</span><em>hoyo ' + etq(x.h) + '</em></div>').join('');
+    const filas = L.map(x => '<div class="tv-mj"><span>' + esc(largo(x.n)) + (x.d <= -2 && nAg < tot ? ' <u>águila</u>' : '') + '</span><em>hoyo ' + etq(x.h) + '</em></div>').join('');
     const r = 'Lo mejor del día: ' + titulo.toLowerCase();
     const hab = conVoz ? T_()._reproducir([{ q: 'lola', clips: [L[0].d <= -2 ? 'x-aguila-b' : 'x-birdie-c'], rot: r }, { q: 'curro', clips: ['c-eso-es-golf'], rot: r }]) : null;
     const old = vt.querySelector('.tv-liv'); if(old) old.remove();
