@@ -30,7 +30,7 @@
       { t: 'Tu app ahora tiene 4 pestañas', s: 'Las tienes aquí abajo: Inicio, Jugar, Liga y Mi cuenta. Ahora estás en Inicio: lo de hoy.', foco: () => $('inNav') },
       { t: 'Crear partida', s: 'Aquí puedes crear tus partidas directamente.', foco: () => fila(INI, /^Crear partida/i) },
       { t: 'Organizar un partido', s: '¿Quieres quedar con amigos? Organiza un partido y que se apunten.', foco: () => fila(INI, /^Organizar (un )?partido/i) },
-      { t: 'Tus partidos', s: 'Aquí te aparecerán tus partidos pendientes y los datos de tu última partida.', foco: () => document.querySelector(INI + ' #convHome') || fila(INI, /^Lo pr[oó]ximo/i) },
+      { t: 'Tus partidos', s: 'Aquí te aparecerán tus partidos pendientes y los datos de tu última partida.', foco: () => Array.from(document.querySelectorAll(INI + ' .lm-card, ' + INI + ' #convHome .ip-card')).find(seVe) },
       { t: 'Tu liga', s: 'Aquí ves tu puesto en la liga. Púlsalo para ver la clasificación.', foco: () => document.querySelector(INI + ' .in-liga') }
     ],
     jugar: [
