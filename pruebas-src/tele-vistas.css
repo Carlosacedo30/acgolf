@@ -189,3 +189,25 @@
 }
 
 /* Botón ♪ de la música (a la derecha, debajo de «EN DIRECTO» y encima de la ventanita) */
+
+/* Clasificación de la tele: máximo 8 jugadores, siempre dentro de su marco (Carlos, 29-nov-2026).
+   Con menos jugadores las filas se reparten solas el alto. Sin la línea pequeña «terminado»: se pisaba con el nombre. */
+.tv-clas .tv-f em small{ display:none; }
+.tv-clas.n7 .tv-f, .tv-clas.n8 .tv-f{ font-size:2.1cqw; padding:.15cqw .8cqw; }
+.tv-clas.n7 .tv-f i, .tv-clas.n8 .tv-f i{ font-size:2cqw; }
+.tv-clas.n7 .tv-f b, .tv-clas.n8 .tv-f b{ font-size:2.7cqw; }
+.tv-clas.n5 .tv-f, .tv-clas.n6 .tv-f{ font-size:2.4cqw; }
+.tv-clas.n5 .tv-f b, .tv-clas.n6 .tv-f b{ font-size:3cqw; }
+.tv-clas .tv-f{ line-height:1.15; }
+.tv-clas.n1 .tv-f, .tv-clas.n2 .tv-f, .tv-clas.n3 .tv-f, .tv-clas.n4 .tv-f{ max-height:7cqw; }
+.tv-clas.n1 .tv-f em small, .tv-clas.n2 .tv-f em small, .tv-clas.n3 .tv-f em small, .tv-clas.n4 .tv-f em small{ display:block; }
+/* Carteles grandes (ganador, birdie, águila): el nombre largo se encoge para que no se corte */
+.tv-lt{ top:5cqw; }
+.tv-lt > b{ font-size:12cqw; }
+.tv-liv.nom2 .tv-lt strong{ font-size:4.6cqw; }
+.tv-liv.nom3 .tv-lt strong{ font-size:3.8cqw; }
+.tv-liv.nom2 .tv-cifras, .tv-liv.nom3 .tv-cifras{ margin-top:2cqw; }
+/* Botón «Ver la emisión otra vez»: en móviles estrechos va debajo de la clasificación, en una línea, sin taparla */
+@container (max-width:520px){
+  .tv-otra{ left:3cqw; right:3cqw; bottom:19%; max-width:none; white-space:nowrap; font-size:3cqw; min-height:0; padding:.5em 1em; }
+}
