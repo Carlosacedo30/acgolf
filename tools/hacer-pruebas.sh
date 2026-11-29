@@ -1261,3 +1261,13 @@ cambia(T, "bloque(tbDe, 1, currentHole) + bloque(tbDe, 10, currentHole) :", "blo
 PYEOF
 python3 tools/parche-otro-dia.py || exit 1
 python3 tools/parche-borrar-admin.py || exit 1
+
+# Versión nueva de en-vivo.js para que los móviles cojan el botón de compartir por WhatsApp (29-nov-2026)
+python3 - <<'PYEOF'
+import re
+p = 'pruebas/index.html'
+s = open(p, encoding='utf-8').read()
+s2 = re.sub(r'en-vivo\.js\?v=(\d+)', lambda m: 'en-vivo.js?v=' + str(max(int(m.group(1)), 34) + 1), s, count=1)
+assert s2 != s
+open(p, 'w', encoding='utf-8').write(s2)
+PYEOF
