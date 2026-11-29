@@ -48,13 +48,13 @@
       { t: 'Medallas', s: 'Las medallas que vas ganando jugando.', foco: () => fila('#lgPant', /^Medallas/i) }
     ],
     cuenta: [
-      { t: 'Mi hándicap', s: 'Tu hándicap y cómo se calcula.', foco: () => document.querySelector('#cnPant [data-va="hcp"]') },
-      { t: 'Mis últimas partidas', s: 'Tus tarjetas y tus resultados.', foco: () => fila('#cnPant', /^Mis [uú]ltimas partidas/i) },
+      { t: 'Mi hándicap', s: 'Tu hándicap y cómo se calcula.', foco: () => fila('#cnPant', /^Mi h[aá]ndicap/i) },
+      { t: 'Tus últimas partidas', s: 'Tus tarjetas y tus resultados.', foco: () => fila('#cnPant', /^(Mis )?[uú]ltimas partidas/i) },
       { t: '¿Cómo jugué?', s: 'El resumen de tu última partida, con gráficas.', foco: () => fila('#cnPant', /^¿C[oó]mo jugu[eé]/i) },
-      { t: 'Tu foto', s: 'Cambia tu foto o elige un avatar.', foco: () => document.querySelector('#cnPant [data-va="foto"]') },
-      { t: 'Contraseña y datos', s: 'Cambia aquí tu contraseña y tus datos.', foco: () => fila('#cnPant', /^Contrase[nñ]a y datos/i) },
       { t: 'Invitar amigos', s: 'Invita a tus amigos para que se unan a tu grupo.', foco: () => fila('#cnPant', /^Invitar amigos/i) },
-      { t: 'Soporte', s: 'Si algo no te funciona, escríbenos aquí.', foco: () => document.querySelector('#cnPant [data-va="sup:sop"]') || fila('#cnPant', /^Escribir a soporte/i) }
+      { t: 'Mi perfil', s: 'Cambia tu foto, tu contraseña y tus datos.', foco: () => fila('#cnPant', /^(Mi perfil|Foto o avatar)/i) },
+      { t: 'Avisos', s: 'Elige cómo quieres que te avisemos.', foco: () => fila('#cnPant', /^Avisos/i) },
+      { t: 'Ayuda', s: 'Si algo no te funciona, escríbenos. Aquí también están el manual y las reglas.', foco: () => fila('#cnPant', /^(Ayuda|Escribir a soporte)/i) }
     ]
   };
   const hayFoco = p => { try { return seVe(p.foco()); } catch(e){ return false; } };
