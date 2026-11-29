@@ -45,7 +45,18 @@
   // ---------- Frases nuevas (24-nov-2026) ----------
   // Cada frase con nombre va por trozos: el trozo de quien habla, el nombre (voz de Lola) y el trozo de quien sigue.
   // Cada vez sale una distinta (al azar) para que no se repitan; si el nombre no está grabado, solo las frases sin nombre.
-  const azar = l => l[Math.floor(Math.random() * l.length)];
+  // Sin repetir (29-nov, Carlos): se recuerdan las últimas frases usadas (también de una emisión a otra) y siempre sale la que hace más tiempo que no suena.
+  // La clave de cada frase no lleva el nombre del jugador: así rota el tipo de frase aunque cambie el nombre.
+  let histAz = []; try { histAz = JSON.parse(localStorage.getItem('acgolfTeleHist') || '[]'); if(!Array.isArray(histAz)) histAz = []; } catch(e){ histAz = []; }
+  const sigAz = x => Array.isArray(x) ? x.map(sigAz).join('|') : (x && x.clips ? x.q + ':' + x.clips.filter(c => String(c).indexOf('n-') !== 0).join('+') : String(x));
+  const azar = l => {
+    const sg = l.map(sigAz), ult = sg.map(k => histAz.lastIndexOf(k)), min = Math.min.apply(null, ult);
+    const cand = []; ult.forEach((u, i) => { if(u === min) cand.push(i); });
+    const i = cand[Math.floor(Math.random() * cand.length)];
+    histAz.push(sg[i]); if(histAz.length > 80) histAz = histAz.slice(-80);
+    try { localStorage.setItem('acgolfTeleHist', JSON.stringify(histAz)); } catch(e){}
+    return l[i];
+  };
   const Lp = (clips, rot) => ({ q: 'lola', clips: [].concat(clips).filter(Boolean), rot });
   const Cp = (clips, rot) => ({ q: 'curro', clips: [].concat(clips).filter(Boolean), rot });
   const ULT = '<span class="uh">ÚLTIMA HORA</span>';
@@ -66,7 +77,7 @@
     return azar(v);
   }
   function pasosLider(kn, rot){
-    const v = [[kn ? Lp(['l-manda', kn], rot) : null, Cp(Math.random() < 0.5 ? 'c-eso-es-golf' : 'c-como-un-tiro', rot)].filter(Boolean)];
+    const v = [[kn ? Lp(['l-manda', kn], rot) : null, Cp(azar(['c-eso-es-golf', 'c-como-un-tiro']), rot)].filter(Boolean)];
     if(kn){
       v.push([Lp(['x-lider-a1', kn, 'x-lider-a2'], rot)]);
       v.push([Lp(kn, rot), Cp('x-lider-b2', rot)]);
@@ -221,7 +232,16 @@
         if(a < z){ ini = Math.max(0, a / sr - 0.05); dur = Math.min(buf.duration, z / sr + 0.15) - ini; }
         if(dur != null && dur < 1.0){ ini = 0; dur = null; }   // los nombres son muy cortos: se oyen enteros, sin recortar ni saltar
       }
-      return { url, ini, dur };
+      // Cuándo suena la voz de verdad (ventanas de 0,04 s): la boca solo se mueve en esos momentos
+      let act = null, vent = 0.04;
+      if(buf){
+        const d = buf.getChannelData(0), W = Math.max(1, Math.round(buf.sampleRate * vent)), n = Math.ceil(d.length / W);
+        act = new Uint8Array(n); vent = W / buf.sampleRate;
+        for(let k = 0; k < n; k++){ let m = 0; const e = Math.min(d.length, (k + 1) * W); for(let j = k * W; j < e; j += 3){ const x = Math.abs(d[j]); if(x > m) m = x; } act[k] = m > 0.03 ? 1 : 0; }
+        // los huecos cortos (menos de 0,2 s, entre palabras) no cuentan: la boca no tiembla
+        let ult = -1; for(let k = 0; k < n; k++){ if(act[k]){ if(ult >= 0 && k - ult > 1 && k - ult <= 6) for(let j = ult + 1; j < k; j++) act[j] = 1; ult = k; } }
+      }
+      return { url, ini, dur, act, vent };
     })();
     cache[clave].catch(() => { delete cache[clave]; });
     return cache[clave];
@@ -231,7 +251,7 @@
     const el = reproductor();
     return new Promise(ok => {
       let hecho = false;
-      const fin = r => { if(hecho) return; hecho = true; clearTimeout(cortaT); el.onended = null; el.onerror = null; try { el.pause(); } catch(e){} ok(r); };
+      const fin = r => { if(hecho) return; hecho = true; clearTimeout(cortaT); try { pararBoca(); quietaBoca(); } catch(e){} el.onended = null; el.onerror = null; try { el.pause(); } catch(e){} ok(r); };
       el.onplaying = null; el.onended = () => fin('ok'); el.onerror = () => fin('error');
       const empezar = () => {
         try { if(s.ini) el.currentTime = s.ini; } catch(e){}
@@ -279,13 +299,35 @@
   function reposo(v){ try { v.currentTime = QUIETO; } catch(e){ v.addEventListener('loadedmetadata', () => { try { v.currentTime = QUIETO; } catch(e2){} }, { once: true }); } }
   function moverBoca(){ const v = document.querySelector('#vvOverlay .vt-mesa video'), b = document.querySelector('#vvOverlay .vt-mesa'); if(v && b && b.dataset.habla) v.play().catch(() => {}); }
   function quietaBoca(){ const v = document.querySelector('#vvOverlay .vt-mesa video'); if(v) v.pause(); }
+  // La boca sigue a la voz: se mueve solo mientras suena de verdad y se queda quieta en los silencios (también dentro de una frase)
+  let bocaT = null;
+  function pararBoca(){ clearInterval(bocaT); bocaT = null; }
+  function seguirBoca(s){
+    pararBoca();
+    if(!s || !s.act){ moverBoca(); return; }
+    const el = reproductor(); let callado = 0;
+    const paso = () => {
+      const v = document.querySelector('#vvOverlay .vt-mesa video'), b = document.querySelector('#vvOverlay .vt-mesa');
+      if(!v || !b || !b.dataset.habla){ pararBoca(); return; }
+      const i = Math.floor(((el.currentTime || 0) + 0.03) / s.vent);
+      if(s.act[i]){
+        callado = 0;
+        if(v.paused){ if(v.currentTime < 0.4){ try { v.currentTime = 0.4 + Math.random() * 2; } catch(e){} } v.play().catch(() => {}); }
+      } else {
+        callado += 40;
+        if(!v.paused) v.pause();
+        if(callado >= 240 && v.currentTime > 0.3){ try { v.currentTime = 0.1; } catch(e){} }   // silencio largo: cara tranquila, boca cerrada
+      }
+    };
+    paso(); bocaT = setInterval(paso, 40);
+  }
   function rotulo(html){
     const r = document.querySelector('#vvOverlay .vt-rot'); if(!r) return;
     if(!html){ r.classList.remove('ver'); return; }
     r.innerHTML = html; r.classList.remove('ver'); void r.offsetWidth; r.classList.add('ver');
   }
   function parar(){
-    cola = []; clearTimeout(cortaT);
+    cola = []; clearTimeout(cortaT); pararBoca();
     try { if(voz){ voz.pause(); } } catch(e){}
     mesa(null); rotulo('');
   }
@@ -309,7 +351,7 @@
         let s; try { s = await cargar(k); } catch(e){ delete cache[k]; try { s = await cargar(k); } catch(e2){ continue; } }   // si falla la bajada, se reintenta una vez
         if(cola !== mia) return;
         mesa(p.q);
-        const r = await tocar(s, moverBoca);
+        const r = await tocar(s, () => seguirBoca(s));
         if(r === 'ok'){ suena = true; musica(true, true); }
         if(r === 'bloqueado'){ hablando = false; mesa(null); rotulo(''); cola = []; botonOir(true, 'Escuchar a Lola y Curro'); return false; }
       }
