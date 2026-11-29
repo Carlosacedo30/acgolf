@@ -9,7 +9,7 @@ bash tools/hacer-pruebas.sh >/dev/null
 [ -d "$DEST/.git" ] || { echo "ERROR: no encuentro el repositorio acgolf-app en $DEST"; exit 1; }
 find "$DEST" -mindepth 1 -maxdepth 1 ! -name .git ! -name .github ! -name .gitignore ! -name .gitleaks.toml ! -name reels ! -name promos -exec rm -rf {} +
 cp -R pruebas/. "$DEST/"
-cp acgolf-es/manifest.json acgolf-es/sw.js acgolf-es/instalar.js acgolf-es/instalar.css acgolf-es/instalar.html acgolf-es/app-golf.html acgolf-es/pantalla-*.webp acgolf-es/og-acgolf.jpg acgolf-es/icon-*.png acgolf-es/video.mp4 acgolf-es/robots.txt acgolf-es/sitemap.xml acgolf-es/google*.html "$DEST/"
+cp acgolf-es/manifest.json acgolf-es/sw.js acgolf-es/instalar.js acgolf-es/instalar.css acgolf-es/instalar.html acgolf-es/app-golf.html acgolf-es/pantalla-*.webp acgolf-es/og-acgolf.jpg acgolf-es/og-acgolf-2.jpg acgolf-es/icon-*.png acgolf-es/video.mp4 acgolf-es/robots.txt acgolf-es/sitemap.xml acgolf-es/google*.html "$DEST/"
 echo "acgolf.es" > "$DEST/CNAME"
 # acgolf.es usa la base de datos REAL (svnkgmbfanwftncopqjg). La web de pruebas usa otra distinta.
 sed -i \
@@ -34,10 +34,12 @@ s = s.replace('<title>App de Golf · PRUEBAS</title>\n<meta name="robots" conten
 <meta property="og:locale" content="es_ES">
 <meta property="og:site_name" content="acgolf">
 <meta property="og:title" content="acgolf · App de golf gratis para jugar con amigos">
-<meta property="og:description" content="Tarjeta hoyo a hoyo, hándicap, Stableford, liga del grupo y Curro, el caddie andaluz que comenta cada hoyo.">
+<meta property="og:description" content="El golf entre amigos: tarjeta, hándicap, liga y la tele en directo. Gratis.">
 <meta property="og:url" content="https://acgolf.es/">
-<meta property="og:image" content="https://acgolf.es/og-acgolf.jpg">
-<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://acgolf.es/og-acgolf-2.jpg">
+<meta property="og:image:width" content="400">
+<meta property="og:image:height" content="400">
+<meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"acgolf","url":"https://acgolf.es/","applicationCategory":"SportsApplication","operatingSystem":"iPhone, Android, ordenador (navegador)","inLanguage":"es","description":"App de golf gratis para jugar con amigos: tarjeta hoyo a hoyo, hándicap de juego, Stableford, liga del grupo y estadísticas.","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"image":"https://acgolf.es/icon-512.png"}</script>''', 1)  # acgolf.es SÍ debe salir en Google (el noindex es solo para pruebas)
 s = s.replace('<body>', '<body>\n<noscript><p><a href="app-golf.html">acgolf: app de golf gratis para jugar con amigos</a></p></noscript>', 1)
 s = s.replace('<div class="pr-banda">Pruebas</div>\n', '', 1)  # en acgolf.es no sale el cartel de PRUEBAS
