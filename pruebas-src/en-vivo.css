@@ -210,3 +210,8 @@ html.es-invitado .vv-res-btn::after, html.es-invitado .vv-vivo-btn::after{ conte
 /* Quien recibe el enlace ve solo la tele: sin clasificación, tarjetas ni patrocinador debajo */
 body.vv-comp .vv > *:not(.vv-top):not(.vv-plato-sitio):not(.vt-sitio){ display:none !important; }
 body.vv-comp .vv-x{ display:none; }
+/* Enlace compartido: fondo azul oscuro y la tele centrada, para que no quede un hueco blanco debajo */
+body.vv-comp .vv{ background:#0E1B3D !important; display:flex; flex-direction:column; justify-content:center; }
+body.vv-comp .vv-top{ flex:0 0 auto; }
+body.vv-comp .vv-tit, body.vv-comp .vv-tit b{ color:#fff !important; }
+body.vv-comp .vv-plato-sitio, body.vv-comp .vt-sitio{ flex:0 0 auto; }
