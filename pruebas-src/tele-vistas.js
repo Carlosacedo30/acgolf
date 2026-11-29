@@ -114,11 +114,12 @@
 
   // ---------- Vistas ----------
   function vClasif(D){
-    const filas = D.t.slice(0, 6).map((x, i) => {
+    const MAXF = 8, lista = D.t.slice(0, MAXF), chica = !D.final && lista.length <= 4;
+    const filas = lista.map((x, i) => {
       const p = D.puesto[i], m = D.esPtos ? x.pts : signo(x.neto);
-      return '<div class="tv-f' + (i === 0 ? ' uno' : '') + '"><i>' + (p.emp ? 'T' : '') + p.pos + '</i><em>' + esc(largo(x.n)) + '<small>' + (x.pos >= (x.g && x.g.nueve ? 9 : 18) ? 'terminado' : 'hoyo ' + etq(x.ultimo)) + '</small></em><b>' + m + '</b></div>';
+      return '<div class="tv-f' + (i === 0 ? ' uno' : '') + '"><i>' + (p.emp ? 'T' : '') + p.pos + '</i><em>' + esc(largo(x.n)) + '' + (chica ? '<small>' + (x.pos >= (x.g && x.g.nueve ? 9 : 18) ? 'terminado' : 'hoyo ' + etq(x.ultimo)) + '</small>' : '') + '</em><b>' + m + '</b></div>';
     }).join('');
-    return '<div class="tv-card tv-clas"><h4><span>' + (D.final ? 'RESULTADO FINAL' : 'CLASIFICACIÓN') + '</span><span>' + (D.fase === 'final' ? 'RECTA FINAL' : (D.esPtos ? 'PUNTOS' : 'NETO')) + '</span></h4>' + (filas || '<p class="tv-vacio">Esperando los primeros golpes…</p>') + '</div>';
+    return '<div class="tv-card tv-clas n' + Math.max(1, lista.length) + '"><h4><span>' + (D.final ? 'RESULTADO FINAL' : 'CLASIFICACIÓN') + '</span><span>' + (D.fase === 'final' ? 'RECTA FINAL' : (D.esPtos ? 'PUNTOS' : 'NETO')) + '</span></h4>' + (filas || '<p class="tv-vacio">Esperando los primeros golpes…</p>') + '</div>';
   }
   function vHoyo(D){
     const gs = D.grupos; if(!gs.length) return vClasif(D);
@@ -318,7 +319,7 @@
     const col = (ev.tipo === 'ÁGUILA' || ev.tipo === 'GANADOR') ? 'oro' : (ev.tipo === 'NUEVO LÍDER' || ev.tipo === 'RECTA FINAL' ? 'azul' : '');
     const old = vt.querySelector('.tv-liv'); if(old) old.remove();
     const vid = ev.tipo === 'BIRDIE' ? 'tv-birdie.mp4?v=1' : (ev.tipo === 'GANADOR' ? 'tv-brindis.mp4?v=1' : 'tv-aplausos.mp4?v=1');
-    const e = document.createElement('div'); e.className = 'tv-liv ' + col;
+    const e = document.createElement('div'); e.className = 'tv-liv ' + col + (String(ev.nombre || '').length > 28 ? ' nom3' : String(ev.nombre || '').length > 19 ? ' nom2' : '');
     e.innerHTML = '<i class="l1"></i><i class="l2"></i><div class="tv-lt"><small>' + (ev.tit ? ev.tit : (ev.final ? 'RESUMEN FINAL' : 'EN DIRECTO') + ' · ' + esc(ronda.round_name || '')) + '</small><b>' + esc(ev.tipo) + '</b><strong>' + esc(ev.nombre) + '</strong><span>' + esc(ev.detalle) + '</span>'
       + '<div class="tv-cifras"><div><small>' + (D.esPtos ? 'PUNTOS' : 'NETO') + '</small><b>' + (x ? (D.esPtos ? x.pts : signo(x.neto)) : '—') + '</b></div><div><small>PUESTO</small><b>' + pos + '</b></div><div><small>' + (ev.final ? (D.esPtos ? 'PUNTOS' : 'GOLPES') : 'EN EL HOYO') + '</small><b>' + (ev.golpes || '—') + '</b></div></div></div>'
       + '<div class="tv-pip"><video muted playsinline autoplay preload="auto" src="' + vid + '"></video></div>';

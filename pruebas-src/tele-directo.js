@@ -331,7 +331,7 @@
     const k = i => t[i] ? claveNombre(t[i].n) : null;
     const pasos = [];
     const r1 = '🏆 <b>Gana ' + esc(largo(t[0].n)) + '</b> · ' + marca(t[0]);
-    pasos.push(Lp(k(0) ? ['x-fin-a1', k(0), 'x-fin-a2'] : [], r1));   // sin nombre grabado no se dice la frase a medias: solo se enseña
+    pasos.push(Lp(k(0) ? ['x-fin-a1', k(0), 'x-fin-c2'] : [], r1));   // «el podio es tuyo» es para el 1.º (Carlos, 29-nov-2026)   // sin nombre grabado no se dice la frase a medias: solo se enseña
     if(t[1]){
       const r2 = '2.º · <b>' + esc(largo(t[1].n)) + '</b> · ' + marca(t[1]);
       if(k(1)){ pasos.push(Cp('x-fin-b1', r2)); pasos.push(Lp(k(1), r2)); pasos.push(Cp('x-fin-b2', r2)); }
@@ -339,7 +339,7 @@
     }
     if(t[2]){
       const r3 = '3.º · <b>' + esc(largo(t[2].n)) + '</b> · ' + marca(t[2]);
-      if(k(2)){ pasos.push(Lp(['x-fin-c1', k(2), 'x-fin-c2'], r3)); }
+      if(k(2)){ pasos.push(Lp(['x-fin-c1', k(2)], r3)); }
     }
     const pagan = t.length >= 2 ? Math.floor(t.length / 2) : 0;
     if(pagan > 0){
