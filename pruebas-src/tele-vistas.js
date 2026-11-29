@@ -256,8 +256,10 @@
     const f = document.createElement('div'); f.className = 'tv-fin';
     f.innerHTML = '<small>' + (final ? 'FIN DE LA EMISIÓN' : 'FIN DE LA EMISIÓN · SIGUE LA PARTIDA') + '</small><b>ac<span>golf</span> TV</b><em>' + (final ? 'Gracias por verlo · hasta la próxima partida' : 'Si pasa algo importante, volveremos con un avance') + '</em>';
     vt0.appendChild(f); requestAnimationFrame(() => f.classList.add('on'));
-    await espera(4500, g); f.classList.remove('on'); setTimeout(() => f.remove(), 900); if(!vive(g)) return;
+    await espera(4500, g); if(!vive(g)){ f.remove(); return; }
+    // La clasificación se prepara DEBAJO de la tarjeta (que es opaca) y solo se ve cuando la tarjeta se funde: nunca se ven a la vez
     setModo('rot'); vistaForzada = vClasif; pinta();
+    f.classList.remove('on'); setTimeout(() => f.remove(), 900);
     const vt = vtEl(); if(vt && !vt.querySelector('.tv-otra')){ const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'tv-otra'; bt.textContent = '↺ Ver la emisión otra vez'; bt.onclick = () => { bt.remove(); T_()._musica && T_()._musica(true, true); window.acgolfTeleDir({ inicio: true }); }; vt.appendChild(bt); }
   }
   // ---------- El resumen final: la misma emisión, con el ganador en pantalla negra, el podio y las cervezas ----------
