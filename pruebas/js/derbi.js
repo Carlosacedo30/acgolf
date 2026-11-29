@@ -6,8 +6,8 @@
   // no sale en "Últimas partidas" ni cuenta para la liga.
   const DERBI_TAG = 'Especial Sevilla-Betis';
   const DERBI_EQ = {
-    sevilla: { nombre: 'Sevilla', afic: 'Sevillistas', color: '#D2140A' },
-    betis:   { nombre: 'Betis',   afic: 'Béticos',     color: '#0A9B4E' },
+    sevilla: { nombre: 'Sevilla Fútbol Club', afic: 'Sevillistas', color: '#D2140A' },
+    betis:   { nombre: 'Real Betis Balompié', afic: 'Béticos',     color: '#0A9B4E' },
   };
   let derbi = null; // { id, code, updatedAt, sevilla:[], betis:[], roundCode, courseId }
   let derbiCampo = 'hato-verde';   // campo elegido para crear las partidas
@@ -133,7 +133,7 @@
     try {
       const { data, error } = await client.from('rounds').insert({
         code: genRoundCode(), course_id: course.id, course_name: course.name, course_par: course.par,
-        course_hcp: course.hcp || null, scoring_type: 'strokeplay', match_groups: groups, round_name: 'Derbi Sevilla – Betis',
+        course_hcp: course.hcp || null, scoring_type: 'strokeplay', match_groups: groups, round_name: 'Derbi Sevilla Fútbol Club – Real Betis Balompié',
       }).select('code').single();
       if(error) throw error;
       await derbiMutate(d => { d.roundCode = data.code; d.courseId = course.id; });
@@ -184,7 +184,7 @@
 
   function derbiTexto(d){
     const linea = k => '*' + DERBI_EQ[k].nombre.toUpperCase() + '* (' + d[k].length + ')\n' + (d[k].length ? d[k].map(n => '· ' + n).join('\n') : '· (nadie aún)');
-    return '⚽⛳ *ESPECIAL SEVILLA – BETIS* · Los Iscariotes\n\nSevillistas contra béticos. Apúntate en tu equipo desde la app:\n\n'
+    return '⚽⛳ *ESPECIAL SEVILLA FÚTBOL CLUB – REAL BETIS BALOMPIÉ* · Los Iscariotes\n\nSevillistas contra béticos. Apúntate en tu equipo desde la app:\n\n'
       + linea('sevilla') + '\n\n' + linea('betis') + '\n\n👉 ' + (typeof APP_URL !== 'undefined' ? APP_URL : location.origin + location.pathname);
   }
 
@@ -227,7 +227,7 @@
   function derbiPintar(){
     const body = document.getElementById('derbiBody'); if(!body) return;
     const vs = document.getElementById('derbiCabVs');
-    if(vs) vs.innerHTML = '<div class="dvs-eq">' + derbiEscudo('sevilla', 74) + '<span class="dvs-s">Sevilla</span></div><b>VS</b><div class="dvs-eq">' + derbiEscudo('betis', 74) + '<span class="dvs-b">Betis</span></div>';
+    if(vs) vs.innerHTML = '<div class="dvs-eq">' + derbiEscudo('sevilla', 74) + '<span class="dvs-s">Sevilla Fútbol Club</span></div><b>VS</b><div class="dvs-eq">' + derbiEscudo('betis', 74) + '<span class="dvs-b">Real Betis Balompié</span></div>';
     const yo = derbiYo();
     const admin = typeof isAdminDevice === 'function' ? isAdminDevice() : !!(typeof getAdminKey === 'function' && getAdminKey());
     const d = derbi || { sevilla: [], betis: [] };
@@ -238,8 +238,8 @@
     const pct = total ? Math.round(ns / total * 100) : 50;
     let consejo = '';
     if(total >= 2){
-      if(Math.abs(ns - nb) >= 2) consejo = 'Hay ' + Math.abs(ns - nb) + ' jugadores más en el ' + (ns > nb ? 'Sevilla' : 'Betis') + '. Para cuadrarlo, alguien tendría que cambiarse.';
-      else if(ms !== null && mb !== null && Math.abs(ms - mb) >= 3) consejo = 'El ' + (ms < mb ? 'Sevilla' : 'Betis') + ' tiene mejor hándicap medio (' + derbiNum(Math.min(ms, mb)) + ' frente a ' + derbiNum(Math.max(ms, mb)) + '). Conviene equilibrar.';
+      if(Math.abs(ns - nb) >= 2) consejo = 'Hay ' + Math.abs(ns - nb) + ' jugadores más en el ' + (ns > nb ? 'Sevilla Fútbol Club' : 'Real Betis Balompié') + '. Para cuadrarlo, alguien tendría que cambiarse.';
+      else if(ms !== null && mb !== null && Math.abs(ms - mb) >= 3) consejo = 'El ' + (ms < mb ? 'Sevilla Fútbol Club' : 'Real Betis Balompié') + ' tiene mejor hándicap medio (' + derbiNum(Math.min(ms, mb)) + ' frente a ' + derbiNum(Math.max(ms, mb)) + '). Conviene equilibrar.';
       else consejo = 'Equipos bastante igualados. ¡Así da gusto!';
     }
     const nombre = yo ? String(yo).split(/\s+/)[0] : '';
@@ -267,9 +267,9 @@
     body.innerHTML = paso
       + '<div class="dbi-sec-t dbi-sec-t2">Así van los equipos</div>'
       + '<div class="dbi-balanza" aria-label="Equilibrio de los equipos">'
-      + '<div class="dbi-bal-num"><b>' + ns + '</b><span>Sevilla</span></div>'
+      + '<div class="dbi-bal-num"><b>' + ns + '</b><span>Sevilla Fútbol Club</span></div>'
       + '<div class="dbi-bal-barra"><i style="width:' + pct + '%"></i></div>'
-      + '<div class="dbi-bal-num"><b>' + nb + '</b><span>Betis</span></div>'
+      + '<div class="dbi-bal-num"><b>' + nb + '</b><span>Real Betis Balompié</span></div>'
       + '</div>'
       + (consejo ? '<div class="dbi-consejo">' + consejo + '</div>' : '')
       + '<div class="dbi-cols">' + derbiColumna('sevilla', yo, admin && !d.roundCode) + derbiColumna('betis', yo, admin && !d.roundCode) + '</div>'
@@ -308,13 +308,13 @@
       const txt = v => v === null || v === undefined ? '—' : (v > 0 ? '+' : '') + String(v).replace('.', ',');
       let lider = '';
       if(m && m.sevilla.media !== null && m.betis.media !== null){
-        lider = m.sevilla.media === m.betis.media ? 'Van empatados' : 'Gana el ' + (m.sevilla.media < m.betis.media ? 'Sevilla' : 'Betis');
+        lider = m.sevilla.media === m.betis.media ? 'Van empatados' : 'Gana el ' + (m.sevilla.media < m.betis.media ? 'Sevilla Fútbol Club' : 'Real Betis Balompié');
       }
       return '<div class="dbi-sec"><div class="dbi-sec-t">Marcador del derbi</div>'
         + '<div class="dbi-marcador">'
-        + '<div class="dbi-m dbi-m-sevilla"><span>Sevilla</span><b>' + txt(m && m.sevilla.media) + '</b></div>'
+        + '<div class="dbi-m dbi-m-sevilla"><span>Sevilla Fútbol Club</span><b>' + txt(m && m.sevilla.media) + '</b></div>'
         + '<div class="dbi-m-vs">' + (lider || 'VS') + '</div>'
-        + '<div class="dbi-m dbi-m-betis"><span>Betis</span><b>' + txt(m && m.betis.media) + '</b></div>'
+        + '<div class="dbi-m dbi-m-betis"><span>Real Betis Balompié</span><b>' + txt(m && m.betis.media) + '</b></div>'
         + '</div>'
         + '<div class="dbi-nota">Media del resultado neto de cada equipo respecto al par' + (m && m.hoyos ? ' · hasta el hoyo ' + m.hoyos : '') + '. Menos es mejor.</div>'
         + '<button type="button" class="dbi-btn dbi-btn-oro" id="dbiAbrir">Abrir la partida</button></div>';

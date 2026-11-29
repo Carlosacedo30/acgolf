@@ -13,6 +13,37 @@ for f in *; do
 done
 cp -R pruebas-src/. pruebas/
 
+# Nombres completos de los equipos del Especial: «Sevilla Fútbol Club» y «Real Betis Balompié» (norma de Carlos, 29-nov-2026).
+# Solo cambian los textos que se ven; las claves internas (sevilla/betis), DERBI_TAG y el enlace ?equipo=betis se quedan igual.
+python3 - <<'PYN'
+import re
+p='pruebas/js/derbi.js'; s=open(p,encoding='utf-8').read()
+SF='Sevilla Fútbol Club'; RB='Real Betis Balompié'
+s=s.replace("nombre: 'Sevilla', afic","nombre: '"+SF+"', afic").replace("nombre: 'Betis',   afic","nombre: '"+RB+"', afic")
+s=s.replace("*ESPECIAL SEVILLA – BETIS*","*ESPECIAL "+SF.upper()+" – "+RB.upper()+"*")
+s=s.replace("round_name: 'Derbi Sevilla – Betis'","round_name: 'Derbi "+SF+" – "+RB+"'")
+s=s.replace("'<span class=\"dvs-s\">Sevilla</span>","'<span class=\"dvs-s\">"+SF+"</span>").replace("<span class=\"dvs-b\">Betis</span>","<span class=\"dvs-b\">"+RB+"</span>")
+s=s.replace("(ns > nb ? 'Sevilla' : 'Betis')","(ns > nb ? '"+SF+"' : '"+RB+"')")
+s=s.replace("(ms < mb ? 'Sevilla' : 'Betis')","(ms < mb ? '"+SF+"' : '"+RB+"')")
+s=s.replace("(m.sevilla.media < m.betis.media ? 'Sevilla' : 'Betis')","(m.sevilla.media < m.betis.media ? '"+SF+"' : '"+RB+"')")
+s=s.replace("<span>Sevilla</span>","<span>"+SF+"</span>").replace("<span>Betis</span>","<span>"+RB+"</span>")
+assert 'Sevilla Fútbol Club' in s and 'Real Betis Balompié' in s
+open(p,'w',encoding='utf-8').write(s)
+p='pruebas/index.html'; s=open(p,encoding='utf-8').read()
+s=s.replace("Especial Sevilla – Betis","Especial "+SF+" – "+RB)
+open(p,'w',encoding='utf-8').write(s)
+for p,a,b in [('pruebas/idioma-en.js',"'Especial Sevilla – Betis': 'Sevilla – Betis special'","'Especial "+SF+" – "+RB+"': '"+SF+" – "+RB+" special'"),
+              ('pruebas/idiomas/fr/idioma-fr.js',"'Especial Sevilla – Betis': 'Spécial Séville – Betis'","'Especial "+SF+" – "+RB+"': 'Spécial "+SF+" – "+RB+"'")]:
+    try: t=open(p,encoding='utf-8').read()
+    except FileNotFoundError: continue
+    open(p,'w',encoding='utf-8').write(t.replace(a,b))
+for p,a,b in [('pruebas/idioma-en-2.js',"⚽⛳ *ESPECIAL SEVILLA – BETIS* · Los Iscariotes Sevillistas contra béticos. Apúntate en tu equipo desde la app:\": \"⚽⛳ *SEVILLA – BETIS SPECIAL*","⚽⛳ *ESPECIAL "+SF.upper()+" – "+RB.upper()+"* · Los Iscariotes Sevillistas contra béticos. Apúntate en tu equipo desde la app:\": \"⚽⛳ *"+SF.upper()+" – "+RB.upper()+" SPECIAL*"),
+              ('pruebas/idiomas/fr/idioma-fr-2.js',"⚽⛳ *ESPECIAL SEVILLA – BETIS* · Los Iscariotes Sevillistas contra béticos. Apúntate en tu equipo desde la app:\":\"⚽⛳ *SPÉCIAL SÉVILLE – BETIS*","⚽⛳ *ESPECIAL "+SF.upper()+" – "+RB.upper()+"* · Los Iscariotes Sevillistas contra béticos. Apúntate en tu equipo desde la app:\":\"⚽⛳ *SPÉCIAL "+SF.upper()+" – "+RB.upper()+"*")]:
+    try: t=open(p,encoding='utf-8').read()
+    except FileNotFoundError: continue
+    open(p,'w',encoding='utf-8').write(t.replace(a,b))
+PYN
+
 # Base de datos de PRUEBAS: proyecto qjtsjcfalettgvrlwwnr (sin datos reales, sin correos).
 # La app real (acgolf.es) usa svnkgmbfanwftncopqjg. NUNCA mezclar.
 grep -q qjtsjcfalettgvrlwwnr pruebas/js/rondas-compartidas.js || { echo "ERROR: pruebas no apunta a la base de pruebas"; exit 1; }
