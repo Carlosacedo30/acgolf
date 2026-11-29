@@ -281,6 +281,9 @@
     if(cerv.length){ const pagan = D.t.slice(D.t.length - Math.floor(D.t.length / 2)).map(y => largo(y.n)); await brindis(pagan, cerv, g); if(!vive(g)) return; }
     // 4. Despedida con la mesa grande y la clasificación final en las marcas
     setModo('host'); marcas(); await decir(adios, 6000, g); if(!vive(g)) return;
+    // 4b. La clasificación final, a pantalla completa, ANTES de cerrar la emisión (Carlos, 29-nov)
+    setModo('rot'); rotar(false); vistaForzada = vClasif; pinta();
+    await espera(9000, g); if(!vive(g)) return;
     // 5. Fin de la emisión
     await finEmision(g, true);
   }
