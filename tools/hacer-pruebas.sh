@@ -1197,6 +1197,18 @@ s = s.replace('</body>', '<script src="tarjeta-4h.js?v=2"></script>\n</body>', 1
 open(p, 'w', encoding='utf-8').write(s)
 PYEOF
 
+# --- Partida terminada sola cuando todas las tarjetas están cerradas (29-nov-2026) ---
+python3 - <<'PYEOF'
+p = 'pruebas/index.html'
+s = open(p, encoding='utf-8').read()
+assert 'partida-cerrada' not in s
+import re
+m = re.search(r'<script src="js/rondas-compartidas\.js[^"]*"></script>', s)
+assert m
+s = s[:m.end()] + '\n<script src="partida-cerrada.js?v=1"></script>' + s[m.end():]
+open(p, 'w', encoding='utf-8').write(s)
+PYEOF
+
 # --- Mi cuenta ordenada: Ajustes con 4 pantallas y tarjeta de administrador (23-nov-2026) ---
 python3 - <<'PYEOF'
 p = 'pruebas/index.html'
