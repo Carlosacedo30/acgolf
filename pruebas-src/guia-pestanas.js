@@ -1,27 +1,66 @@
 /* © 2026 Carlos Acedo Domínguez. Todos los derechos reservados. Ver LICENSE. */
-// --- Guía de la primera vez: carteles que salen solos, uno por pestaña (norma de Carlos, 29-nov-2026) ---
-// Al abrir la app por primera vez sale un cartel que explica las 4 pestañas (y Inicio).
-// Después, la primera vez que el jugador entra en Jugar, Liga o Mi cuenta, sale el cartel de esa pestaña.
-// Cada cartel se queda unos 8 segundos (más si el texto es largo) con una rayita de tiempo, y se quita solo.
-// Tocar el cartel lo quita antes. «Saltar» apaga todos los demás. Cada cartel sale UNA sola vez por jugador:
-// se guarda en su cuenta (le vale en cualquier móvil) y también en este móvil.
-// Solo carteles escritos, sin voz.
+// --- Guía de la primera vez: carteles que salen solos, botón por botón (norma de Carlos, 29-nov-2026) ---
+// La primera vez que el jugador entra en una pestaña (Inicio, Jugar, Liga o Mi cuenta) la pantalla se oscurece un poco
+// y se va resaltando, uno detrás de otro, cada botón importante con su explicación. En Inicio, antes, un cartel
+// explica las 4 pestañas. Cada paso se queda unos 7 segundos (más si el texto es largo), con una rayita de tiempo,
+// y pasa solo al siguiente. Tocar el cartel salta al siguiente paso; «Saltar» apaga todo. Cada pestaña se explica UNA
+// sola vez por jugador: se guarda en su cuenta (user_metadata.guia, le vale en cualquier móvil) y en este móvil.
+// Solo carteles escritos, sin voz. Si un botón no está a la vista (por ejemplo el de administrador), se salta ese paso.
 (function(){
   const CLAVE = 'acgolfGuia';
-  const VERSION = 1;   // si se añade una pestaña o una función nueva, se añade un cartel nuevo con otra clave y solo sale ese
+  const VERSION = 2;   // al añadir una pestaña o función nueva se añade un paso nuevo
   const client = (typeof initSupabase === 'function') ? initSupabase() : null;
-
-  const CARTELES = {
-    inicio: { t: 'Tu app ahora tiene 4 pestañas', s: 'Las tienes aquí abajo: Inicio, Jugar, Liga y Mi cuenta. Ahora estás en Inicio: lo de hoy.', foco: () => document.getElementById('inNav'), abajo: false },
-    jugar:  { t: 'Jugar', s: 'Aquí empieza la partida. Pulsa el botón rojo para crearla.', foco: () => document.querySelector('#jgPant .jg-crear') },
-    liga:   { t: 'Liga', s: 'Aquí ves quién va primero y cuántos puntos lleva cada uno.', foco: () => { const t = document.getElementById('lgTop'); return t && !t.hidden ? t : document.querySelector('#lgPant .lg-card'); } },
-    cuenta: { t: 'Mi cuenta', s: 'Aquí está tu hándicap, tus partidas y tus datos.', foco: () => document.querySelector('#cnPant .cn-card, #cnPant .cn-row') }
-  };
-
-  let vistos = {};      // {inicio:1, jugar:1, ...} o {saltar:1}
-  let listo = false, activo = null, relojes = [];
   const $ = id => document.getElementById(id);
   const seVe = e => !!e && !e.hidden && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
+  const limpio = e => (e.textContent || '').replace(/\s+/g, ' ').trim();
+
+  // Busca el botón (o, si no, la tarjeta) visible de una pantalla cuyo texto empieza como se indica
+  function fila(raiz, rx){
+    const r = typeof raiz === 'string' ? document.querySelector(raiz) : raiz; if(!r) return null;
+    for(const sel of ['button, a, [role="button"]', '.in-liga, .ip-card, .lg-card, .cn-card']){
+      const e = Array.from(r.querySelectorAll(sel)).find(x => seVe(x) && rx.test(limpio(x)));
+      if(e) return e;
+    }
+    return null;
+  }
+  const INI = '.screen[data-screen="0"]';
+
+  const PASOS = {
+    inicio: [
+      { t: 'Tu app ahora tiene 4 pestañas', s: 'Las tienes aquí abajo: Inicio, Jugar, Liga y Mi cuenta. Ahora estás en Inicio: lo de hoy.', foco: () => $('inNav') },
+      { t: 'Crear partida', s: 'Aquí puedes crear tus partidas directamente.', foco: () => fila(INI, /^Crear partida/i) },
+      { t: 'Organizar un partido', s: '¿Quieres quedar con amigos? Organiza un partido y que se apunten.', foco: () => fila(INI, /^Organizar (un )?partido/i) },
+      { t: 'Tus partidos', s: 'Aquí te aparecerán tus partidos pendientes y los datos de tu última partida.', foco: () => document.querySelector(INI + ' #convHome') || fila(INI, /^Lo pr[oó]ximo/i) },
+      { t: 'Tu liga', s: 'Aquí ves tu puesto en la liga. Púlsalo para ver la clasificación.', foco: () => document.querySelector(INI + ' .in-liga') }
+    ],
+    jugar: [
+      { t: 'Crear partida', s: 'Empieza aquí una partida nueva con tus amigos.', foco: () => document.querySelector('#jgPant .jg-crear') },
+      { t: 'Organizar partidos', s: 'Avisa a tu grupo para quedar y que se apunten.', foco: () => fila('#jgPant', /^Organizar partidos/i) },
+      { t: 'Próximos partidos', s: 'Mira las fechas, las horas y quién se ha apuntado.', foco: () => fila('#jgPant', /^Pr[oó]ximos partidos/i) },
+      { t: 'Cartas', s: 'Un juego de cartas para reíros en el campo.', foco: () => fila('#jgPant', /^Cartas/i) },
+      { t: 'Ryder Cup', s: 'Equipos contra equipos, como los profesionales.', foco: () => fila('#jgPant', /^Ryder Cup/i) },
+      { t: 'Campos de golf', s: 'Busca tu campo antes de salir.', foco: () => fila('#jgPant', /^Campos de golf/i) }
+    ],
+    liga: [
+      { t: 'Liga', s: 'Aquí ves quién va primero y cuántos puntos lleva cada uno.', foco: () => { const t = $('lgTop'); return seVe(t) ? t : document.querySelector('#lgPant .lg-card'); } },
+      { t: 'Clasificación completa', s: 'Toda la clasificación de la liga y la general del año.', foco: () => fila('#lgPant', /^Ver la clasificaci[oó]n/i) },
+      { t: 'Salón de campeones', s: 'Los campeones de cada liga.', foco: () => fila('#lgPant', /^Sal[oó]n de campeones/i) },
+      { t: 'Medallas', s: 'Las medallas que vas ganando jugando.', foco: () => fila('#lgPant', /^Medallas/i) }
+    ],
+    cuenta: [
+      { t: 'Mi hándicap', s: 'Tu hándicap y cómo se calcula.', foco: () => document.querySelector('#cnPant [data-va="hcp"]') },
+      { t: 'Mis últimas partidas', s: 'Tus tarjetas y tus resultados.', foco: () => fila('#cnPant', /^Mis [uú]ltimas partidas/i) },
+      { t: '¿Cómo jugué?', s: 'El resumen de tu última partida, con gráficas.', foco: () => fila('#cnPant', /^¿C[oó]mo jugu[eé]/i) },
+      { t: 'Tu foto', s: 'Cambia tu foto o elige un avatar.', foco: () => document.querySelector('#cnPant [data-va="foto"]') },
+      { t: 'Contraseña y datos', s: 'Cambia aquí tu contraseña y tus datos.', foco: () => fila('#cnPant', /^Contrase[nñ]a y datos/i) },
+      { t: 'Invitar amigos', s: 'Invita a tus amigos para que se unan a tu grupo.', foco: () => fila('#cnPant', /^Invitar amigos/i) },
+      { t: 'Soporte', s: 'Si algo no te funciona, escríbenos aquí.', foco: () => document.querySelector('#cnPant [data-va="sup:sop"]') || fila('#cnPant', /^Escribir a soporte/i) }
+    ]
+  };
+  const hayFoco = p => { try { return seVe(p.foco()); } catch(e){ return false; } };
+
+  let vistos = {};      // {inicio:2, jugar:2, ...} o {saltar:2}
+  let listo = false, activo = null, relojes = [], raf = 0;
 
   const leerMovil = () => { try { return JSON.parse(localStorage.getItem(CLAVE) || '{}') || {}; } catch(e){ return {}; } };
   async function guardar(){
@@ -31,10 +70,11 @@
 
   function quitar(){
     relojes.forEach(clearTimeout); relojes = [];
-    const c = $('gpCartel'), a = $('gpAro');
-    if(c){ c.classList.add('fuera'); setTimeout(() => c.remove(), 320); }
-    if(a) a.remove();
+    cancelAnimationFrame(raf); raf = 0;
     activo = null;
+    const c = $('gpCartel'), a = $('gpAro');
+    if(c){ c.classList.add('fuera'); setTimeout(() => { if(!activo && c.parentNode) c.remove(); }, 320); }
+    if(a) a.remove();
   }
 
   function pestanaActual(){
@@ -45,56 +85,62 @@
 
   // ¿Se puede enseñar un cartel ahora? Nada encima: ni la entrada, ni la apertura, ni ventanas ni pantallas de marcar.
   function libre(){
-    const nav = $('inNav');
-    if(!seVe(nav)) return false;
+    if(!seVe($('inNav'))) return false;
     const gate = $('cuentaGate'); if(gate && !gate.hidden) return false;
     if($('aperturaOverlay') || $('anuncioOverlay') || $('ayAviso')) return false;
-    if(document.querySelector('.modal-overlay:not([hidden])') && Array.from(document.querySelectorAll('.modal-overlay:not([hidden])')).some(o => getComputedStyle(o).display !== 'none')) return false;
+    if(Array.from(document.querySelectorAll('.modal-overlay:not([hidden])')).some(o => getComputedStyle(o).display !== 'none')) return false;
     const act = document.querySelector('.screen.active');
     if(act && act.dataset.screen !== '0') return false;
     return true;
   }
 
+  // El aro sigue al botón aunque la pantalla se deslice; el cartel va arriba si el botón está abajo, y al revés
+  function seguir(foco){
+    const a = $('gpAro'), c = $('gpCartel'); if(!a || !foco) return;
+    const r = foco.getBoundingClientRect();
+    a.style.left = (r.left - 5) + 'px'; a.style.top = (r.top - 5) + 'px';
+    a.style.width = (r.width + 10) + 'px'; a.style.height = (r.height + 10) + 'px';
+    if(c){ const enMitadBaja = (r.top + r.height / 2) > window.innerHeight * 0.5; c.classList.toggle('gp-arriba', enMitadBaja); }
+    raf = requestAnimationFrame(() => seguir(foco));
+  }
+
+  function paso(clave, i){
+    const lista = PASOS[clave];
+    while(i < lista.length && !hayFoco(lista[i])) i++;   // salta los pasos cuyo botón no está a la vista
+    if(i >= lista.length){ quitar(); return; }
+    const d = lista[i], foco = d.foco();
+    const total = lista.filter(hayFoco).length, hechos = lista.slice(0, i).filter(hayFoco).length;
+    relojes.forEach(clearTimeout); relojes = []; cancelAnimationFrame(raf);
+    const ms = Math.max(7000, (d.t + ' ' + d.s).split(/\s+/).length * 480);
+    let c = $('gpCartel');
+    if(!c){ c = document.createElement('div'); c.id = 'gpCartel'; c.setAttribute('role', 'status'); document.body.appendChild(c); }
+    c.className = 'gp-cartel';
+    c.innerHTML = '<em class="gp-n">' + (hechos + 1) + ' de ' + total + '</em><b>' + d.t + '</b><span>' + d.s + '</span>'
+      + '<i class="gp-barra"><i style="animation-duration:' + ms + 'ms"></i></i><button type="button" class="gp-saltar" id="gpSaltar">Saltar</button>';
+    c.onclick = ev => { if(ev.target.id === 'gpSaltar') return; paso(clave, i + 1); };
+    $('gpSaltar').onclick = ev => { ev.stopPropagation(); vistos.saltar = VERSION; guardar(); quitar(); };
+    let a = $('gpAro'); if(!a){ a = document.createElement('div'); a.id = 'gpAro'; a.className = 'gp-aro'; document.body.appendChild(a); }
+    try { if(foco !== $('inNav')) foco.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch(e){}
+    seguir(foco);
+    relojes.push(setTimeout(() => paso(clave, i + 1), ms));
+  }
+
   function mostrar(clave){
-    const d = CARTELES[clave]; if(!d || activo) return;
+    if(!PASOS[clave] || activo) return;
     activo = clave;
     vistos[clave] = VERSION; guardar();
-    const palabras = (d.t + ' ' + d.s).split(/\s+/).length;
-    const ms = Math.max(8000, palabras * 480);
-    const c = document.createElement('div');
-    c.id = 'gpCartel'; c.className = 'gp-cartel' + (d.abajo === false ? ' gp-alto' : '');
-    c.setAttribute('role', 'status');
-    c.innerHTML = '<b>' + d.t + '</b><span>' + d.s + '</span><i class="gp-barra"><i style="animation-duration:' + ms + 'ms"></i></i>'
-      + '<button type="button" class="gp-saltar" id="gpSaltar">Saltar</button>';
-    document.body.appendChild(c);
-    c.addEventListener('click', ev => { if(ev.target.id === 'gpSaltar') return; quitar(); });
-    $('gpSaltar').onclick = ev => { ev.stopPropagation(); vistos.saltar = VERSION; guardar(); quitar(); };
-    // Aro dorado alrededor de lo que se explica
-    try {
-      const foco = d.foco && d.foco();
-      if(seVe(foco)){
-        const r = foco.getBoundingClientRect();
-        const a = document.createElement('div');
-        a.id = 'gpAro'; a.className = 'gp-aro';
-        a.style.cssText = 'left:' + (r.left - 4) + 'px;top:' + (r.top - 4) + 'px;width:' + (r.width + 8) + 'px;height:' + (r.height + 8) + 'px';
-        document.body.appendChild(a);
-      }
-    } catch(e){}
-    relojes.push(setTimeout(quitar, ms));
+    paso(clave, 0);
   }
 
   function mirar(){
     if(!listo || vistos.saltar) return;
     if(activo){
-      // Si el jugador cambia de pestaña o se abre algo encima, el cartel se va
-      if(pestanaActual() !== activo || !libre()) quitar();
+      if(pestanaActual() !== activo || !libre()) quitar();   // si cambia de pestaña o se abre algo encima, la guía se va
       return;
     }
     if(!libre()) return;
     const p = pestanaActual();
-    if(!CARTELES[p] || vistos[p]) return;
-    // El de las 4 pestañas va siempre antes que el de las demás
-    if(p !== 'inicio' && !vistos.inicio){ mostrar('inicio'); return; }
+    if(!PASOS[p] || vistos[p]) return;
     mostrar(p);
   }
 
