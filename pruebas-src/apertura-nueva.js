@@ -1,7 +1,7 @@
 /* © 2026 Carlos Acedo Domínguez. Todos los derechos reservados. Ver LICENSE. */
 // --- Apertura de la app (diseño nuevo, 28-nov-2026) ---
 // · Sale sola unos 3 segundos al abrir la app (una vez por apertura), sin botones; se puede tocar para saltarla.
-// · Después, el anuncio de Bolarecuperada, UNA sola vez por jugador, y se quita solo el 1 de enero de 2027.
+// · El anuncio de Bolarecuperada ya NO sale al abrir (quitado el 29-nov-2026 por Carlos); la función `anuncio` queda guardada para ponerlo en otro sitio.
 // · Si algo falla, la apertura se quita sola: la app nunca espera.
 (function(){
   const MS = 3000, FIN = new Date(2027, 0, 1), WEB = 'https://bolarecuperada.com';
@@ -56,7 +56,7 @@
     const fin = () => {
       if(hecho) return; hecho = true;
       ov.classList.add('fuera'); setTimeout(() => ov.remove(), 480);
-      setTimeout(anuncio, 350);
+      // Anuncio de Bolarecuperada QUITADO del inicio (Carlos, 29-nov-2026): ya se verá dónde se pone. La función sigue guardada.
     };
     ov.addEventListener('click', fin);
     setTimeout(fin, corto ? 1500 : MS);
