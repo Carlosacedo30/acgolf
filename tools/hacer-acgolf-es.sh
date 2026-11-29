@@ -16,6 +16,8 @@ sed -i \
   -e "s#https://qjtsjcfalettgvrlwwnr.supabase.co#https://svnkgmbfanwftncopqjg.supabase.co#" \
   -e "s#sb_publishable_HnUJlKmYnPGw8z-CAv87nA_EyN0l-cJ#sb_publishable_7ZPtF55SSEJhiP91H14Dpw_pGqEQ3-X#" \
   "$DEST/js/rondas-compartidas.js"
+# Las voces nuevas de la tele (x-*, n-*) ya están copiadas en el almacén real (29-nov-2026): acgolf.es las lee de su propia base
+sed -i "s#https://qjtsjcfalettgvrlwwnr.supabase.co/storage/v1/object/public/voces-directo/v1/#https://svnkgmbfanwftncopqjg.supabase.co/storage/v1/object/public/voces-directo/v1/#" "$DEST/tele-directo.js"
 grep -q svnkgmbfanwftncopqjg "$DEST/js/rondas-compartidas.js" || { echo "ERROR: acgolf.es no apunta a la base real"; exit 1; }
 if grep -rq qjtsjcfalettgvrlwwnr "$DEST/js/rondas-compartidas.js"; then echo "ERROR: acgolf.es apunta a la base de pruebas"; exit 1; fi
 touch "$DEST/.nojekyll"
