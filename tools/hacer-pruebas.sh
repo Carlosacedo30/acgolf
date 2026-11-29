@@ -1083,7 +1083,7 @@ for pat in [r'<link rel="stylesheet" href="patro-destacado\.css[^>]*>\n?', r'<li
 s = re.sub(r'\s*<a class="home-patro".*?</a>', '', s, count=1, flags=re.S)
 assert s.count('</head>') == 1
 s = s.replace('</head>', '<link rel="stylesheet" href="sin-patrocinador.css?v=2">\n<link rel="stylesheet" href="apertura-nueva.css?v=8">\n<link rel="stylesheet" href="guia-pestanas.css?v=1">\n</head>', 1)
-s = s.replace('</body>', '<script src="apertura-nueva.js?v=8"></script>\n<script src="guia-pestanas.js?v=1"></script>\n</body>', 1)
+s = s.replace('</body>', '<script src="apertura-nueva.js?v=8"></script>\n<script src="guia-pestanas.js?v=2"></script>\n</body>', 1)
 open(p, 'w', encoding='utf-8').write(s)
 EOF
 
