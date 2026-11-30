@@ -4,7 +4,7 @@
 // y esta semana. Al tocarlo, el detalle por grupo.
 (function(){
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-  let datos = null, patros = [];
+  let datos = null, patros = [], hoyNuevos = null;
 
   async function cargar(){
     const client = typeof initSupabase === 'function' ? initSupabase() : null;
@@ -14,6 +14,7 @@
       if(error || !data) return;
       datos = data;
       try { const r = await client.rpc('contador_patro'); patros = (r && r.data) || []; } catch(e){ patros = []; }
+      try { const h = await client.rpc('contador_hoy'); hoyNuevos = (h && h.data) || null; } catch(e){ hoyNuevos = null; }
       pintar();
     } catch(e){}
   }
@@ -28,8 +29,12 @@
       box.onclick = detalle;
       ref.parentNode.insertBefore(box, ref);
     }
-    box.innerHTML = '<span class="ct-num">' + datos.jugadores + '</span>'
-      + '<span class="ct-txt"><b>jugadores usan acgolf</b><small>' + datos.hoy + ' hoy · ' + datos.semana + ' esta semana · en todos los grupos</small></span>'
+    const n = v => (v == null ? '–' : v);
+    const col = (num, txt) => '<span class="ct-col"><b>' + num + '</b><small>' + txt + '</small></span>';
+    box.setAttribute('aria-label', 'Hoy: ' + datos.hoy + ' entran, ' + n(hoyNuevos && hoyNuevos.nuevos_hoy) + ' usuarios nuevos, ' + n(hoyNuevos && hoyNuevos.grupos_nuevos_hoy) + ' grupos nuevos. Pulsa para ver el detalle');
+    box.innerHTML = col(datos.hoy, 'ENTRAN HOY') + '<span class="ct-raya"></span>'
+      + col(n(hoyNuevos && hoyNuevos.nuevos_hoy), 'NUEVOS HOY') + '<span class="ct-raya"></span>'
+      + col(n(hoyNuevos && hoyNuevos.grupos_nuevos_hoy), 'GRUPOS NUEVOS')
       + '<span class="ct-flecha" aria-hidden="true">›</span>';
   }
   function detalle(){
