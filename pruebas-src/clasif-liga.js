@@ -93,24 +93,29 @@
   const aniosConLigas = () => Array.from(new Set(Object.values(datos).map(r => r.anio))).sort();
 
   // ---- Pintado ----
-  function tarjetaPosicion(filas, valor, titulo, etiquetaPts){
+  // Dos reglas de desempate (norma de Carlos): en una liga gana el de hándicap más bajo; en el general del año, el mejor neto del año.
+  const DESEMPATE_LIGA = 'Con empate va delante el de hándicap más bajo.', DESEMPATE_ANIO = 'Con empate va delante quien tiene mejor neto del año.';
+  function tarjetaPosicion(filas, valor, titulo, etiquetaPts, desempate){
     const yo = filas.find(f => soyYo(f.jugador));
     if(!yo) return '<div class="cl-yo cl-yo-no"><small>' + titulo + '</small><p>Todavía no has sumado puntos aquí.</p></div>';
-    const i = filas.indexOf(yo), v = valor(yo);
+    const i = filas.indexOf(yo), v = valor(yo), ant = filas[i - 1], sig = filas[i + 1];
     let linea;
-    if(i === 0){
-      const s = filas[1]; linea = s ? 'Vas líder, <b>' + (v - valor(s)) + ' puntos</b> por delante de ' + esc(s.jugador) + '.' : 'Vas líder.';
-    } else {
-      const a = filas[i - 1], d = valor(a) - v;
-      linea = d === 0 ? 'Empatado con <b>' + esc(a.jugador) + '</b>.' : 'Te faltan <b>' + d + ' puntos</b> para igualar a ' + esc(a.jugador) + '.';
-    }
+    if(ant && valor(ant) === v) linea = 'Mismos puntos que <b>' + esc(ant.jugador) + '</b>. ' + desempate;
+    else if(sig && valor(sig) === v) linea = (i === 0 ? 'Vas líder con' : 'Vas por delante, con') + ' los mismos puntos que <b>' + esc(sig.jugador) + '</b>. ' + desempate;
+    else if(i === 0) linea = sig ? 'Vas líder, <b>' + (v - valor(sig)) + ' puntos</b> por delante de ' + esc(sig.jugador) + '.' : 'Vas líder.';
+    else linea = 'Te faltan <b>' + (valor(ant) - v) + ' puntos</b> para alcanzar a ' + esc(ant.jugador) + '.';
     return '<div class="cl-yo"><small>' + titulo + '</small><div class="cl-yo-g"><b>' + (i + 1) + '.º</b><span>' + v + ' ' + etiquetaPts + '</span></div><p>' + linea + '</p></div>';
   }
+  // Podio (1.º más alto, luego 2.º y 3.º) y, aparte, el resto desde el 4.º. «TÚ» se marca igual en los dos sitios; los empatados lo dicen.
   function podioYLista(filas, valor){
-    const t = filas.slice(0, 3);
-    const celda = (f, p, cls) => f ? '<div class="' + (cls || '') + (soyYo(f.jugador) ? ' cl-soy' : '') + '"><i>' + p + '</i><b>' + esc(f.jugador) + '</b><span>' + valor(f) + '</span></div>' : '<div class="cl-vacio"></div>';
-    let h = '<div class="cl-podio">' + celda(t[1], 2) + celda(t[0], 1, 'cl-p1') + celda(t[2], 3) + '</div>';
-    h += filas.slice(3).map((f, k) => '<div class="cl-fila' + (soyYo(f.jugador) ? ' cl-soy' : '') + '"><span class="cl-pos">' + (k + 4) + '</span><b>' + esc(f.jugador) + '</b><span class="cl-pt">' + valor(f) + '</span></div>').join('');
+    const emp = i => (i > 0 && valor(filas[i]) === valor(filas[i - 1])) || (i < filas.length - 1 && valor(filas[i]) === valor(filas[i + 1]));
+    const celda = (i, cls) => { const f = filas[i]; if(!f) return '<div class="cl2-vacio"></div>'; const yo = soyYo(f.jugador);
+      return '<div class="cl2-pc ' + cls + (yo ? ' cl2-soy' : '') + '">' + (yo ? '<em>TÚ</em>' : '') + '<i>' + (i + 1) + '</i><b>' + esc(f.jugador) + '</b><span>' + valor(f) + '</span><small>' + (emp(i) ? 'EMPATE' : 'PUNTOS') + '</small></div>'; };
+    let h = '<div class="cl2-pod">' + celda(1, 'p2') + celda(0, 'p1') + celda(2, 'p3') + '</div>';
+    if(filas.length > 3){
+      h += '<div class="cl2-lis"><div class="cl2-e">DEL 4.º EN ADELANTE</div>' + filas.slice(3).map((f, k) => { const yo = soyYo(f.jugador);
+        return '<div class="cl2-f' + (yo ? ' cl2-soy' : '') + '"><i>' + (k + 4) + '</i><b>' + esc(f.jugador) + (yo ? '<em>TÚ</em>' : '') + '</b><span>' + valor(f) + '</span></div>'; }).join('') + '</div>';
+    }
     return h;
   }
   function pestanas(){
@@ -138,7 +143,7 @@
     }
     h += '<p class="cl-sub">Jornadas jugadas: ' + r.jugadasJ + ' de ' + r.total + (r.terminada ? ' · liga terminada' : '') + '</p>';
     if(!r.tabla.length) return h + '<div class="cl-vacio-msg">Los puntos empiezan a contar cuando se juegue la primera jornada.</div>';
-    h += tarjetaPosicion(r.tabla, valor, 'TU POSICIÓN · JORNADA ' + r.jugadasJ + ' DE ' + r.total, 'puntos');
+    h += tarjetaPosicion(r.tabla, valor, 'TU POSICIÓN · JORNADA ' + r.jugadasJ + ' DE ' + r.total, 'puntos', DESEMPATE_LIGA);
     h += podioYLista(r.tabla, valor);
     h += '<button type="button" class="cl-btn" id="clDetalle">VER PUNTOS POR JORNADA</button>';
     return h;
@@ -160,7 +165,7 @@
       h += '<div class="cl-vacio-msg">Todavía no hay ligas terminadas en ' + vista.anio + '. Cuando termine la primera, sus puntos salen aquí.</div>';
     } else {
       h += '<p class="cl-sub">Año ' + vista.anio + ' · suman las ligas terminadas. Cuenta el 80 % de las ligas que juega cada uno.</p>';
-      h += tarjetaPosicion(g.filas, f => f.total, 'TU POSICIÓN', 'puntos');
+      h += tarjetaPosicion(g.filas, f => f.total, 'TU POSICIÓN', 'puntos', DESEMPATE_ANIO);
       h += podioYLista(g.filas, f => f.total);
       h += '<button type="button" class="cl-btn" id="clDetalle">VER TODOS LOS PUNTOS POR LIGA</button>';
     }
