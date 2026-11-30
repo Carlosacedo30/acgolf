@@ -1336,3 +1336,14 @@ b = "const fe = document.getElementById('ljFecha'); if(fe) fe.addEventListener('
 s = s.replace(a, b, 1)
 open(p, 'w', encoding='utf-8').write(s)
 PYEOF
+
+# --- Carrete de fecha y hora en TODA la app (Carlos, 30-nov-2026): sustituye las casillas de fecha y hora por un carrete ---
+python3 - <<'PYEOF'
+p = 'pruebas/index.html'
+s = open(p, encoding='utf-8').read()
+assert 'carrete-fecha' not in s
+s = s.replace('</head>', '<link rel="stylesheet" href="carrete-fecha.css?v=1">\n</head>', 1)
+s = s.replace('</body>', '<script src="carrete-fecha.js?v=1"></script>\n</body>', 1)
+assert 'carrete-fecha.js' in s and 'carrete-fecha.css' in s
+open(p, 'w', encoding='utf-8').write(s)
+PYEOF
