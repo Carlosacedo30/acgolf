@@ -1,11 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
-<!-- © 2026 Carlos Acedo Domínguez. Símbolo de acgolf: escudo lima con bandera y bola (E2, 26-oct-2026) -->
-<rect width="200" height="200" fill="#111316"/>
-<g id="escudo">
-<path d="M100 20 L162 38 L162 98 C162 138 135 162 100 179 C65 162 38 138 38 98 L38 38 Z" fill="#C6F24E"/>
-<rect x="84" y="50" width="10" height="90" rx="5" fill="#111316"/>
-<path d="M94 51 C108 46 118 60 136 54 L130 68 L136 82 C118 88 108 74 94 78 Z" fill="#111316"/>
-<ellipse cx="94" cy="141" rx="22" ry="5" fill="#111316" opacity=".35"/>
-<circle cx="122" cy="132" r="10" fill="#F2F4F5" stroke="#111316" stroke-width="4"/>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" fill="#17233D"/>
+<path d="M256 50 L414 98 V250 C414 360 340 425 256 458 C172 425 98 360 98 250 V98 Z" fill="#E9CF8C"/>
+<ellipse cx="250" cy="358" rx="62" ry="12" fill="#C9A54A"/>
+<rect x="217" y="128" width="23" height="230" rx="11" fill="#0A0C10"/>
+<path d="M240 128 L345 140 L330 172 L348 210 L240 198 Z" fill="#B3262E"/>
+<circle cx="318" cy="338" r="27" fill="#F4F1E8" stroke="#0A0C10" stroke-width="7"/>
 </svg>
