@@ -1,10 +1,19 @@
-.ins-aviso{ position:fixed; left:12px; right:12px; bottom:calc(env(safe-area-inset-bottom, 0px) + 14px); z-index:10001; display:flex; align-items:center; gap:12px;
-  padding:12px 12px 12px 14px; border-radius:18px; background:#1B1E22; color:#F2F4F5; box-shadow:0 10px 30px rgba(0,0,0,.5), inset 0 0 0 1.5px #C6F24E; font-family:'Archivo', 'Barlow', sans-serif; }
-.ins-aviso img{ border-radius:10px; flex:none; }
-.ins-txt{ flex:1; display:flex; flex-direction:column; gap:2px; font-size:15px; line-height:1.35; }
-.ins-txt > b{ font-size:17px; font-weight:900; }
-.ins-txt span{ color:#C9D0D6; }
-.ins-txt svg{ vertical-align:-3px; color:#C6F24E; }
-.ins-si{ flex:none; border:none; border-radius:999px; padding:12px 16px; background:#C6F24E; color:#111316; font:900 16px 'Archivo', 'Barlow', sans-serif; cursor:pointer; }
-.ins-no{ flex:none; border:none; background:none; color:#9AA3AB; font-size:20px; padding:6px; cursor:pointer; }
-.ins-no{ min-width:44px; min-height:44px; }
+/* © 2026 Carlos Acedo Domínguez. Todos los derechos reservados. Ver LICENSE. */
+/* Aviso «Instala acgolf» con el diseño nuevo (DESIGN.md): tarjeta azul con borde dorado, letra grande y botón en pastilla dorada.
+   Va por encima de la barra de abajo. Si la tarjeta del Inicio está a la vista, este aviso se esconde para no repetirse. */
+.ins-aviso{ position:fixed; left:14px; right:14px; bottom:calc(env(safe-area-inset-bottom, 0px) + 14px); z-index:10001; box-sizing:border-box; max-width:480px; margin:0 auto;
+  display:flex; flex-wrap:wrap; align-items:center; gap:10px 12px; padding:14px 16px 16px; border-radius:20px; background:#17233D; color:#F4F1E8;
+  border:1px solid rgba(217,190,122,.45); box-shadow:0 8px 24px rgba(0,0,0,.5); font-family:'Barlow', system-ui, Arial, sans-serif; }
+.ins-aviso img{ border-radius:11px; flex:none; width:48px; height:48px; }
+.ins-txt{ flex:1 1 0; min-width:0; display:flex; flex-direction:column; gap:3px; padding-right:34px; font-size:16px; line-height:1.4; font-weight:600; }
+.ins-txt > b{ font:800 18px/1.25 'Archivo', system-ui, Arial, sans-serif; color:#F4F1E8; }
+.ins-txt span{ color:#B5BFD0; }
+.ins-txt span b{ color:#E9CF8C; }
+.ins-txt svg{ vertical-align:-3px; color:#E9CF8C; }
+.ins-si{ flex:1 1 100%; box-sizing:border-box; min-height:50px; border:none; border-radius:999px; padding:0 18px; background:linear-gradient(180deg,#EBD08A,#C9A54A); color:#16120A;
+  font:800 17px 'Archivo', system-ui, Arial, sans-serif; letter-spacing:.3px; cursor:pointer; transition:transform .12s; }
+.ins-si:active{ transform:scale(.97); }
+.ins-no{ position:absolute; top:4px; right:4px; width:44px; height:44px; border:none; background:none; color:#9AA3B0; font-size:20px; cursor:pointer; }
+html.ins-con-barra .ins-aviso{ bottom:calc(env(safe-area-inset-bottom, 0px) + 88px); }   /* por encima de la barra Inicio · Jugar · Liga · Cuenta */
+html.ins-arriba .ins-aviso{ bottom:auto; top:calc(env(safe-area-inset-top, 0px) + 12px); }   /* en la pantalla de «Crear mi cuenta» va arriba para no tapar el botón */
+html.ins-con-tarjeta .ins-aviso{ display:none; }
