@@ -1320,8 +1320,8 @@ python3 - <<'PYEOF'
 p = 'pruebas/index.html'
 s = open(p, encoding='utf-8').read()
 assert 'patro-tarjeta' not in s
-s = s.replace('</head>', '<link rel="stylesheet" href="patro-tarjeta.css?v=2">\n</head>', 1)
-s = s.replace('</body>', '<script src="patro-tarjeta.js?v=2"></script>\n</body>', 1)
+s = s.replace('</head>', '<link rel="stylesheet" href="patro-tarjeta.css?v=3">\n</head>', 1)
+s = s.replace('</body>', '<script src="patro-tarjeta.js?v=3"></script>\n</body>', 1)
 assert 'patro-tarjeta.js' in s
 open(p, 'w', encoding='utf-8').write(s)
 PYEOF

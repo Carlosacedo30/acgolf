@@ -24,3 +24,5 @@
 .pt-ir{ display:block; width:100%; min-height:48px; margin-top:8px; padding:12px; border:0; border-radius:999px; background:linear-gradient(#EBD08A,#C9A54A); color:#16120A; font:900 17px 'Archivo',Arial,sans-serif; cursor:pointer; }
 .pt-cerrar{ display:block; width:100%; min-height:44px; margin-top:8px; border:0; background:transparent; color:#C9D3E6; font:700 16px 'Barlow',Arial,sans-serif; cursor:pointer; }
 .pt-ir:active{ transform:scale(.97); }
+.pt-res{ display:block; box-sizing:border-box; width:100%; min-height:48px; margin-top:10px; padding:12px 8px; border:2px solid #E9CF8C; border-radius:999px; color:#E9CF8C; text-decoration:none; font:900 16px 'Archivo',Arial,sans-serif; }
+.pt-res:active{ transform:scale(.97); }
