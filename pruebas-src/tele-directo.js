@@ -437,7 +437,7 @@
     // Con varios grupos, una sola frase («cada grupo va por un hoyo, los tenéis en pantalla»): x-hoyo-b.
     // Mientras esas grabaciones no estén subidas, el paso se salta solo y el hoyo se sigue viendo escrito.
     const gsH = gruposConHoyo(t);
-    const clipsHoyo = varios ? ['x-hoyo-b'] : (gsH[0] && gsH[0].num >= 1 && gsH[0].num <= 18 ? ['x-hoyo-a', 'x-h' + gsH[0].num] : []);
+    const clipsHoyo = varios ? ['x-hoyo-b'] : (gsH[0] && gsH[0].num >= 1 && gsH[0].num <= 18 ? ['x-hoyo-a', 'x-h' + (window.etqV ? window.etqV(gsH[0].num) : gsH[0].num)] : []);
     if(clipsHoyo.length){ L(clipsHoyo, dnd); pasos[pasos.length - 1].hoyo = true; }   // mientras se dice, sale la tarjeta del hoyo
     const mas = txt => clipsHoyo.length ? '<b>' + txt + '</b>' : dnd + ' · <b>' + txt + '</b>';
     if(hoyo <= 4) L('l-empieza', mas('está todo por decidir'));
