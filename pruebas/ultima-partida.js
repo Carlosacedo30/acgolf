@@ -18,7 +18,7 @@
     const rec = h => n === 9 ? Math.floor(e.hc / 9) + ((e.hc % 9) >= (si[h - 1] || 9) ? 1 : 0) : V.golpesRegalo(e.hc, si[h - 1] || 18);
     const holes = orden.map(h => {
       const v = +e.sc[h] || 0, par = pares[h - 1] || 4, r = rec(h);
-      return { h: window.etqV ? window.etqV(h) : h, par, v, r, d: v ? v - par : null, pts: v ? Math.max(0, 2 - (v - par - r)) : null };   // h = el número que se ve (vuelta de 9 hoyos: 10 al 18)
+      return { h: window.etqV ? window.etqV(h) : h, par, v, r, si: si[h - 1] || '', neto: v ? v - r : null, d: v ? v - par : null, pts: v ? Math.max(0, 2 - (v - par - r)) : null };   // h = el número que se ve (vuelta de 9 hoyos: 10 al 18)
     });
     const hechos = holes.filter(x => x.v > 0);
     let puesto = 1; for(let i = 0; i < idx; i++){ const o = tb[i], mejor = e.esPtos ? o.pts > e.pts : o.neto < e.neto; if(mejor) puesto++; }
@@ -38,15 +38,42 @@
       + '<button type="button" class="lm-oro" data-up="abrir">Ver la partida completa</button>';
   }
 
-  // Tabla de 9 hoyos (ida o vuelta)
+  // Tabla de 9 hoyos (ida o vuelta): hoyo, par, ventaja, recibes, golpes, neto y al par (o puntos en Stableford)
   function tabla9(D, h, titulo, etqTot){
     const sum = f => h.reduce((a, x) => a + (f(x) || 0), 0);
+    const hechos = h.filter(x => x.v > 0), sumH = f => hechos.reduce((a, x) => a + (f(x) || 0), 0);
     const filaH = '<tr><th class="l">HOYO</th>' + h.map(x => '<th' + (x.h > 9 ? ' class="dd"' : '') + '>' + x.h + '</th>').join('') + '<th class="t">' + etqTot + '</th></tr>';
     const filaP = '<tr class="par"><td class="l">PAR</td>' + h.map(x => '<td>' + x.par + '</td>').join('') + '<td class="t">' + sum(x => x.par) + '</td></tr>';
-    const filaR = '<tr><td class="l">HCP</td>' + h.map(x => '<td>' + (x.r > 0 ? '<i class="dot"></i>'.repeat(Math.min(x.r, 3)) : '') + '</td>').join('') + '<td class="t"></td></tr>';
+    const filaV = '<tr class="si"><td class="l">VENTAJA</td>' + h.map(x => '<td>' + x.si + '</td>').join('') + '<td class="t"></td></tr>';
+    const filaR = '<tr><td class="l">RECIBES</td>' + h.map(x => '<td>' + (x.r > 0 ? '<i class="dot"></i>'.repeat(Math.min(x.r, 3)) : '') + '</td>').join('') + '<td class="t">' + sum(x => x.r) + '</td></tr>';
     const filaG = '<tr class="gol"><td class="l">GOLPES</td>' + h.map(x => '<td><div class="up-s ' + (x.v ? clase(x.d) : 'vac') + (x.v > 9 ? ' dd' : '') + '">' + (x.v || '–') + '</div></td>').join('') + '<td class="t">' + sum(x => x.v) + '</td></tr>';
     const filaS = '<tr class="pts"><td class="l">PUNTOS</td>' + h.map(x => '<td>' + (x.v ? x.pts : '–') + '</td>').join('') + '<td class="t">' + sum(x => x.pts) + '</td></tr>';
-    return '<div class="up-c"><div class="up-e">' + titulo + '</div><table class="up-t' + (D.esPtos ? ' up-ptos' : '') + '">' + filaH + filaP + filaR + filaG + (D.esPtos ? filaS : '') + '</table></div>';
+    const filaN = '<tr class="net"><td class="l">NETO</td>' + h.map(x => '<td>' + (x.v ? x.neto : '–') + '</td>').join('') + '<td class="t">' + sumH(x => x.neto) + '</td></tr>';
+    const filaA = '<tr class="sob"><td class="l">AL PAR</td>' + h.map(x => '<td class="' + (x.v && x.neto - x.par < 0 ? 'neg' : '') + '">' + (x.v ? signo(x.neto - x.par) : '–') + '</td>').join('') + '<td class="t">' + signo(sumH(x => x.neto) - sumH(x => x.par)) + '</td></tr>';
+    return '<div class="up-c"><div class="up-e">' + titulo + '</div><table class="up-t' + (D.esPtos ? ' up-ptos' : '') + '">' + filaH + filaP + filaV + filaR + filaG + (D.esPtos ? filaS : filaN + filaA) + '</table></div>';
+  }
+
+  // Resultado de cada mitad: neto sobre el par (golpes) o puntos (Stableford)
+  function mitades(D){
+    if(D.holes.length <= 9) return null;
+    const a = D.holes.slice(0, 9), b = D.holes.slice(9);
+    const calc = x => { const H = x.filter(y => y.v > 0); return { golpes: H.reduce((s, y) => s + y.v, 0), rec: x.reduce((s, y) => s + y.r, 0), par: H.reduce((s, y) => s + y.par, 0), pts: H.reduce((s, y) => s + y.pts, 0), neto: H.reduce((s, y) => s + y.neto, 0), parT: x.reduce((s, y) => s + y.par, 0), n: H.length }; };
+    return [calc(a), calc(b)];
+  }
+  function cajas(D){
+    const m = mitades(D); if(!m) return '';
+    const t = { golpes: m[0].golpes + m[1].golpes, rec: m[0].rec + m[1].rec, par: m[0].par + m[1].par, pts: m[0].pts + m[1].pts, neto: m[0].neto + m[1].neto };
+    const ida = D.salida === 1;
+    const una = (tit, x, cls) => '<div class="rv' + (cls ? ' ' + cls : '') + '"><small>' + tit + '</small><b>' + (D.esPtos ? x.pts : signo(x.neto - x.par)) + '</b><span>' + (D.esPtos ? 'puntos' : x.golpes + ' golpes') + '</span><span>recibes ' + x.rec + '</span></div>';
+    return '<div class="rvs">' + una(ida ? 'IDA' : 'PRIMEROS 9', m[0]) + una(ida ? 'VUELTA' : 'ÚLTIMOS 9', m[1]) + una('TOTAL', t, 'tt') + '</div>';
+  }
+  // Tarjeta resumen: ida, vuelta y total
+  function resumenTarjeta(D){
+    const m = mitades(D); if(!m) return '';
+    const ida = D.salida === 1, tt = { golpes: m[0].golpes + m[1].golpes, rec: m[0].rec + m[1].rec, par: m[0].parT + m[1].parT, pts: m[0].pts + m[1].pts, neto: m[0].neto + m[1].neto, np: m[0].par + m[1].par };
+    const f = (t, x, par, np, cls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td class="l">' + t + '</td><td>' + par + '</td><td>' + x.golpes + '</td><td>' + x.rec + '</td><td>' + (D.esPtos ? x.pts : signo(x.neto - np)) + '</td></tr>';
+    return '<div class="up-c rsm"><div class="up-e">TARJETA RESUMEN</div><table class="up-t"><tr><th class="l"></th><th>PAR</th><th>GOLPES</th><th>RECIBES</th><th>' + (D.esPtos ? 'PUNTOS' : 'NETO') + '</th></tr>'
+      + f(ida ? 'IDA' : 'PRIMEROS 9', m[0], m[0].parT, m[0].par) + f(ida ? 'VUELTA' : 'ÚLTIMOS 9', m[1], m[1].parT, m[1].par) + f('TOTAL', tt, tt.par, tt.np, 'tot') + '</table></div>';
   }
 
   function resumen(D){
@@ -95,9 +122,10 @@
     return '<button type="button" class="up-vol" data-up="cerrar">‹ Volver</button>'
       + '<h1 class="up-h1">Tu partida</h1><p class="up-sub">' + esc([info.nombre, info.campo, info.cuando].filter(Boolean).join(' · ')) + '</p>'
       + '<div class="up-c up-res"><div class="up-e">RESULTADO</div><div class="up-cab"><div class="up-big">' + big + '</div><div class="up-dnd">'
-      + (D.jugadores > 1 ? '<span class="up-chip">' + D.puesto + '.º de ' + D.jugadores + '</span>' : '') + '<span>' + esc(sub) + '</span>' + (sub2 ? '<span>' + sub2 + '</span>' : '') + '</div></div></div>'
-      + parts.map((h, i) => tabla9(D, h, tit(i, h), etq(i))).join('')
-      + '<div class="up-ley"><span class="up-s eag">2</span>Águila<span class="up-s bir">3</span>Birdie<span class="up-s par">4</span>Par<span class="up-s bog">5</span>Bogey<span class="up-s dob">6</span>Doble o más<span><i class="dot"></i> golpe de hándicap</span></div>'
+      + (D.jugadores > 1 ? '<span class="up-chip">' + D.puesto + '.º de ' + D.jugadores + '</span>' : '') + '<span>' + esc(sub) + '</span>' + (sub2 ? '<span>' + sub2 + '</span>' : '') + '</div></div>' + cajas(D) + '</div>'
+      + parts.map((h, i) => tabla9(D, h, tit(i, h), etq(i))).join('') + resumenTarjeta(D)
+      + '<div class="up-ley"><span class="up-s eag">2</span>Águila<span class="up-s bir">3</span>Birdie<span class="up-s par">4</span>Par<span class="up-s bog">5</span>Bogey<span class="up-s dob">6</span>Doble o más<span><i class="dot"></i> golpe que recibes</span></div>'
+      + '<div class="up-firma"><span>Jugador: ' + esc(info.nombre || '') + '</span><span>Hándicap de juego: ' + D.e.hc + '</span></div>'
       + '<h1 class="up-h1 up-h2">Resumen técnico</h1>' + resumen(D)
       + '<button type="button" class="up-rojo" data-up="completa">Ver la partida completa</button>';
   }

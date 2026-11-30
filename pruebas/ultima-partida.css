@@ -67,3 +67,29 @@ html.in-on #homeAhora > #lmHoy{ order:27; }
 .up-t .up-s.dd{ font-size:12px; letter-spacing:-.06em; }
 .up-t th.dd{ font-size:11px; letter-spacing:-.04em; }
 .up-h1{ font-size:28px; }
+
+/* 30-nov: «Tu partida» con ida y vuelta y tarjeta completa (dibujo aprobado por Carlos) */
+.rvs{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:12px; }
+.rv{ background:rgba(255,255,255,.06); border:1px solid rgba(217,190,122,.35); border-radius:16px; padding:10px 4px; text-align:center; min-width:0; }
+.rv.tt{ background:rgba(233,207,140,.16); border-color:rgba(217,190,122,.75); }
+.rv small{ display:block; font:900 12px Archivo, system-ui, Arial, sans-serif; letter-spacing:.1em; color:#E9CF8C; }
+.rv b{ display:block; font:900 30px/1.15 Archivo, system-ui, Arial, sans-serif; color:#F4F1E8; }
+.rv span{ display:block; font:600 14px Barlow, system-ui, Arial, sans-serif; color:#B5BFD0; }
+.up-t .si td{ color:#B5BFD0; font-size:14px; }
+.up-t .net td{ border-top:1px solid rgba(255,255,255,.12); }
+.up-t .sob td{ color:#B5BFD0; font-size:14px; }
+.up-t .sob td.neg{ color:#E9CF8C; font-weight:900; }
+.up-t th, .up-t th.dd{ font-size:12px; }
+.up-t .l, .up-t td.l{ width:66px; font:700 12px Archivo, Arial, sans-serif !important; letter-spacing:0; white-space:nowrap; }
+.up-t .sob td.l{ letter-spacing:-.02em; }
+.rsm .up-t th.l, .rsm .up-t td.l{ width:auto; text-align:left; }
+.rsm .up-t td{ height:36px; font-size:15px; }
+.rsm .up-t th{ font-size:12px; letter-spacing:0; }
+.rsm .tot td{ background:rgba(233,207,140,.14); font-weight:900; color:#E9CF8C; border-top:1px solid rgba(233,207,140,.5); }
+.up-ley{ font-size:14px !important; } .up-ley .up-s{ width:22px; height:22px; font-size:13px; }
+.up-chip{ font-size:14px !important; }
+.up-firma{ display:flex; justify-content:space-between; gap:10px; margin:12px 2px; color:#4A5058; font:700 14px Archivo, Arial, sans-serif; }
+.up-firma span{ flex:1; border-top:1.5px solid #8A939B; padding-top:4px; text-align:center; }
+@media (max-width:370px){ .rv b{ font-size:26px; } }
+.up-tp td.l{ font:700 14px Archivo, Arial, sans-serif !important; color:#F4F1E8; width:64px; }
+.up-k small{ font-size:14px; } .up-nota{ font-size:14px; } .up-tp td{ font-size:14px; }
