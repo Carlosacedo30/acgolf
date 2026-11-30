@@ -22,7 +22,14 @@
     });
     const hechos = holes.filter(x => x.v > 0);
     let puesto = 1; for(let i = 0; i < idx; i++){ const o = tb[i], mejor = e.esPtos ? o.pts > e.pts : o.neto < e.neto; if(mejor) puesto++; }
-    return { e, holes, hechos, n, esPtos: !!e.esPtos, jugadores: tb.length, puesto, salida: V.ordenDe(g)[0], pares };
+    // Histórico: resultado acumulado hoyo a hoyo (neto sobre el par, o puntos) de cada jugador, en el orden en que juega
+    const cumDe = p => { const o = V.ordenDe(p.g), nn = V.nHoyos(p.g), out = []; let a = 0;
+      for(const h of o){ const v = +p.sc[h] || 0; if(!v) break; const par = pares[h - 1] || 4, r = nn === 9 ? Math.floor(p.hc / 9) + ((p.hc % 9) >= (si[h - 1] || 9) ? 1 : 0) : V.golpesRegalo(p.hc, si[h - 1] || 18);
+        a += e.esPtos ? Math.max(0, 2 - (v - par - r)) : (v - r - par); out.push(a); }
+      return out; };
+    const cum = cumDe(e), otros = tb.map((p, i) => i === idx ? null : cumDe(p)).filter(Boolean);
+    const puestoEn = k => 1 + otros.filter(o => o.length >= k && (e.esPtos ? o[k - 1] > cum[k - 1] : o[k - 1] < cum[k - 1])).length;
+    return { e, holes, hechos, cum, puestoEn, n, esPtos: !!e.esPtos, jugadores: tb.length, puesto, salida: V.ordenDe(g)[0], pares };
   }
 
   function chips(h){ return h.map(x => '<div class="up-h"><i>' + x.h + '</i><span class="up-s ' + (x.v ? clase(x.d) : 'vac') + '">' + (x.v || '–') + '</span></div>').join(''); }
@@ -67,6 +74,43 @@
     const una = (tit, x, cls) => '<div class="rv' + (cls ? ' ' + cls : '') + '"><small>' + tit + '</small><b>' + (D.esPtos ? x.pts : signo(x.neto - x.par)) + '</b><span>' + (D.esPtos ? 'puntos' : x.golpes + ' golpes') + '</span><span>recibes ' + x.rec + '</span></div>';
     return '<div class="rvs">' + una(ida ? 'IDA' : 'PRIMEROS 9', m[0]) + una(ida ? 'VUELTA' : 'ÚLTIMOS 9', m[1]) + una('TOTAL', t, 'tt') + '</div>';
   }
+  // «Cómo fue tu partida»: cómo subió y bajó tu resultado hoyo a hoyo y en qué puesto ibas
+  function historico(D){
+    const c = D.cum, m = c.length; if(m < 3) return '';
+    const base = D.esPtos ? c.map((_, i) => 2 * (i + 1)) : c.map(() => 0);   // línea de referencia: par neto (golpes) o 2 puntos por hoyo
+    const todo = c.concat(base), lo = Math.min.apply(null, todo), hi = Math.max.apply(null, todo);
+    const paso = Math.max(1, Math.ceil((hi - lo + 2) / 6)), mn = Math.floor(lo / paso) * paso - (D.esPtos ? 0 : paso), mx = Math.ceil(hi / paso) * paso + (D.esPtos ? 0 : paso);
+    const W = 300, H = 190, L = 40, R = 10, T = 12, B = 30;
+    const X = i => L + (W - L - R) * (m === 1 ? 0 : i / (m - 1)), Y = v => T + (H - T - B) * (mx - v) / ((mx - mn) || 1);
+    const color = d => d <= -2 ? '#F5B83D' : d === -1 ? '#E5484D' : d === 0 ? '#FFFFFF' : d === 1 ? '#8DB8FF' : '#2F5BD3';
+    const f = v => v.toFixed(1);
+    let g = '<svg class="hi-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Cómo fue tu resultado hoyo a hoyo">';
+    for(let v = mn; v <= mx; v += paso){
+      const cero = !D.esPtos && v === 0;
+      g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + f(Y(v)) + '" y2="' + f(Y(v)) + '" stroke="' + (cero ? '#E9CF8C' : 'rgba(255,255,255,.14)') + '" stroke-width="' + (cero ? 1.5 : 1) + '"/>'
+        + '<text x="' + (L - 6) + '" y="' + f(Y(v) + 5) + '" text-anchor="end" class="hi-t' + (cero ? ' z' : '') + '">' + (D.esPtos ? v : (cero ? 'E' : signo(v))) + '</text>';
+    }
+    if(D.esPtos) g += '<polyline points="' + base.map((v, i) => f(X(i)) + ',' + f(Y(v))).join(' ') + '" fill="none" stroke="#E9CF8C" stroke-width="1.5" stroke-dasharray="4 4"/>';
+    g += '<polyline points="' + c.map((v, i) => f(X(i)) + ',' + f(Y(v))).join(' ') + '" fill="none" stroke="#E9CF8C" stroke-width="2.5" stroke-linejoin="round"/>';
+    c.forEach((v, i) => { g += '<circle cx="' + f(X(i)) + '" cy="' + f(Y(v)) + '" r="5" fill="' + color(D.holes[i].d) + '" stroke="#0F1626" stroke-width="2"/>'; });
+    c.forEach((v, i) => { if(i === 0 || (i + 1) % 3 === 0 || i === m - 1) g += '<text x="' + f(X(i)) + '" y="' + (H - 8) + '" text-anchor="middle" class="hi-t">' + D.holes[i].h + '</text>'; });
+    g += '</svg>';
+    const leyenda = '<div class="hi-ley"><span><i style="background:#E5484D"></i>Birdie</span><span><i style="background:#fff"></i>Par</span><span><i style="background:#8DB8FF"></i>Bogey</span><span><i style="background:#2F5BD3"></i>Doble o más</span></div>';
+    // Puesto en tres momentos (solo si hay más jugadores)
+    let pu = '';
+    if(D.jugadores > 1){
+      const ks = [Math.round(m / 3), Math.round(2 * m / 3)].filter((k, i, a) => k >= 1 && k < m && a.indexOf(k) === i);
+      const caja = (tit, pos, cls) => '<div' + (cls ? ' class="' + cls + '"' : '') + '><small>' + tit + '</small><b>' + pos + '.º</b></div>';
+      pu = '<div class="up-e hi-e">TU PUESTO</div><div class="hi-pu">' + ks.map(k => caja('HOYO ' + D.holes[k - 1].h, D.puestoEn(k))).join('') + caja(m === D.n ? 'FINAL' : 'HOYO ' + D.holes[m - 1].h, D.puesto, 'tt') + '</div>';
+    }
+    // Mejor y peor momento (resultado acumulado)
+    const vv = D.esPtos ? c.map((v, i) => v - 2 * (i + 1)) : c;   // en puntos: contra los 2 por hoyo
+    const key = vv.map(x => D.esPtos ? -x : x), iMej = key.indexOf(Math.min.apply(null, key)), iPeor = key.indexOf(Math.max.apply(null, key));
+    const dic = i => 'hoyo ' + D.holes[i].h + ', ' + (D.esPtos ? 'llevabas ' + c[i] + ' puntos' : 'ibas ' + (c[i] === 0 ? 'E' : signo(c[i])));
+    const frases = '<p><b>Tu mejor momento:</b> ' + dic(iMej) + '</p>' + (iPeor !== iMej ? '<p><b>Tu peor momento:</b> ' + dic(iPeor) + '</p>' : '');
+    return '<div class="up-c hist"><div class="up-e">CÓMO FUE TU PARTIDA</div><p class="hi-s">' + (D.esPtos ? 'Tus puntos sumados hoyo a hoyo (la línea de rayas son 2 por hoyo)' : 'Tu resultado neto sobre el par, hoyo a hoyo') + '</p>' + g + leyenda + pu + '<div class="up-mp hi-mp">' + frases + '</div></div>';
+  }
+
   function resumen(D){
     const H = D.hechos, e = D.e;
     const cuenta = f => H.filter(f).length;
@@ -114,7 +158,7 @@
       + '<h1 class="up-h1">Tu partida</h1><p class="up-sub">' + esc([info.nombre, info.campo, info.cuando].filter(Boolean).join(' · ')) + '</p>'
       + '<div class="up-c up-res"><div class="up-e">RESULTADO</div><div class="up-cab"><div class="up-big">' + big + '</div><div class="up-dnd">'
       + (D.jugadores > 1 ? '<span class="up-chip">' + D.puesto + '.º de ' + D.jugadores + '</span>' : '') + '<span>' + esc(sub) + '</span>' + (sub2 ? '<span>' + sub2 + '</span>' : '') + '</div></div>' + cajas(D) + '</div>'
-      + parts.map((h, i) => tabla9(D, h, tit(i, h), etq(i))).join('')
+      + parts.map((h, i) => tabla9(D, h, tit(i, h), etq(i))).join('') + historico(D)
       + '<div class="up-ley"><span class="up-s eag">2</span>Águila<span class="up-s bir">3</span>Birdie<span class="up-s par">4</span>Par<span class="up-s bog">5</span>Bogey<span class="up-s dob">6</span>Doble o más<span><i class="dot"></i> golpe que recibes</span></div>'
       + '<div class="up-firma"><span>Jugador: ' + esc(info.nombre || '') + '</span><span>Hándicap de juego: ' + D.e.hc + '</span></div>'
       + '<h1 class="up-h1 up-h2">Resumen técnico</h1>' + resumen(D)

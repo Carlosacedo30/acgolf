@@ -112,3 +112,17 @@ html.in-on #homeAhora > #lmHoy{ order:27; }
   .up-c{ padding:12px 8px; }
   .rv{ padding:10px 2px; } .rv small{ letter-spacing:0; }
 }
+
+/* 30-nov: «Cómo fue tu partida» (histórico hoyo a hoyo; dibujo aprobado por Carlos) */
+.hi-s{ margin:0 0 6px; color:#B5BFD0; font:600 14px Barlow, system-ui, Arial, sans-serif; }
+.hi-svg{ display:block; width:100%; height:auto; }
+.hi-t{ font:800 15px Archivo, Arial, sans-serif; fill:#B5BFD0; } .hi-t.z{ fill:#E9CF8C; }
+.hi-ley{ display:flex; flex-wrap:wrap; gap:4px 12px; margin:4px 0 0; color:#B5BFD0; font:600 14px Barlow, system-ui, Arial, sans-serif; }
+.hi-ley i{ display:inline-block; width:12px; height:12px; border-radius:50%; margin-right:5px; vertical-align:-1px; }
+.hi-e{ margin:12px 0 6px; }
+.hi-pu{ display:grid; grid-template-columns:repeat(auto-fit,minmax(0,1fr)); grid-auto-flow:column; gap:8px; }
+.hi-pu div{ background:rgba(255,255,255,.06); border:1px solid rgba(217,190,122,.35); border-radius:14px; padding:8px 2px; text-align:center; min-width:0; }
+.hi-pu .tt{ background:rgba(233,207,140,.16); border-color:rgba(217,190,122,.75); }
+.hi-pu small{ display:block; font:900 12px Archivo, Arial, sans-serif; color:#E9CF8C; letter-spacing:0; }
+.hi-pu b{ font:900 28px Archivo, Arial, sans-serif; color:#F4F1E8; }
+.hi-mp{ margin-top:10px; padding:0; background:none; border:0; }
