@@ -752,7 +752,7 @@ async function ligaConfigJornada(l, n, res){
       else cfg.hoyos[i] = Number(b.dataset.d) > 0 ? cfg.hoyos[i] % 18 + 1 : (cfg.hoyos[i] + 16) % 18 + 1;
       pintar();
     }));
-    const fe = document.getElementById('ljFecha'); if(fe) fe.addEventListener('change', ()=>{ leer(); pintar(); });
+    const fe = document.getElementById('ljFecha'); if(fe) fe.addEventListener('change', ()=>{ leer(); (cfg.otras || []).forEach(o => { if(o && o.date) o.date = cfg.date; }); pintar(); });
     const ab = document.getElementById('ljAbrir'); if(ab) ab.addEventListener('click', async ()=>{
       leer();
       if(!ronda){ ab.textContent = 'Guardando…'; if(!(await ligaGuardarJornada(l, j, cfg, c, true))){ pintar(); return; } } // antes de abrirla, se guarda lo elegido
