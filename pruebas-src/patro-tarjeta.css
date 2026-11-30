@@ -1,0 +1,26 @@
+/* © 2026 Carlos Acedo Domínguez. Todos los derechos reservados. Ver LICENSE. */
+/* Tarjeta del patrocinador en el Inicio (Carlos, 30-nov-2026): pequeña (la mitad de una jornada), borde dorado con brillo, sello GRATIS. */
+.pt-tarj{ position:relative; display:flex; align-items:center; gap:12px; box-sizing:border-box; width:100%; min-height:76px; margin:12px 0 6px; padding:8px 12px 8px 8px; border-radius:16px; text-decoration:none; color:#fff;
+  background:linear-gradient(135deg,#1F3260,#17233D); border:2px solid #E9CF8C; box-shadow:0 0 0 3px rgba(233,207,140,.18),0 8px 22px rgba(233,207,140,.18); -webkit-tap-highlight-color:transparent; transition:transform .12s; }
+.pt-tarj:active{ transform:scale(.97); }
+.pt-tarj[hidden]{ display:none !important; }
+.pt-img{ flex:none; width:60px; height:60px; border-radius:12px; object-fit:cover; }
+.pt-tx{ min-width:0; flex:1; display:flex; flex-direction:column; align-items:flex-start; }
+.pt-et{ font:800 11px 'Barlow',Arial,sans-serif; letter-spacing:.1em; color:#E9CF8C; }
+.pt-t{ font:900 clamp(15px,4.4vw,17px)/1.1 'Archivo',Arial,sans-serif; margin:2px 0 1px; color:#fff; overflow-wrap:anywhere; }
+.pt-s{ font:500 14px/1.2 'Barlow',Arial,sans-serif; color:#C9D3E6; }
+.pt-btn{ margin-top:5px; padding:6px 16px; border-radius:999px; background:linear-gradient(#EBD08A,#C9A54A); color:#16120A; font:900 13px 'Archivo',Arial,sans-serif; white-space:nowrap; }
+.pt-gratis{ position:absolute; top:-10px; right:14px; padding:3px 10px; border-radius:999px; background:#B3262E; color:#fff; font:900 11px 'Archivo',Arial,sans-serif; letter-spacing:.06em; }
+@media (max-width:340px){ .pt-img{ width:52px; height:52px; } .pt-tarj{ gap:9px; } }
+
+/* Ventanita «escribe acgolf en observaciones» */
+.pt-ov{ position:fixed; inset:0; z-index:99999; display:flex; align-items:center; justify-content:center; box-sizing:border-box; padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom)); background:rgba(10,12,16,.84); }
+.pt-caja{ box-sizing:border-box; width:100%; max-width:380px; max-height:100%; overflow:auto; text-align:center; padding:20px 18px; border-radius:20px; background:#17233D; border:2px solid #E9CF8C; color:#fff; font-family:'Barlow',Arial,sans-serif; }
+.pt-g2{ display:inline-block; padding:4px 11px; border-radius:999px; background:#B3262E; color:#fff; font:900 12px 'Archivo',Arial,sans-serif; letter-spacing:.06em; }
+.pt-caja h2{ margin:10px 0 6px; font:900 22px/1.1 'Archivo',Arial,sans-serif; }
+.pt-caja p{ margin:0; color:#C9D3E6; font-size:16px; line-height:1.25; }
+.pt-clave{ margin:14px 0; padding:10px; border:2px dashed #E9CF8C; border-radius:14px; font:900 30px 'Archivo',Arial,sans-serif; color:#E9CF8C; letter-spacing:.05em; }
+.pt-clave small{ display:block; margin-top:2px; font:600 13px 'Barlow',Arial,sans-serif; color:#C9D3E6; letter-spacing:0; }
+.pt-ir{ display:block; width:100%; min-height:48px; margin-top:8px; padding:12px; border:0; border-radius:999px; background:linear-gradient(#EBD08A,#C9A54A); color:#16120A; font:900 17px 'Archivo',Arial,sans-serif; cursor:pointer; }
+.pt-cerrar{ display:block; width:100%; min-height:44px; margin-top:8px; border:0; background:transparent; color:#C9D3E6; font:700 16px 'Barlow',Arial,sans-serif; cursor:pointer; }
+.pt-ir:active{ transform:scale(.97); }
