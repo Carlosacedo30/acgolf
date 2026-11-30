@@ -14,7 +14,7 @@
   card.innerHTML = '<span class="pt-gratis">GRATIS</span><img class="pt-img" src="promo-bolas-mini.jpg" alt="">'
     + '<span class="pt-tx"><span class="pt-t">3 bolas TaylorMade gratis</span><span class="pt-btn">Ir a la tienda</span></span>';
   // Al tocar la tarjeta: ventanita que dice qué escribir en «observaciones»; el botón copia la palabra y abre la tienda
-  const PALABRA = 'acgolf';
+  const PALABRA = 'acgolf', RESENA = 'https://maps.app.goo.gl/j7pf91yTuF8MWC43A';
   function copiar(){
     try { if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(PALABRA).catch(function(){}); return; } } catch(e){}
     try { const t = document.createElement('textarea'); t.value = PALABRA; t.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); } catch(e){}
@@ -26,7 +26,7 @@
     ov.innerHTML = '<div class="pt-caja"><span class="pt-g2">GRATIS</span><h2>3 bolas TaylorMade</h2>'
       + '<p>Al hacer tu pedido, escribe esta palabra en <b>observaciones</b>:</p>'
       + '<div class="pt-clave">' + PALABRA + '<small>Se copia al pulsar el botón</small></div>'
-      + '<button type="button" class="pt-ir">Copiar e ir a la tienda</button><button type="button" class="pt-cerrar">Cerrar</button></div>';
+      + '<button type="button" class="pt-ir">Copiar e ir a la tienda</button><a class="pt-res" href="' + RESENA + '" target="_blank" rel="noopener sponsored">⭐ Déjales tu reseña en Google</a><button type="button" class="pt-cerrar">Cerrar</button></div>';
     document.body.appendChild(ov);
     const cerrar = function(){ ov.remove(); };
     ov.addEventListener('click', function(e){ if(e.target === ov) cerrar(); });
