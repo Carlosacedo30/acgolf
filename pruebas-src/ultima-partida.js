@@ -67,15 +67,6 @@
     const una = (tit, x, cls) => '<div class="rv' + (cls ? ' ' + cls : '') + '"><small>' + tit + '</small><b>' + (D.esPtos ? x.pts : signo(x.neto - x.par)) + '</b><span>' + (D.esPtos ? 'puntos' : x.golpes + ' golpes') + '</span><span>recibes ' + x.rec + '</span></div>';
     return '<div class="rvs">' + una(ida ? 'IDA' : 'PRIMEROS 9', m[0]) + una(ida ? 'VUELTA' : 'ÚLTIMOS 9', m[1]) + una('TOTAL', t, 'tt') + '</div>';
   }
-  // Tarjeta resumen: ida, vuelta y total
-  function resumenTarjeta(D){
-    const m = mitades(D); if(!m) return '';
-    const ida = D.salida === 1, tt = { golpes: m[0].golpes + m[1].golpes, rec: m[0].rec + m[1].rec, par: m[0].parT + m[1].parT, pts: m[0].pts + m[1].pts, neto: m[0].neto + m[1].neto, np: m[0].par + m[1].par };
-    const f = (t, x, par, np, cls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td class="l">' + t + '</td><td>' + par + '</td><td>' + x.golpes + '</td><td>' + x.rec + '</td><td>' + (D.esPtos ? x.pts : signo(x.neto - np)) + '</td></tr>';
-    return '<div class="up-c rsm"><div class="up-e">TARJETA RESUMEN</div><table class="up-t"><tr><th class="l"></th><th>PAR</th><th>GOLPES</th><th>RECIBES</th><th>' + (D.esPtos ? 'PUNTOS' : 'NETO') + '</th></tr>'
-      + f(ida ? 'IDA' : 'PRIMEROS 9', m[0], m[0].parT, m[0].par) + f(ida ? 'VUELTA' : 'ÚLTIMOS 9', m[1], m[1].parT, m[1].par) + f('TOTAL', tt, tt.par, tt.np, 'tot') + '</table></div>';
-  }
-
   function resumen(D){
     const H = D.hechos, e = D.e;
     const cuenta = f => H.filter(f).length;
@@ -123,7 +114,7 @@
       + '<h1 class="up-h1">Tu partida</h1><p class="up-sub">' + esc([info.nombre, info.campo, info.cuando].filter(Boolean).join(' · ')) + '</p>'
       + '<div class="up-c up-res"><div class="up-e">RESULTADO</div><div class="up-cab"><div class="up-big">' + big + '</div><div class="up-dnd">'
       + (D.jugadores > 1 ? '<span class="up-chip">' + D.puesto + '.º de ' + D.jugadores + '</span>' : '') + '<span>' + esc(sub) + '</span>' + (sub2 ? '<span>' + sub2 + '</span>' : '') + '</div></div>' + cajas(D) + '</div>'
-      + parts.map((h, i) => tabla9(D, h, tit(i, h), etq(i))).join('') + resumenTarjeta(D)
+      + parts.map((h, i) => tabla9(D, h, tit(i, h), etq(i))).join('')
       + '<div class="up-ley"><span class="up-s eag">2</span>Águila<span class="up-s bir">3</span>Birdie<span class="up-s par">4</span>Par<span class="up-s bog">5</span>Bogey<span class="up-s dob">6</span>Doble o más<span><i class="dot"></i> golpe que recibes</span></div>'
       + '<div class="up-firma"><span>Jugador: ' + esc(info.nombre || '') + '</span><span>Hándicap de juego: ' + D.e.hc + '</span></div>'
       + '<h1 class="up-h1 up-h2">Resumen técnico</h1>' + resumen(D)

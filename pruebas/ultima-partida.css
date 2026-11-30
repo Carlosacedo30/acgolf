@@ -93,3 +93,22 @@ html.in-on #homeAhora > #lmHoy{ order:27; }
 @media (max-width:370px){ .rv b{ font-size:26px; } }
 .up-tp td.l{ font:700 14px Archivo, Arial, sans-serif !important; color:#F4F1E8; width:64px; }
 .up-k small{ font-size:14px; } .up-nota{ font-size:14px; } .up-tp td{ font-size:14px; }
+
+/* 30-nov (pantallazo de Carlos, móvil de 320): nada se pisa */
+.rsm .up-t th.l, .rsm .up-t td.l{ width:38%; }
+.rsm .up-t th, .rsm .up-t td{ overflow:visible; }
+.up-t .sob td.neg{ font-weight:800; }
+@media (max-width:370px){
+  .up-c{ padding:12px 10px; }
+  .up-t td.l, .up-t .l{ width:52px; letter-spacing:-.03em; }
+  .rsm .up-t th.l, .rsm .up-t td.l{ width:38%; }
+  .up-t .t{ width:36px; }
+  .up-t td, .up-t th{ letter-spacing:-.03em; }
+  .up-t .up-s{ width:18px; height:18px; font-size:13px; }
+  .up-firma{ font-size:14px; flex-direction:column; }
+}
+@media (max-width:370px){
+  .up-ov{ padding-left:10px; padding-right:10px; }
+  .up-c{ padding:12px 8px; }
+  .rv{ padding:10px 2px; } .rv small{ letter-spacing:0; }
+}
