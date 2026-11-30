@@ -1325,3 +1325,14 @@ s = s.replace('</body>', '<script src="patro-tarjeta.js?v=3"></script>\n</body>'
 assert 'patro-tarjeta.js' in s
 open(p, 'w', encoding='utf-8').write(s)
 PYEOF
+
+# --- Cambiar la fecha de una jornada completa (Carlos, 30-nov-2026): al cambiar la fecha de la jornada, sus partidas que jugaban otro día pasan también al día nuevo (mantienen su hora) ---
+python3 - <<'PYEOF'
+p = 'pruebas/js/ligas.js'
+s = open(p, encoding='utf-8').read()
+a = "const fe = document.getElementById('ljFecha'); if(fe) fe.addEventListener('change', ()=>{ leer(); pintar(); });"
+assert s.count(a) == 1
+b = "const fe = document.getElementById('ljFecha'); if(fe) fe.addEventListener('change', ()=>{ leer(); (cfg.otras || []).forEach(o => { if(o && o.date) o.date = cfg.date; }); pintar(); });"
+s = s.replace(a, b, 1)
+open(p, 'w', encoding='utf-8').write(s)
+PYEOF
