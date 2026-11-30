@@ -1314,3 +1314,14 @@ s = s.replace('</body>', '<script src="instalar-tarjeta.js?v=1"></script>\n</bod
 assert 'instalar-tarjeta.js' in s and 'instalar.js' in s
 open(p, 'w', encoding='utf-8').write(s)
 PYEOF
+
+# --- Tarjeta del patrocinador en el Inicio (Carlos, 30-nov-2026) ---
+python3 - <<'PYEOF'
+p = 'pruebas/index.html'
+s = open(p, encoding='utf-8').read()
+assert 'patro-tarjeta' not in s
+s = s.replace('</head>', '<link rel="stylesheet" href="patro-tarjeta.css?v=2">\n</head>', 1)
+s = s.replace('</body>', '<script src="patro-tarjeta.js?v=2"></script>\n</body>', 1)
+assert 'patro-tarjeta.js' in s
+open(p, 'w', encoding='utf-8').write(s)
+PYEOF
