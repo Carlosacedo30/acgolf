@@ -38,3 +38,12 @@
 .ct-resumen{ margin:14px 0 4px; font-size:16px; color:#C9CFD4; }
 .ct-resumen b{ font:400 26px/1 'Anton', 'Barlow', sans-serif; color:#E9CF8C; margin-right:2px; }
 #ptLista .ct-q em{ font-size:20px; color:#E9CF8C; }
+
+/* Botón pequeño del dueño (30-nov-2026): tres datos de hoy en una pastilla */
+.ct-caja{ gap:0 !important; padding:8px 10px 8px 6px !important; border-radius:999px !important; border-width:1px !important; align-items:center; }
+.ct-col{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; align-items:center; text-align:center; }
+.ct-col b{ font:400 22px/1.1 'Anton','Barlow',system-ui,sans-serif; color:#E9CF8C; }
+.ct-col small{ font:700 12px/1.2 'Archivo','Barlow',system-ui,sans-serif; letter-spacing:0; color:#B5BFD0; white-space:nowrap; }
+.ct-raya{ width:1px; height:30px; background:rgba(217,190,122,.25); flex:none; }
+.ct-caja .ct-flecha{ font-size:22px; padding:0 4px; flex:none; }
+@media (max-width:359px){ .ct-col small{ font-size:11px; } .ct-caja{ padding-right:4px !important; } .ct-caja .ct-flecha{ padding:0 2px; } }
