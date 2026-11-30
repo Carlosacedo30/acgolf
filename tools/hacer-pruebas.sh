@@ -1302,3 +1302,15 @@ s2 = re.sub(r'en-vivo\.js\?v=(\d+)', lambda m: 'en-vivo.js?v=' + str(max(int(m.g
 assert s2 != s
 open(p, 'w', encoding='utf-8').write(s2)
 PYEOF
+
+# --- Instalar acgolf como app: aviso de abajo + tarjeta en el Inicio (Carlos, 30-nov-2026) ---
+cp acgolf-es/instalar.js acgolf-es/instalar.css acgolf-es/instalar.html acgolf-es/icon-192.png pruebas/
+python3 - <<'PYEOF'
+p = 'pruebas/index.html'
+s = open(p, encoding='utf-8').read()
+assert 'instalar-tarjeta' not in s and 'instalar.js' not in s
+s = s.replace('</head>', '<link rel="stylesheet" href="instalar.css?v=5">\n<link rel="stylesheet" href="instalar-tarjeta.css?v=1">\n<script src="instalar.js?v=4"></script>\n</head>', 1)
+s = s.replace('</body>', '<script src="instalar-tarjeta.js?v=1"></script>\n</body>', 1)
+assert 'instalar-tarjeta.js' in s and 'instalar.js' in s
+open(p, 'w', encoding='utf-8').write(s)
+PYEOF
