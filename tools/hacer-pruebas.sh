@@ -1304,6 +1304,7 @@ open(p, 'w', encoding='utf-8').write(s2)
 PYEOF
 
 # --- Instalar acgolf como app: aviso de abajo + tarjeta en el Inicio (Carlos, 30-nov-2026) ---
+cp -R acgolf-es/web pruebas/  # la web (carlosacedo30.github.io/acgolf/pruebas/web/)
 cp acgolf-es/instalar.js acgolf-es/instalar.css acgolf-es/instalar.html acgolf-es/icon-*.png pruebas/
 python3 - <<'PYEOF'
 p = 'pruebas/index.html'

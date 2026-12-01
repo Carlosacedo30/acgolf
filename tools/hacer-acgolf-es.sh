@@ -10,6 +10,7 @@ bash tools/hacer-pruebas.sh >/dev/null
 find "$DEST" -mindepth 1 -maxdepth 1 ! -name .git ! -name .github ! -name .gitignore ! -name .gitleaks.toml ! -name reels ! -name promos -exec rm -rf {} +
 cp -R pruebas/. "$DEST/"
 cp acgolf-es/manifest.json acgolf-es/sw.js acgolf-es/instalar.js acgolf-es/instalar.css acgolf-es/instalar.html acgolf-es/app-golf.html acgolf-es/pantalla-*.webp acgolf-es/og-acgolf.jpg acgolf-es/og-acgolf-2.jpg acgolf-es/icon-*.png acgolf-es/video.mp4 acgolf-es/robots.txt acgolf-es/sitemap.xml acgolf-es/google*.html "$DEST/"
+cp -R acgolf-es/web "$DEST/"  # la web para quien llega de internet: acgolf.es/web/
 echo "acgolf.es" > "$DEST/CNAME"
 # acgolf.es usa la base de datos REAL (svnkgmbfanwftncopqjg). La web de pruebas usa otra distinta.
 sed -i \
