@@ -264,7 +264,8 @@
       mostrar(cabecera('Último paso', 'Pon acgolf en tu móvil para no perderla.')
         + '<button type="button" class="cg-btn" id="cgInstalarYa">Instalar acgolf<br><small>Solo 2 toques</small></button>'
         + '<ol class="cg-pasos"><li><i>1</i><span>Pulsa el botón de arriba.</span></li>'
-        + '<li><i>2</i><span>Elige <b>«Añadir a pantalla de inicio»</b>.</span></li></ol>'
+        + '<li><i>2</i><span><b>Desliza la lista hacia arriba</b> con el dedo, hasta ver <b>«Añadir a pantalla de inicio»</b> (un cuadrado con un +). Pulsa ahí.</span></li>'
+        + '<li><i>3</i><span>Arriba a la derecha pulsa <b>«Añadir»</b>.</span></li></ol>'
         + '<div class="cg-sigue">Después ábrela desde su <b>icono</b> y entra con tu correo y tu contraseña.</div>' + seguir);
       $('cgInstalarYa').onclick = async () => {
         if(navigator.share){ try { await navigator.share({ title: 'acgolf', url: enlace }); return; } catch(x){ if(x && x.name === 'AbortError') return; } }

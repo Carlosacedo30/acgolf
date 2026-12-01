@@ -1,5 +1,5 @@
 -- © 2026 Carlos Acedo Domínguez. Todos los derechos reservados.
--- Registro más fácil (1-dic-2026). SOLO PRUEBAS (qjtsjcfalettgvrlwwnr). NO aplicar en la REAL sin permiso de Carlos.
+-- Registro más fácil (1-dic-2026). Aplicado en PRUEBAS y en la REAL (svnkgmbfanwftncopqjg) el 1-dic-2026 con permiso de Carlos.
 --
 -- 1) Quien se registra con correo y contraseña queda con el correo ya confirmado, así entra sin salir de la app
 --    (la app, justo después de crear la cuenta, entra con su correo y contraseña).
