@@ -155,36 +155,131 @@
     return '';
   }
 
-  function pantallaCrear(aviso){
-    mostrar(cabecera('Crear mi cuenta', 'Es gratis y se hace en un minuto.') + botonGoogle()
-      + '<label class="cg-lbl">Tu nombre y apellidos<input id="cgNombreAlta" type="text" autocomplete="name" value="' + esc(nombreAlta()) + '"></label>'
-      + '<label class="cg-lbl">Tu correo<input id="cgEmail" type="email" inputmode="email" autocomplete="username" autocapitalize="off"></label>'
-      + '<label class="cg-lbl">Inventa una contraseña<small>Mínimo 8 letras o números</small><input id="cgPass" type="password" autocomplete="new-password"></label>'
+  // ---------- Registro nuevo (Carlos, 1-dic-2026) ----------
+  // Una sola pantalla: nombre, correo (una vez, con aviso de erratas y confirmación grande), contraseña y,
+  // si viene por invitación, el hándicap (obligatorio) y la política de privacidad. Sin «Mira tu correo».
+  const ALTA_KEY = 'acgolfAltaDatos';
+  const guardarAlta = d => { try { localStorage.setItem(ALTA_KEY, JSON.stringify(d)); } catch(e){} };
+  const leerAlta = () => { try { return JSON.parse(localStorage.getItem(ALTA_KEY) || 'null'); } catch(e){ return null; } };
+  const olvidarAlta = () => { try { localStorage.removeItem(ALTA_KEY); } catch(e){} };
+
+  async function pantallaCrear(aviso, borrador){
+    const inv = invitacion();
+    let grupoInv = '';
+    if(inv && client){ try { const r = await client.rpc('nombre_invitacion', { p_codigo: inv }); if(!r.error && r.data) grupoInv = r.data; } catch(e){} }
+    const b = borrador || {};
+    mostrar(cabecera('Crear mi cuenta', grupoInv ? '' : 'Es gratis y se hace en un minuto.')
+      + (grupoInv ? '<div class="cg-correo"><span>Te han invitado al grupo</span><b>' + esc(grupoInv) + '</b></div>' : '')
+      + botonGoogle()
+      + '<label class="cg-lbl">Tu nombre y apellidos<input id="cgNombreAlta" type="text" autocomplete="name" value="' + esc(b.nombre || nombreAlta()) + '"></label>'
+      + '<label class="cg-lbl">Tu correo<input id="cgEmail" type="email" inputmode="email" autocomplete="username" autocapitalize="off" value="' + esc(b.email || '') + '"></label>'
+      + '<div id="cgSug" class="cg-msg" hidden></div>'
+      + '<label class="cg-lbl">Inventa una contraseña<small>Mínimo 8 letras o números</small><input id="cgPass" type="password" autocomplete="new-password" value="' + esc(b.password || '') + '"></label>'
       + '<label class="cg-ver"><input type="checkbox" id="cgVer"> Ver la contraseña</label>'
+      + (inv ? '<label class="cg-lbl">Tu hándicap<small>Por ejemplo 18,4</small><input id="cgHcp" type="text" inputmode="decimal" value="' + esc(b.hcp || '') + '"></label>' + aceptoHtml : '')
       + '<div id="cgMsg" class="cg-msg"></div>'
       + '<button type="button" class="cg-btn" id="cgCrear">Crear cuenta</button>'
       + '<button type="button" class="cg-link" id="cgVolver">Ya tengo cuenta: entrar</button>');
     ligarGoogle();
     if(aviso) msg(aviso);
+    if(b.acepto && $('cgAcepto')) $('cgAcepto').checked = true;
     $('cgVer').onchange = e => { $('cgPass').type = e.target.checked ? 'text' : 'password'; };
     $('cgVolver').onclick = () => pantallaEntrar();
+    // Aviso de erratas mientras escribe el correo: «¿Quisiste decir …?» (se puede tocar para corregirlo)
+    const sugerir = () => {
+      const em = $('cgEmail').value.trim(), s = $('cgSug'), sos = em.indexOf('@') > 0 ? correoSospechoso(em) : '';
+      if(!sos){ s.hidden = true; return; }
+      const bueno = em.split('@')[0] + '@' + sos;
+      s.hidden = false; s.className = 'cg-msg'; s.innerHTML = '¿Quisiste decir <b>' + esc(bueno) + '</b>?<button type="button" class="cg-btn ghost" id="cgSugBtn" style="margin-top:8px">Sí, usar ' + esc(bueno) + '</button>';
+      $('cgSugBtn').onclick = () => { $('cgEmail').value = bueno; s.hidden = true; };
+    };
+    $('cgEmail').addEventListener('blur', sugerir);
+    $('cgEmail').addEventListener('input', () => { if(!$('cgSug').hidden) sugerir(); });
     $('cgCrear').onclick = e => ocupado(e.target, async () => {
       const email = $('cgEmail').value.trim(), password = $('cgPass').value, nombre = $('cgNombreAlta').value.trim().replace(/\s+/g, ' ');
+      const hcpTxt = $('cgHcp') ? $('cgHcp').value : '', hcp = inv ? leerHcp('cgHcp') : null;
       if(nombre.length < 3 || nombre.indexOf(' ') < 0){ msg('Escribe tu nombre y apellidos.'); return; }
       if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ msg('Escribe bien tu correo.'); return; }
       if(password.length < 8){ msg('La contraseña tiene que tener al menos 8 caracteres.'); return; }
-      const sospecha = correoSospechoso(email);
-      if(sospecha && !await acgolfConfirmar('¿Seguro que tu correo es «' + email + '»?\n\nQuizá querías escribir «' + email.split('@')[0] + '@' + sospecha + '». Si te equivocas, el correo no te llegará.\n\nPulsa Aceptar si está bien, o Cancelar para corregirlo.')) return;
+      if(inv && hcp === null){ msg('Escribe tu hándicap.'); return; }
+      if(inv && !$('cgAcepto').checked){ msg('Para seguir tienes que aceptar la política de privacidad.'); return; }
+      // Confirmación grande del correo (sustituye a «Mira tu correo»)
+      const borr = { nombre, email, password, hcp: hcpTxt, acepto: !!($('cgAcepto') && $('cgAcepto').checked) };
+      const bueno = await confirmarCorreo(email);
+      if(!bueno){ pantallaCrear(null, borr); return; }
       try { localStorage.setItem('acgolfNombreAlta', nombre); } catch(x){}
       nombreMeta = nombre;
       const { data, error } = await client.auth.signUp({ email, password, options:{ data:{ nombre }, emailRedirectTo: location.origin + location.pathname } });
-      if(error){ msg(traducir(error)); return; }
+      if(error){ pantallaCrear(traducir(error), borr); return; }
       // Supabase no avisa si el correo ya existe (no manda ningún mensaje): se nota porque viene sin «identidades»
-      if(data && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0){ msg('Ese correo ya tiene cuenta (quizá la creaste con Google). Pulsa «Continuar con Google» o «Ya tengo cuenta: entrar».'); return; }
+      if(data && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0){ pantallaCrear('Ese correo ya tiene cuenta (quizá la creaste con Google). Pulsa «Continuar con Google» o «Ya tengo cuenta: entrar».', borr); return; }
       await evento('registro');
+      if(inv) guardarAlta({ nombre, hcp });
       if(data && data.session){ location.reload(); return; }
-      pantallaMiraCorreo(email);
+      // Sin confirmar por correo: entra directamente con su correo y contraseña
+      try { const si = await client.auth.signInWithPassword({ email, password }); if(!si.error && si.data && si.data.session){ location.reload(); return; } } catch(x){}
+      olvidarAlta();
+      pantallaMiraCorreo(email);   // por si la base aún pide confirmar el correo
     });
+  }
+
+  // «¿Es este tu correo?»: el correo en letra grande, para no equivocarse
+  function confirmarCorreo(email){
+    return new Promise(res => {
+      const sos = correoSospechoso(email);
+      mostrar(cabecera('¿Es este tu correo?', 'Si te equivocas, no podrás recuperar tu contraseña.')
+        + '<div class="cg-correo"><span>Tu correo</span><b style="font-size:1.35em;word-break:break-all">' + esc(email) + '</b></div>'
+        + (sos ? '<div class="cg-msg">¿Seguro? Quizá querías escribir «' + esc(email.split('@')[0] + '@' + sos) + '».</div>' : '')
+        + '<button type="button" class="cg-btn" id="cgSiCorreo">Sí, es ese</button>'
+        + '<button type="button" class="cg-btn ghost" id="cgNoCorreo">Corregir</button>');
+      $('cgSiCorreo').onclick = () => res(true);
+      $('cgNoCorreo').onclick = () => res(false);
+    });
+  }
+
+  // ---------- Último paso: poner acgolf en el móvil (sin «instalar luego») ----------
+  function terminarAlta(){
+    const e = window.acgolfInstalarEstado ? window.acgolfInstalarEstado() : null;
+    let visto = false; try { visto = localStorage.getItem('acgolfPasoInstalar') === '1'; } catch(x){}
+    if(e && e.movil && !e.instalada && !visto){ try { localStorage.setItem('acgolfPasoInstalar', '1'); } catch(x){} pantallaInstalar(e); return; }
+    location.reload();
+  }
+  function pantallaInstalar(e){
+    document.documentElement.classList.add('ins-paso');   // esconde el aviso de abajo: esta pantalla ya lo explica
+    const ua = navigator.userAgent || '';
+    const enSafari = /Safari\//.test(ua) && !/(FBAN|FBAV|Instagram|Line\/|GSA\/|MicroMessenger)/.test(ua);
+    const enlace = location.origin + location.pathname;
+    const seguir = '<div id="cgMsg" class="cg-msg"></div><button type="button" class="cg-btn ghost" id="cgYaPuesta">Ya la he puesto</button>';
+    if(e.iphone && !enSafari){
+      mostrar(cabecera('Ábrelo en Safari', 'Desde aquí no se puede poner en tu móvil.')
+        + '<ol class="cg-pasos"><li><i>1</i><span>Pulsa <b>«Copiar enlace»</b>.</span></li>'
+        + '<li><i>2</i><span>Abre <b>Safari</b> (la brújula azul).</span></li>'
+        + '<li><i>3</i><span><b>Pega</b> el enlace y sigue los pasos.</span></li></ol>'
+        + '<div class="cg-sigue">Tu cuenta y tu grupo <b>ya están guardados</b>. No pierdes nada.</div>'
+        + '<div id="cgMsg" class="cg-msg"></div><button type="button" class="cg-btn" id="cgCopiar">Copiar enlace</button>');
+      $('cgCopiar').onclick = async () => { try { await navigator.clipboard.writeText(enlace); msg('Enlace copiado. Ahora ábrelo en Safari.', true); } catch(x){ msg('Copia esta dirección y pégala en Safari: ' + enlace); } };
+      return;
+    }
+    if(e.iphone){
+      mostrar(cabecera('Último paso', 'Pon acgolf en tu móvil para no perderla.')
+        + '<button type="button" class="cg-btn" id="cgInstalarYa">Instalar acgolf<br><small>Solo 2 toques</small></button>'
+        + '<ol class="cg-pasos"><li><i>1</i><span>Pulsa el botón de arriba.</span></li>'
+        + '<li><i>2</i><span>Elige <b>«Añadir a pantalla de inicio»</b>.</span></li></ol>'
+        + '<div class="cg-sigue">Después ábrela desde su <b>icono</b> y entra con tu correo y tu contraseña.</div>' + seguir);
+      $('cgInstalarYa').onclick = async () => {
+        if(navigator.share){ try { await navigator.share({ title: 'acgolf', url: enlace }); return; } catch(x){ if(x && x.name === 'AbortError') return; } }
+        msg('Pulsa el botón de compartir (abajo, en Safari) y elige «Añadir a pantalla de inicio».');
+      };
+    } else {
+      mostrar(cabecera('Último paso', 'Pon acgolf en tu móvil para no perderla.')
+        + '<button type="button" class="cg-btn" id="cgInstalarYa">Instalar acgolf<br><small>Un solo toque</small></button>'
+        + '<ol class="cg-pasos"><li><i>1</i><span>Pulsa el botón de arriba.</span></li>'
+        + '<li><i>2</i><span>Pulsa <b>«Instalar»</b> en el aviso que sale.</span></li>'
+        + '<li><i>3</i><span>Se abre acgolf sola, <b>ya dentro</b>.</span></li></ol>'
+        + '<div class="cg-sigue">Te queda el <b>icono</b> en la pantalla de inicio.</div>' + seguir);
+      $('cgInstalarYa').onclick = () => { if(window.acgolfInstalar) window.acgolfInstalar(); };
+    }
+    $('cgYaPuesta').onclick = () => location.reload();
   }
 
   // «Mira tu correo»: pasos claros, reenviar con cuenta atrás y corregir el correo
@@ -299,6 +394,16 @@
       if(error){ msg(traducir(error)); return; }
       location.reload(); return;
     }
+    // Registro de una sola pantalla: ya traemos nombre y hándicap, entramos directos (si el administrador dejó una lista de nombres, solo si coincide)
+    const pre = leerAlta();
+    if(pre){
+      olvidarAlta();
+      const lib = info.libres || [], coincide = lib.find(n => n.toLowerCase() === String(pre.nombre).toLowerCase());
+      if(!lib.length || coincide){
+        const { error } = await client.rpc('unirse_grupo', { p_codigo: codigo, p_player: coincide || pre.nombre, p_hcp: coincide ? null : pre.hcp, p_version: VERSION_PRIVACIDAD });
+        if(!error){ olvidarInvitacion(); terminarAlta(); return; }
+      }
+    }
     let elegido = '';
     const libres = info.libres || [];
     const hg = await miHcpGlobal();
@@ -307,7 +412,7 @@
           + '<div class="cg-sep">¿No estás en la lista?</div>' : '')
       + '<label class="cg-lbl">Tu nombre y apellidos<input id="cgNombre" type="text" autocomplete="name" value="' + esc((window.miPerfil && window.miPerfil.player_name) || '') + '"></label>'
       + (hg ? '<div class="cg-hcp-global"><span>Tu hándicap</span><b>' + comaHcp(hg.hcp) + '</b><small>Entras con tu hándicap de siempre. Es el mismo en todos tus grupos.</small></div>'
-            : '<label class="cg-lbl">Tu hándicap<small>Por ejemplo 18,4. Si no tienes, pon 36</small><input id="cgHcp" type="text" inputmode="decimal"></label>')
+            : '<label class="cg-lbl">Tu hándicap<small>Por ejemplo 18,4</small><input id="cgHcp" type="text" inputmode="decimal"></label>')
       + aceptoHtml + '<div id="cgMsg" class="cg-msg"></div>'
       + '<button type="button" class="cg-btn" id="cgEmpezar">Entrar en el grupo</button>'
       + '<button type="button" class="cg-link" id="cgSalir">No soy ' + esc(email || 'yo') + ': salir</button>');
@@ -326,7 +431,7 @@
       const { error } = await client.rpc('unirse_grupo', { p_codigo: codigo, p_player: nombre, p_hcp: hcp, p_version: VERSION_PRIVACIDAD });
       if(error){ msg(traducir(error)); return; }
       olvidarInvitacion();
-      location.reload();
+      terminarAlta();
     });
   }
 
@@ -349,7 +454,7 @@
       if(!await acgolfConfirmar('¿Crear el grupo «' + grupo + '»?\n\nTú serás su administrador. Después podrás invitar a los demás con un enlace.')) return;
       const { error } = await client.rpc('crear_grupo', { p_nombre: grupo, p_player: nombre, p_hcp: hcp, p_version: VERSION_PRIVACIDAD });
       if(error){ msg(traducir(error)); return; }
-      location.reload();
+      if(yaTengoCuenta) location.reload(); else terminarAlta();
     });
   }
 
@@ -631,7 +736,7 @@
       + '<label class="cg-lbl">Nombre del grupo<small>Por ejemplo: Los del sábado</small><input id="cgGrupo" type="text" maxlength="40"></label>'
       + '<label class="cg-lbl">Tu nombre y apellidos<input id="cgNombre" type="text" autocomplete="name" value="' + esc(info.perfil ? info.perfil.player_name || '' : '') + '"></label>'
       + (hg ? '<div class="cg-hcp-global"><span>Tu hándicap</span><b>' + comaHcp(hg.hcp) + '</b><small>Es el de siempre: el mismo en todos tus grupos.</small></div>'
-            : '<label class="cg-lbl">Tu hándicap<small>Por ejemplo 18,4. Si no tienes, pon 36</small><input id="cgHcp" type="text" inputmode="decimal"></label>')
+            : '<label class="cg-lbl">Tu hándicap<small>Por ejemplo 18,4</small><input id="cgHcp" type="text" inputmode="decimal"></label>')
       + (sinCuenta ? aceptoHtml : '') + '<div id="cgMsg" class="cg-msg"></div>'
       + '<button type="button" class="cg-btn" id="cgCrearGrupo">Crear el grupo</button>'
       + '<button type="button" class="cg-link" id="cgVolverCg">‹ Volver</button>');
