@@ -261,9 +261,9 @@
       return;
     }
     if(e.iphone){
-      mostrar(cabecera('Último paso', 'Pon acgolf en tu móvil para no perderla.')
-        + '<button type="button" class="cg-btn" id="cgInstalarYa">Instalar acgolf<br><small>Solo 2 toques</small></button>'
-        + '<ol class="cg-pasos"><li><i>1</i><span>Pulsa el botón de arriba.</span></li>'
+      mostrar(cabecera('Último paso en tu iPhone', 'Pon acgolf en tu iPhone para no perderla.')
+        + '<button type="button" class="cg-btn" id="cgInstalarYa">Instalar acgolf<br><small>iPhone · solo 2 toques</small></button>'
+        + '<ol class="cg-pasos"><li><i>1</i><span>En tu <b>iPhone</b>, pulsa el botón rojo de arriba.</span></li>'
         + '<li><i>2</i><span><b>Desliza la lista hacia arriba</b> con el dedo, hasta ver <b>«Añadir a pantalla de inicio»</b> (un cuadrado con un +). Pulsa ahí.</span></li>'
         + '<li><i>3</i><span>Arriba a la derecha pulsa <b>«Añadir»</b>.</span></li></ol>'
         + '<div class="cg-sigue">Después ábrela desde su <b>icono</b> y entra con tu correo y tu contraseña.</div>' + seguir);
@@ -272,7 +272,7 @@
         msg('Pulsa el botón de compartir (abajo, en Safari) y elige «Añadir a pantalla de inicio».');
       };
     } else {
-      mostrar(cabecera('Último paso', 'Pon acgolf en tu móvil para no perderla.')
+      mostrar(cabecera('Último paso en tu Android', 'Pon acgolf en tu móvil Android para no perderla.')
         + '<button type="button" class="cg-btn" id="cgInstalarYa">Instalar acgolf<br><small>Un solo toque</small></button>'
         + '<ol class="cg-pasos"><li><i>1</i><span>Pulsa el botón de arriba.</span></li>'
         + '<li><i>2</i><span>Pulsa <b>«Instalar»</b> en el aviso que sale.</span></li>'
