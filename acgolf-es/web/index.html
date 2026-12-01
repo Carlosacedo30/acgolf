@@ -58,10 +58,11 @@ h1{margin:0;font:900 clamp(36px,4.9vw,56px)/1.06 Archivo,system-ui,Arial,sans-se
 
 /* Móvil dibujado */
 .escena{position:relative;display:flex;justify-content:center;min-height:560px}
-.tel{position:relative;width:268px;height:550px;border-radius:40px;background:#111316;padding:9px;box-shadow:0 30px 60px rgba(22,49,92,.22),0 6px 14px rgba(0,0,0,.12)}
+.tel{position:relative;width:268px;border-radius:40px;background:#111316;padding:9px;box-shadow:0 30px 60px rgba(22,49,92,.22),0 6px 14px rgba(0,0,0,.12)}
 .tel.atras{position:absolute;right:6%;top:46px;transform:rotate(6deg) scale(.9);opacity:.96}
 .tel.delante{margin-right:90px;transform:rotate(-3deg)}
-.pant{height:100%;border-radius:32px;background:#fff;overflow:hidden;position:relative}
+.pant img{display:block;width:100%;height:auto}
+.pant{border-radius:32px;background:#fff;overflow:hidden;position:relative}
 .foto{height:150px;background:linear-gradient(180deg,rgba(255,255,255,0) 40%,rgba(255,255,255,.7) 75%,#fff 100%),url(img/hato-verde.webp) center 42%/cover}
 .esc{position:absolute;top:44px;left:50%;transform:translateX(-50%);width:62px;height:62px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #fff,0 0 0 3.5px #C9A54A,0 6px 14px rgba(0,0,0,.25);object-fit:cover}
 .grupo{margin:-8px 0 0;text-align:center;font:900 15px Archivo,system-ui,Arial,sans-serif;letter-spacing:.08em;color:var(--tx)}
@@ -101,7 +102,7 @@ h2{margin:0;font:900 clamp(30px,4vw,42px)/1.1 Archivo,system-ui,Arial,sans-serif
 .cab-sec p{margin:12px 0 0;font:600 20px/1.4 Barlow,system-ui,Arial,sans-serif;color:var(--suave)}
 .tres{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
 .fig{text-align:center}
-.fig .tel{margin:0 auto;width:236px;height:480px}
+.fig .tel{margin:0 auto;width:236px}
 .fig h3{margin:22px 0 4px;font:800 21px Archivo,system-ui,Arial,sans-serif;color:var(--azul-osc)}
 .fig p{margin:0 auto;max-width:270px;font:600 17px/1.35 Barlow,system-ui,Arial,sans-serif;color:var(--suave)}
 .hoyo{padding:30px 16px 0;text-align:center}
@@ -205,24 +206,8 @@ footer small{width:100%;font:600 15px Barlow,system-ui,Arial,sans-serif;color:#7
     </div>
 
     <div class="escena" aria-hidden="true">
-      <div class="tel atras"><div class="pant">
-        <div class="titulo-pant">LIGA DE NAVIDAD<small>Jornada 1 de 6</small></div>
-        <div class="cuerpo"><div class="t-azul"><small>CLASIFICACIÓN</small>
-          <div class="fila"><em>1</em><span>Nombre Apellido</span><u>25 pts</u></div>
-          <div class="fila"><em>2</em><span>Nombre Apellido</span><u>18 pts</u></div>
-          <div class="fila"><em>3</em><span>Nombre Apellido</span><u>15 pts</u></div>
-        </div></div>
-        <div class="barra"><span>Inicio</span><span>Jugar</span><b>Liga</b><span>Cuenta</span></div>
-      </div></div>
-      <div class="tel delante"><div class="pant">
-        <div class="foto"></div><img class="esc" src="img/logo-iscariotes.svg" alt="">
-        <p class="grupo">MI GRUPO DE GOLF</p>
-        <div class="cuerpo">
-          <div class="b-rojo">CREAR PARTIDA</div>
-          <div class="t-azul"><small>LO PRÓXIMO</small><b>Sábado · 9:30</b><span>Hato Verde · 4 apuntados</span><i>Apuntarme</i></div>
-        </div>
-        <div class="barra"><b>Inicio</b><span>Jugar</span><span>Liga</span><span>Cuenta</span></div>
-      </div></div>
+      <div class="tel atras"><div class="pant"><img src="img/pantalla-liga.webp" alt="Clasificación de la liga en acgolf" width="390" height="844" loading="lazy"></div></div>
+      <div class="tel delante"><div class="pant"><img src="img/pantalla-inicio.webp" alt="Pantalla de inicio de acgolf" width="390" height="844" loading="lazy"></div></div>
     </div>
   </div>
 </section>
@@ -240,28 +225,12 @@ footer small{width:100%;font:600 15px Barlow,system-ui,Arial,sans-serif;color:#7
   <div class="wrap">
     <div class="cab-sec centro"><h2>Así se ve en el campo</h2><p>Letra grande y todo a la vista, para que se lea bien con el sol.</p></div>
     <div class="tres" aria-hidden="true">
-      <div class="fig"><div class="tel"><div class="pant">
-          <div class="hoyo"><b>HOYO 7</b><i>Par 4 · 352 m</i><div class="rayas"><s></s><s></s><s></s><s></s><s></s><s></s><s class="a"></s><s class="p"></s><s class="p"></s><s class="p"></s><s class="p"></s><s class="p"></s></div></div>
-          <div class="marca"><div><small>MARCAS A</small>Nombre Apellido</div><u>4</u></div>
-          <div class="teclas"><span>1</span><span>2</span><span>3</span><span class="par">4<small>SU PAR</small></span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></div>
-          <div class="sig">SIGUIENTE HOYO ›</div></div></div>
+      <div class="fig"><div class="tel"><div class="pant"><img src="img/pantalla-marcar.webp" alt="Teclado para apuntar los golpes de un hoyo" width="390" height="844" loading="lazy"></div></div>
         <h3>Apunta tus golpes</h3><p>Teclas grandes. Cada jugador apunta desde su móvil.</p></div>
-      <div class="fig"><div class="tel"><div class="pant">
-          <div class="podio-t">LIGA DE NAVIDAD<small>Jornada 1 de 6</small></div>
-          <div class="tarj-podio"><div class="t-azul"><small>CLASIFICACIÓN</small>
-            <div class="fila"><em>1</em><span>Nombre Apellido</span><u>25 pts</u></div>
-            <div class="fila"><em>2</em><span>Nombre Apellido</span><u>18 pts</u></div>
-            <div class="fila"><em>3</em><span>Nombre Apellido</span><u>15 pts</u></div></div></div>
-          <div class="barra"><span>Inicio</span><span>Jugar</span><b>Liga</b><span>Cuenta</span></div></div></div>
-        <h3>Mira la clasificación</h3><p>Puntos de la liga, medallas y ganadores de la semana.</p></div>
-      <div class="fig"><div class="tel"><div class="pant">
-          <div class="podio-t">TU PARTIDA DE HOY<small>Hato Verde · 18 hoyos</small></div>
-          <div class="tarj-podio"><div class="t-azul"><small>RESULTADO NETO</small>
-            <div class="fila"><em>1</em><span>Nombre Apellido</span><u>−4</u></div>
-            <div class="fila"><em>2</em><span>Nombre Apellido</span><u>−2</u></div>
-            <div class="fila"><em>3</em><span>Nombre Apellido</span><u>E</u></div></div></div>
-          <div class="barra"><b>Inicio</b><span>Jugar</span><span>Liga</span><span>Cuenta</span></div></div></div>
-        <h3>Revisa tu partida</h3><p>Tu resultado, hoyo a hoyo, con el hándicap ya descontado.</p></div>
+<div class="fig"><div class="tel"><div class="pant"><img src="img/pantalla-liga.webp" alt="Clasificación de la liga" width="390" height="844" loading="lazy"></div></div>
+        <h3>Mira la clasificación</h3><p>Puntos de la liga, medallas y ganadores.</p></div>
+      <div class="fig"><div class="tel"><div class="pant"><img src="img/pantalla-inicio.webp" alt="Inicio con la próxima partida" width="390" height="844" loading="lazy"></div></div>
+        <h3>Organiza y apúntate</h3><p>Crea partidas, mira lo próximo y tu puesto en la liga.</p></div>
     </div>
   </div>
 </section>
