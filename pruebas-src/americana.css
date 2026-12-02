@@ -1,0 +1,84 @@
+/* © 2026 Carlos Acedo Domínguez. Todos los derechos reservados. Ver LICENSE. */
+/* Americana · diseño nuevo: fondo blanco, tarjetas azules con borde dorado, un solo botón rojo por pantalla.
+   Letra grande (jugadores con vista cansada). Se adapta a cualquier móvil (360 a 480 de ancho). */
+body.ame-abierta{ overflow:hidden; }
+.ame-ov{ position:fixed; inset:0; z-index:9000; background:#fff; overflow-y:auto; -webkit-overflow-scrolling:touch;
+  padding:calc(env(safe-area-inset-top, 0px) + 10px) 16px calc(env(safe-area-inset-bottom, 0px) + 36px); }
+.ame-ov[hidden]{ display:none; }
+.ame-caja{ display:flow-root; max-width:520px; margin:0 auto; color:#111316; font-family:'Barlow', system-ui, sans-serif; }
+.ame-cab{ display:flex; align-items:center; justify-content:space-between; min-height:44px; }
+.ame-volver{ border:0; background:none; color:#8A6A1F; font:700 18px 'Barlow', sans-serif; padding:10px 0; cursor:pointer; min-height:44px; }
+.ame-prog{ font:700 16px 'Barlow', sans-serif; color:#4A5058; }
+.ame-etq{ font:800 13px 'Archivo', 'Barlow', sans-serif; letter-spacing:.2em; color:#8A6A1F; margin:4px 2px 0; }
+.ame-tit{ font:800 28px/1.15 'Archivo', 'Barlow', sans-serif; margin:2px 2px 8px; color:#111316; }
+.ame-tit small{ font:700 20px 'Barlow', sans-serif; color:#4A5058; }
+.ame-p{ font-size:17px; line-height:1.45; color:#2B3036; margin:6px 2px 12px; }
+.ame-sinm{ margin:6px 0 4px; color:#F4F1E8; }
+.ame-nota{ font-size:15px; line-height:1.4; color:#B5BFD0; margin:8px 0 0; }
+.ame-peq{ color:#4A5058; text-align:center; margin:12px 4px 0; }
+.ame-cen{ color:#4A5058; text-align:center; margin:12px 4px 0; }
+.ame-msg{ min-height:22px; font-size:16px; font-weight:700; color:#B3261E; margin:10px 2px 0; }
+
+/* Tarjetas */
+.ame-card{ margin:12px 0; padding:14px 16px; border-radius:20px; border:1.5px solid rgba(217,190,122,.55);
+  background:linear-gradient(160deg,#17233D,#0F1626); color:#F4F1E8; box-sizing:border-box; }
+.ame-ct{ font:800 15px 'Archivo', 'Barlow', sans-serif; letter-spacing:.06em; text-transform:uppercase; color:#E9CF8C; margin-bottom:10px; }
+.ame-lab{ display:block; font-size:15px; color:#B5BFD0; margin:8px 0 4px; }
+.ame-sel{ width:100%; box-sizing:border-box; min-height:48px; padding:8px 12px; border-radius:14px; border:1.5px solid rgba(217,190,122,.55);
+  background:#0F1626; color:#F4F1E8; font:700 17px 'Barlow', sans-serif; }
+
+/* Botones */
+.ame-rojo{ display:block; width:100%; box-sizing:border-box; margin-top:14px; padding:16px; border-radius:999px; border:0; background:#D7263D; color:#fff;
+  font:800 19px 'Archivo', 'Barlow', sans-serif; cursor:pointer; text-align:center; transition:transform .1s; }
+.ame-rojo:disabled{ opacity:.45; }
+.ame-sec{ padding:14px 18px; border-radius:999px; border:1.5px solid #8A6A1F; background:#fff; color:#6B5016; font:800 17px 'Archivo', 'Barlow', sans-serif; cursor:pointer; transition:transform .1s; }
+.ame-ancho{ display:block; width:100%; box-sizing:border-box; margin-top:10px; text-align:center; }
+.ame-rojo:active, .ame-sec:active, .ame-op:active, .ame-mm:active, .ame-num:active, .ame-info:active{ transform:scale(.97); }
+.ame-info{ display:flex; align-items:center; gap:12px; width:100%; box-sizing:border-box; margin:6px 0; padding:12px 16px; border-radius:999px; border:1.5px solid #8A6A1F; background:#fff; color:#6B5016; font:700 17px 'Barlow', sans-serif; text-align:left; cursor:pointer; }
+.ame-info span{ flex:none; width:28px; height:28px; border-radius:50%; background:#8A6A1F; color:#fff; display:flex; align-items:center; justify-content:center; font:800 17px 'Archivo', sans-serif; }
+
+/* Elegir una opción */
+.ame-dos, .ame-tres{ display:grid; gap:8px; margin-top:10px; }
+.ame-dos{ grid-template-columns:repeat(2, minmax(0, 1fr)); }
+.ame-tres{ grid-template-columns:repeat(3, minmax(0, 1fr)); }
+.ame-op{ min-height:48px; padding:8px 6px; border-radius:999px; border:1.5px solid rgba(217,190,122,.55); background:transparent; color:#F4F1E8; font:800 16px 'Archivo', 'Barlow', sans-serif; cursor:pointer; transition:transform .1s; }
+.ame-op.on{ background:linear-gradient(180deg,#EBD08A,#C9A54A); color:#16120A; border-color:#C9A54A; }
+.ame-valor{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.ame-valor b{ font:800 26px 'Archivo', sans-serif; color:#E9CF8C; }
+.ame-mm{ flex:none; width:52px; height:52px; border-radius:50%; border:1.5px solid rgba(217,190,122,.7); background:transparent; color:#E9CF8C; font:800 28px/1 'Archivo', sans-serif; cursor:pointer; padding:0; transition:transform .1s; }
+
+/* Un hoyo */
+.ame-arr{ margin:8px 0; padding:10px 14px; border-radius:14px; border:1.5px dashed #C9A54A; background:rgba(233,207,140,.25); font-size:16px; line-height:1.4; color:#111316; }
+.ame-hoyo{ padding:6px 16px; }
+.ame-jug{ padding:12px 0; }
+.ame-jug + .ame-jug{ border-top:1px solid rgba(217,190,122,.22); }
+.ame-jn{ display:flex; flex-direction:column; min-width:0; }
+.ame-jn b{ font:800 19px/1.2 'Archivo', 'Barlow', sans-serif; overflow-wrap:anywhere; }
+.ame-jn span{ font-size:15px; color:#B5BFD0; }
+.ame-step{ display:flex; align-items:center; justify-content:center; gap:16px; margin:10px 0 6px; }
+.ame-num{ min-width:84px; height:64px; padding:0 8px; border-radius:18px; border:2px dashed rgba(217,190,122,.7); background:rgba(255,255,255,.06); color:#B5BFD0; font:800 36px/1 'Archivo', sans-serif; cursor:pointer; transition:transform .1s; }
+.ame-num.ok{ border:2px solid #C9A54A; background:linear-gradient(180deg,#EBD08A,#C9A54A); color:#16120A; }
+.ame-res{ display:flex; justify-content:space-between; gap:8px; font-size:16px; color:#B5BFD0; }
+.ame-res b{ color:#F4F1E8; font-size:18px; }
+.ame-res .ame-pt{ color:#E9CF8C; font-size:22px; }
+.ame-fila3{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; text-align:center; }
+.ame-fila3 span{ display:block; font-size:15px; color:#B5BFD0; overflow-wrap:anywhere; }
+.ame-fila3 b{ font:800 24px 'Archivo', sans-serif; color:#E9CF8C; }
+.ame-doble{ display:grid; grid-template-columns:auto minmax(0, 1fr); gap:10px; align-items:center; margin-top:14px; }
+.ame-doble .ame-rojo{ margin-top:0; }
+.ame-doble:has(> span){ grid-template-columns:minmax(0, 1fr); }
+
+/* Resultado y cuentas */
+.ame-rk, .ame-pago{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding:8px 0; font-size:17px; }
+.ame-rk + .ame-rk, .ame-pago + .ame-pago{ border-top:1px solid rgba(217,190,122,.22); }
+.ame-rk b:first-child, .ame-rk span b{ color:#E9CF8C; }
+.ame-rk > b, .ame-pago > b{ flex:none; font-size:18px; }
+.ame-pago span{ min-width:0; overflow-wrap:anywhere; }
+.ame-mas{ color:#8FE3A0; }
+.ame-menos{ color:#FF9AA5; }
+.ame-tabla{ width:100%; border-collapse:collapse; table-layout:fixed; font-size:16px; }
+.ame-tabla th{ text-align:left; font-size:14px; color:#B5BFD0; font-weight:700; padding:4px 0; }
+.ame-tabla td{ padding:6px 0; border-top:1px solid rgba(217,190,122,.18); overflow-wrap:anywhere; }
+.ame-tabla th:first-child, .ame-tabla td:first-child{ width:18%; }
+
+@media (max-height:700px){ .ame-num{ height:56px; } .ame-step{ margin:6px 0 4px; } }
