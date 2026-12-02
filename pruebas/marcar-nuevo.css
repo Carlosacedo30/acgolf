@@ -70,6 +70,28 @@ html.mn-on .screen[data-screen="3"] #holeViewSection .hole-meta-item + .hole-met
 html.mn-on .screen[data-screen="3"] .mn-put .mk-box{ display:flex; align-items:center; justify-content:center; width:44px; height:44px; min-height:0; margin:0 auto; padding:0; border-radius:7px; font:900 24px/1 Archivo,system-ui,Arial,sans-serif; box-shadow:0 0 0 2px rgba(255,255,255,.9); cursor:pointer; touch-action:manipulation; }
 html.mn-on .screen[data-screen="3"] .mn-put .mk-box:active{ transform:scale(.97); }
 
+
+/* ---------- Los DOS cuadrados de siempre: YO y LO MARCAS TÚ (norma de Carlos, 2-dic-2026) ---------- */
+.mn-dos{ flex:0 0 auto; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:10px; }
+.mn-dos.mn-n1{ grid-template-columns:minmax(0,1fr); }
+.mn-cu{ min-width:0; box-sizing:border-box; border-radius:20px; border:1.5px solid rgba(217,190,122,.55); background:linear-gradient(160deg,#17233D,#0F1626); padding:8px 10px 8px 12px; text-align:left; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; opacity:.94; }
+.mn-cu.act{ opacity:1; border:2.5px solid #D9BE7A; padding:7px 9px 7px 11px; box-shadow:0 0 0 2px rgba(201,165,74,.35), 0 6px 16px rgba(15,22,38,.22); }
+.mn-cu:active{ transform:scale(.98); }
+.mn-cu.mal{ border-color:rgba(179,38,46,.9); }
+.mn-cu-cab{ display:flex; align-items:center; justify-content:space-between; gap:6px; }
+.mn-rol{ font:800 12px Archivo,system-ui,Arial,sans-serif; letter-spacing:.14em; color:#E9CF8C; text-transform:uppercase; }
+.mn-cu-n{ display:block; margin-top:2px; font:900 18px/1.15 Archivo,system-ui,Arial,sans-serif; color:#F4F1E8; overflow-wrap:anywhere; }
+.mn-cu-s{ display:block; margin-top:3px; font:600 14px/1.2 Barlow,system-ui,Arial,sans-serif; color:#B5BFD0; }
+.mn-cu-s i{ font:900 16px Archivo,system-ui,Arial,sans-serif; font-style:normal; color:#F4F1E8; }
+.mn-cu-e{ display:block; margin-top:2px; min-height:17px; font:700 14px/1.2 Barlow,system-ui,Arial,sans-serif; color:#B5BFD0; }
+.mn-cu-e b{ font:900 16px Archivo,system-ui,Arial,sans-serif; color:#F4F1E8; }
+.mn-cu.ok .mn-cu-e{ color:#E9CF8C; }
+.mn-cu.mal .mn-cu-e{ color:#E8C9CC; }
+html.mn-on .screen[data-screen="3"] .mn-cu .mk-box{ display:flex; align-items:center; justify-content:center; flex:0 0 auto; width:44px; height:44px; min-height:0; margin:0; padding:0; border-radius:7px; font:900 24px/1 Archivo,system-ui,Arial,sans-serif; cursor:pointer; touch-action:manipulation; }
+html.mn-on .screen[data-screen="3"] .mn-cu .mk-box.filled{ box-shadow:0 0 0 2px rgba(255,255,255,.9); }
+html.mn-on .screen[data-screen="3"] .mn-cu .mk-box.vacio{ background:#fff; color:#17233D; border:2px dashed #C9A54A; font-size:28px; }
+html.mn-on .screen[data-screen="3"] .mn-cu .mk-box:active{ transform:scale(.97); }
+
 /* Rótulos «Golpes en este hoyo» y «Tu grupo» */
 .mn-lbl{ flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:26px; margin:10px 4px 6px; font:800 13px Archivo,system-ui,Arial,sans-serif; letter-spacing:.14em; color:#17233D; text-transform:uppercase; }
 .mn-lbl span{ white-space:nowrap; }
@@ -269,6 +291,13 @@ body:has(.pr-banda) .tf-fondo{ padding-top:calc(env(safe-area-inset-top, 0px) + 
   html.mn-on .screen[data-screen="3"] .hole-badge-big{ font-size:36px; }
   html.mn-on .screen[data-screen="3"] #holeViewSection .hole-meta-row{ font-size:16px; }
   .mn-prog{ margin-top:6px; } .mn-prog i{ height:5px; }
+  .mn-dos{ margin-top:7px; gap:6px; }
+  .mn-cu{ padding:5px 8px 5px 10px; border-radius:17px; }
+  .mn-cu.act{ padding:4px 7px 4px 9px; }
+  .mn-cu-n{ font-size:16px; margin-top:0; }
+  .mn-cu-s{ font-size:12.5px; margin-top:1px; }
+  .mn-cu-e{ font-size:12.5px; min-height:15px; margin-top:0; }
+  html.mn-on .screen[data-screen="3"] .mn-cu .mk-box{ width:36px; height:36px; font-size:20px; }
   .mn-sel{ margin-top:7px; padding:6px 10px 6px 16px; border-radius:20px; }
   .mn-sel-tx b{ font-size:21px; margin-top:1px; }
   .mn-st{ margin-top:1px; }
