@@ -1348,3 +1348,12 @@ s = s.replace('</body>', '<script src="carrete-fecha.js?v=1"></script>\n</body>'
 assert 'carrete-fecha.js' in s and 'carrete-fecha.css' in s
 open(p, 'w', encoding='utf-8').write(s)
 PYEOF
+
+# --- Marcador: vuelven los DOS cuadrados de siempre, YO y LO MARCAS TÚ (Carlos, 2-dic-2026) ---
+python3 - <<'PYEOF'
+p = 'pruebas/index.html'
+s = open(p, encoding='utf-8').read()
+assert s.count('marcador.js?v=27') == 1 and s.count('marcar-nuevo.css?v=8') == 1
+s = s.replace('marcador.js?v=27', 'marcador.js?v=28').replace('marcar-nuevo.css?v=8', 'marcar-nuevo.css?v=9')
+open(p, 'w', encoding='utf-8').write(s)
+PYEOF

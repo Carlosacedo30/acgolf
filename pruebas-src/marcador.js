@@ -187,19 +187,32 @@
     return selI;
   }
   const recibeEn = (i, si) => Math.max(0, si != null ? strokesForHole(hcpJuego(i), si) : 0);
-  function htmlColumnas(g, h, par, si){
-    const me = miIdx();
-    const cols = [me].concat(marcados(g));
-    const i = elegirColumna(g, h), esYo = i === me;
+  // Los DOS cuadrados de siempre: YO y LO MARCAS TÚ (norma de Carlos, 2-dic-2026). El que tiene el borde dorado es al que le ponen los golpes las teclas.
+  function cuadrado(g, i, h, par, si, activo){
+    const me = miIdx(), esYo = i === me;
     const val = valDe(g, i, h);
     const otro = esYo ? marca(g, i, h) : propio(i, h);
     const st = estadoTxt(val, otro, esYo ? 'tu marcador' : corto(players[i]));
     const marcadorDe = g.jugadores.find(x => +x.idx === i);
     const rec = recibeEn(i, si);
-    const sub = esYo ? 'Te marca ' + esc(corto(players[(marcadorDe || {}).marcador_idx])) : (rec === 0 ? 'No recibe golpes en este hoyo' : rec === 1 ? 'Recibe 1 golpe en este hoyo' : 'Recibe ' + rec + ' golpes en este hoyo');
-    const tuPar = par != null && !isNaN(par) ? par + rec : null;
+    const tp = par != null && !isNaN(par) ? par + rec : '—';
+    const sub = esYo ? 'Te marca ' + esc(corto(players[(marcadorDe || {}).marcador_idx])) : (rec === 0 ? 'No recibe golpes' : rec === 1 ? 'Recibe 1 golpe' : 'Recibe ' + rec + ' golpes');
+    return '<div class="mn-cu ' + st.cls + (esYo ? ' soy' : '') + (activo ? ' act' : '') + '" data-sel="' + i + '" role="button" tabindex="0">'
+      + '<div class="mn-cu-cab"><span class="mn-rol' + (esYo ? ' yo' : '') + '">' + (esYo ? 'YO' : 'LO MARCAS TÚ') + '</span>'
+      + '<button type="button" class="mk-box' + (val != null ? ' filled ' + claseRes(val, par) : ' vacio') + '" data-i="' + i + '" data-yo="' + (esYo ? 1 : 0) + '" aria-label="' + (val != null ? 'Cambiar o borrar los golpes' : 'Poner los golpes') + '">' + (val != null ? val : '+') + '</button></div>'
+      + '<b class="mn-cu-n">' + esc(corto(players[i])) + '</b>'
+      + '<span class="mn-cu-s">' + (esYo ? 'Tu par' : 'Su par') + ' <i>' + tp + '</i> · ' + sub + '</span>'
+      + '<span class="mn-cu-e">' + (val == null ? '&nbsp;' : st.txt) + '</span></div>';
+  }
+  function htmlColumnas(g, h, par, si){
+    const me = miIdx();
+    const cols = [me].concat(marcados(g));
+    const sel = elegirColumna(g, h);
+    const val = valDe(g, sel, h);
+    const tuParDe = i => par != null && !isNaN(par) ? par + recibeEn(i, si) : null;
+    const tuPar = tuParDe(sel), esYoSel = sel === me;
     let teclas = '';
-    for(let n = 1; n <= 9; n++) teclas += '<button type="button" class="mn-k' + (n === tuPar ? ' par' : '') + (n === val ? ' on' : '') + '" data-v="' + n + '"><span>' + n + '</span>' + (n === tuPar ? '<u>' + (esYo ? 'TU PAR' : 'SU PAR') + '</u>' : '') + '</button>';
+    for(let n = 1; n <= 9; n++) teclas += '<button type="button" class="mn-k' + (n === tuPar ? ' par' : '') + (n === val ? ' on' : '') + '" data-v="' + n + '"><span>' + n + '</span>' + (n === tuPar ? '<u>' + (esYoSel ? 'TU PAR' : 'SU PAR') + '</u>' : '') + '</button>';
     const lista = players.map((n, k) => ({ n, k })).filter(p => p.n).map(p => {
       const mio = cols.indexOf(p.k) >= 0;
       let v = mio ? valDe(g, p.k, h) : propio(p.k, h);
@@ -208,16 +221,13 @@
     });
     const faltan = lista.filter(p => p.v == null).length;
     return '<div class="mk-cols mn-marca">'
-      + '<div class="mn-sel ' + st.cls + (esYo ? ' soy' : '') + '">'
-        + '<div class="mn-sel-tx"><small>' + (esYo ? 'Tus golpes' : 'Marcas a') + '</small><b>' + esc(corto(players[i])) + '</b><span class="mn-st">' + (val == null ? sub : st.txt) + '</span></div>'
-        + (val != null ? '<div class="mn-put"><button type="button" class="mk-box filled ' + claseRes(val, par) + '" data-i="' + i + '" data-yo="' + (esYo ? 1 : 0) + '" aria-label="Cambiar o borrar los golpes">' + val + '</button><span>anotado</span></div>' : '')
-      + '</div>'
+      + '<div class="mn-dos mn-n' + cols.length + '">' + cols.map(c => cuadrado(g, c, h, par, si, c === sel)).join('') + '</div>'
       + '<div class="mn-lbl"><span>Golpes en este hoyo</span><button type="button" class="mn-mas" id="mnMas">10 o más</button></div>'
       + '<div class="mn-keys">' + teclas + '</div>'
       + '<div class="mn-lbl"><span>Tu grupo</span>' + (faltan ? '<span class="mn-falta">' + (faltan === 1 ? 'Falta 1 por marcar' : 'Faltan ' + faltan + ' por marcar') + '</span>' : '<span class="mn-hecho">✓ Hoyo completo</span>') + '</div>'
       + '<div class="mn-list">' + lista.map(p => {
           const et = p.mio ? 'button type="button" data-i="' + p.k + '"' : 'div';
-          return '<' + et + ' class="mn-pl' + (p.v == null ? ' no' : '') + (p.k === i ? ' yo' : '') + '"><span>' + esc(corto(p.n)) + (p.k === me ? ' <small>TÚ</small>' : '') + '</span>'
+          return '<' + et + ' class="mn-pl' + (p.v == null ? ' no' : '') + (p.k === sel ? ' yo' : '') + '"><span>' + esc(corto(p.n)) + (p.k === me ? ' <small>TÚ</small>' : '') + '</span>'
             + (p.v == null ? '<em>Falta</em>' : '<i class="mn-r ' + claseRes(p.v, par) + '">' + p.v + '</i>') + '</' + (p.mio ? 'button' : 'div') + '>';
         }).join('') + '</div>'
       + '</div>';
@@ -240,7 +250,8 @@
       selSalta = true;
       if(i === me) apuntarPropio(i, h, v); else apuntarMarca(g, i, h, v);
     });
-    wrap.querySelectorAll('.mk-box').forEach(b => b.onclick = () => abrirTeclado(g, +b.dataset.i, h, par, si));
+    wrap.querySelectorAll('.mn-cu').forEach(c => { const ir = () => { selI = +c.dataset.sel; window.renderHoleView(); }; c.onclick = ir; c.onkeydown = ev => { if(ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); ir(); } }; });
+    wrap.querySelectorAll('.mk-box').forEach(b => b.onclick = ev => { ev.stopPropagation(); const i = +b.dataset.i; if(b.classList.contains('filled') && i === selI) abrirTeclado(g, i, h, par, si); else { selI = i; window.renderHoleView(); } });
     const mas = wrap.querySelector('#mnMas'); if(mas) mas.onclick = () => abrirTeclado(g, selI, h, par, si);
     wrap.querySelectorAll('.mn-pl[data-i]').forEach(b => b.onclick = () => { selI = +b.dataset.i; window.renderHoleView(); });
   }
@@ -351,7 +362,8 @@
       if(caja){
         const l1 = caja.querySelector('.mn-lbl'); if(l1) l1.style.display = 'none';
         caja.querySelectorAll('.mn-keys, #mnMas').forEach(e => { e.style.display = 'none'; });
-        caja.querySelectorAll('.mn-put button').forEach(e => { e.disabled = true; e.onclick = null; });
+        caja.querySelectorAll('.mn-cu .mk-box').forEach(e => { e.disabled = true; e.onclick = null; });
+        caja.querySelectorAll('.mn-cu').forEach(e => { e.onclick = null; e.onkeydown = null; e.removeAttribute('role'); e.removeAttribute('tabindex'); });
         caja.querySelectorAll('.mn-pl[data-i]').forEach(e => { e.onclick = null; });
         const nota = document.createElement('div'); nota.className = 'mk-cerrada';
         nota.innerHTML = '✓ Partida terminada. Tarjeta entregada: los golpes ya no se pueden cambiar.';

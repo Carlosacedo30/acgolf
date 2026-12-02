@@ -24,6 +24,7 @@ html.mt-on.mt-hay #mtQuitar{ display:inline-flex; }
 /* Partida terminada: solo se ve lo que sirve (norma de limpieza) */
 html.mt-fin .screen[data-screen="3"] .mk-cerrada:not(#mtTerminada),
 html.mt-fin .screen[data-screen="3"] .mn-sel,
+html.mt-fin .screen[data-screen="3"] .mn-dos,
 html.mt-fin .screen[data-screen="3"] .mn-lbl,
 html.mt-fin .screen[data-screen="3"] .mn-keys,
 html.mt-fin .screen[data-screen="3"] #hvCompleto,
