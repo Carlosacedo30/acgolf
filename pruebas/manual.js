@@ -2,12 +2,12 @@
 // --- Manual de la app: uno para el jugador y otro para el administrador ---
 // Botón «Manual de la app» en el Inicio. Se abre como Reglas: «‹ Volver al inicio» arriba y abajo,
 // apartados plegables (uno abierto a la vez) y pasos numerados en lenguaje sencillo.
-// La pestaña «Administrador» solo la ven los administradores; el apartado del super administrador, solo Carlos.
+// Desde el diseño nuevo (2-dic-2026): 4 botones (Inicio, Jugar, Liga, Mi cuenta), como las 4 pestañas de la app. Lo de administrador va
+// dentro de cada parte, en un recuadro «SOLO ADMINISTRADOR»; lo del super administrador, en «Mi cuenta», solo Carlos.
 (function(){
   const $ = id => document.getElementById(id);
   const esAdmin = () => !!((window.miPerfil && window.miPerfil.es_admin) || (typeof getAdminKey === 'function' && getAdminKey()));
   const esSuper = () => !!(window.miPerfil && window.miPerfil.es_super);
-  let pestana = 'jugador';
 
   // Dibujos de línea (toman el color del texto)
   const ICOS = {
@@ -42,11 +42,12 @@
 
   // ---------- MANUAL DEL JUGADOR ----------
   const NOVEDADES = { t:'Novedades', items:[
-    '<b>Nuevo: «Cartas · Para reírse».</b> Un juego de cartas para jugar con tus amigos, con premios graciosos. No cuenta para el hándicap ni para la liga. Lo tienes en un botón nuevo del Inicio.',
+    '<b>Diseño nuevo.</b> Abajo tienes cuatro pestañas: <b>Inicio, Jugar, Liga y Mi cuenta</b>. Este manual está organizado igual: un botón para cada pestaña, con todo ordenado dentro.',
+    '<b>Nuevo: «Cartas · Para reírse».</b> Un juego de cartas para jugar con tus amigos, con premios graciosos. No cuenta para el hándicap ni para la liga. Lo tienes en <b>Jugar → Cartas</b>.',
     '<b>«¿Cómo jugué?» con gráficas.</b> Ahora solo sale tu juego, en tres pestañas: <b>Mi partida</b>, <b>Mi evolución</b> (gráficas mes a mes) y <b>Comparar</b> con otro jugador del grupo.',
-    '<b>Campos nuevos.</b> En el botón <b>«Campos de golf»</b> del Inicio están los campos de <b>Sevilla, Huelva y Cádiz</b> con su par, la dificultad de cada hoyo y el slope de cada barra. Puedes jugar en ellos con <b>«Buscar otro campo»</b> al crear la partida.',
+    '<b>Campos nuevos.</b> En <b>Jugar → «Campos de golf»</b> están los campos de <b>Sevilla, Huelva y Cádiz</b> con su par, la dificultad de cada hoyo y el slope de cada barra. Puedes jugar en ellos con <b>«Buscar otro campo»</b> al crear la partida.',
     '<b>Anotar más claro.</b> La tarjeta de arriba sale siempre entera, con un <b>punto verde</b> en los hoyos donde recibes golpe de hándicap.',
-    '<b>Botón «Ir App Hato Verde»</b> en el Inicio (Los Iscariotes y Cajapollos): abre la app del club para reservar.',
+    '<b>Botón «App Hato Verde»</b> en <b>Mi cuenta → Ayuda y club</b> (Los Iscariotes y Cajapollos): abre la app del club para reservar.',
     '<b>Cada grupo con su escudo</b> al organizar un partido.',
     '<b>Curro, tu caddie andaluz.</b> Al apuntar los golpes sale un momento y te habla: «¡Qué bueno eres!» en un par, «¡Te como los huevos!» en un birdie y un chiste en los dobles bogeys. Con el altavoz 🔊 lo silencias.',
     '<b>Menos correos:</b> el aviso de partida nueva solo llega a los que juegan esa partida.'
@@ -62,30 +63,27 @@
       '<b>Toca tu nombre</b> en la lista de jugadores y acepta la política de privacidad. Solo se hace una vez.',
       '¿Olvidaste la contraseña? En la pantalla de entrar pulsa <b>«He olvidado mi contraseña»</b> y te llega un correo para poner otra.' ]},
     { ico:'movil', t:'Tener la app en el móvil', sub:'Como una app más, con su icono', pasos:[
-      'Toca <b>tu nombre</b> arriba del todo para abrir <b>«Mi cuenta»</b>.',
+      'Abre la pestaña <b>«Mi cuenta»</b> (abajo, a la derecha).',
       'Pulsa <b>«Instalar la app en el móvil»</b> y sigue los pasos que salen en pantalla.',
       'A partir de ahí, la abres desde su icono, como WhatsApp. El móvil recuerda tu cuenta: no hace falta volver a poner la contraseña.' ]},
-    { ico:'casa', t:'La pantalla de Inicio', sub:'Qué hay en cada botón', pasos:[
-      'Arriba ves <b>tu nombre</b> (toca para abrir «Mi cuenta») y <b>tu grupo</b> (toca para cambiar de grupo si estás en varios).',
-      '<b>«Crear partida»</b>: el botón grande, para empezar a jugar.',
-      'En Los Iscariotes y Cajapollos, encima sale <b>«Ir App Hato Verde»</b>: abre la app del club para reservar y ver tu carnet. Si no la tienes, te lleva a instalarla.',
-      'Debajo, los <b>partidos organizados</b> con amigos, para apuntarte.',
-      '<b>«Clasificación liga»</b>, <b>«Ganadores de la semana»</b>, <b>«Medallas nuevas»</b>, <b>«Mi hándicap»</b>, <b>«¿Cómo jugué?»</b> y <b>«Últimas partidas»</b>: toda la información de la liga.',
-      '<b>«Ryder Cup»</b>: el torneo por equipos del grupo.',
-      '<b>«Cartas · Para reírse»</b>: un juego de cartas con tus amigos, solo por diversión.',
-      '<b>«Campos de golf»</b>: buscar campos y guardar tus favoritos.',
-      '<b>«Reglas de golf»</b>, <b>«Consejos de golf»</b> e <b>«Historia del golf»</b>: para consultar y aprender.',
-      'Desde cualquier pantalla, el botón <b>«‹ Volver al inicio»</b> te devuelve aquí.' ]},
-
-    { sec:'Antes de jugar' },
+    { ico:'casa', t:'La pantalla de Inicio', sub:'Qué hay en cada bloque', pasos:[
+      'Arriba ves el <b>escudo y el nombre de tu grupo</b>.',
+      '<b>«Crear partida»</b>: el botón rojo grande, para empezar a jugar.',
+      '<b>«Organizar partidos»</b>, justo debajo: para quedar con amigos y que se apunten.',
+      'Después van tres bloques: <b>Ahora</b> (lo que tienes pendiente), <b>Lo próximo</b> (el próximo partido, con el botón <b>«Apuntarme»</b>) y <b>Tu liga</b> (el nombre de tu liga y tu puesto).',
+      'Cuando terminas una partida sale <b>«Tu última partida»</b>, con tu resultado.',
+      'Abajo está la barra con las 4 pestañas: <b>Inicio, Jugar, Liga y Mi cuenta</b>. Un puntito rojo te avisa si tienes algo que hacer.',
+      'En cualquier pantalla, el botón <b>«‹ Volver»</b> de arriba te devuelve a la anterior.' ]},
     { ico:'calendario', t:'Apuntarte a un partido', sub:'Elegir tu hora de salida', pasos:[
-      'En el Inicio, busca la tarjeta <b>«Próximo partido»</b> (día y campo).',
+      'En el Inicio, busca el bloque <b>«Lo próximo»</b> (día y campo).',
       'Pulsa <b>«Apuntarme»</b> y toca la hora que quieras (por ejemplo 8:40 u 8:50).',
       'Ya está: la tarjeta pone <b>«✓ 8:40»</b>. Si cambias de idea, pulsa <b>«Cambiar hora o decir que no voy»</b>.',
       'Si tocas la tarjeta ves quién va en cada hora y <b>qué tiempo hará</b> en el campo ese día.',
       'El día del partido la tarjeta te dice <b>«Hoy juegas»</b>, tu hora y con quién sales.' ]},
+
+    { sec:'Antes de jugar' },
     { ico:'megafono', t:'Organizar un partido con amigos', sub:'Cualquier jugador puede hacerlo', pasos:[
-      'En el Inicio pulsa <b>«Organizar partidos»</b>, justo debajo de «Crear partida». Sale con el <b>escudo de tu grupo</b>.',
+      'En <b>Jugar</b> (o en el Inicio) pulsa <b>«Organizar partidos»</b>. Sale con el <b>escudo de tu grupo</b>.',
       'Elige el <b>día</b>, el <b>campo</b> y las <b>horas</b> de la 1ª y la 2ª partida. Pulsa <b>«Crear el partido»</b>.',
       'Pulsa <b>«Enviar al grupo de WhatsApp»</b>: les llega el enlace y cada uno se apunta desde su móvil.',
       'Cuando estén todos, quien lo ha organizado o cualquiera de los apuntados pulsa <b>«Crear la partida con los apuntados»</b>. La partida queda hecha con los jugadores en su hora.' ]},
@@ -98,7 +96,7 @@
       '<b>¿Todo bien?</b> Pulsa <b>«Empezar partida»</b>. A los jugadores de esa partida les llega un correo con el enlace.',
       'No hace falta escribir el hándicap de los jugadores de la liga: <b>lo pone la app sola</b>.' ]},
     { ico:'mapa', nuevo:true, t:'Campos de golf', sub:'Buscar campos y guardar favoritos', pasos:[
-      'En el Inicio pulsa <b>«Campos de golf»</b>.',
+      'En la pestaña <b>Jugar</b>, en <b>«Antes de salir»</b>, pulsa <b>«Campos de golf»</b> («Busca tu campo»).',
       'Escribe el <b>nombre o la ciudad</b>, o pulsa <b>«Cerca de un sitio»</b> y elige a cuántos kilómetros.',
       'Ya están los campos de <b>Sevilla, Huelva y Cádiz</b>: cada uno con su par, la dificultad de cada hoyo y el <b>rating y slope</b> de cada barra.',
       'Puedes <b>filtrar</b> por slope (113 es lo normal; más alto, más difícil), por par, por número de hoyos y por barras de caballeros o damas.',
@@ -108,6 +106,7 @@
 
     { sec:'Durante la partida' },
     { ico:'lapiz', t:'Apuntar los golpes', sub:'Hoyo a hoyo, con números grandes', pasos:[
+      'La tarjeta se abre <b>4 horas antes</b> de la hora de salida. Antes de eso ves la partida, pero la tarjeta sale cerrada con la hora a la que se abre.',
       'Arriba ves la <b>clasificación en directo</b> y la <b>tarjeta entera</b>. Un <b>punto verde</b> junto al par marca los hoyos donde recibes golpe de hándicap (dos puntos, dos golpes).',
       'Debajo, el hoyo en el que estáis. Cambia de hoyo con las <b>flechas grandes</b>.',
       '<b>Toca la casilla</b> de cada jugador y pulsa el número de golpes en el teclado grande.',
@@ -119,25 +118,27 @@
     { ico:'ayuda', t:'Sin cobertura o si sales de la app', sub:'No se pierde nada', pasos:[
       'Si no hay cobertura, <b>sigue apuntando</b>. Sale el aviso «Sin conexión» y todo se sube solo cuando vuelva la cobertura.',
       'Si cierras la app o pulsas <b>«‹ Salir de la partida»</b>, la partida queda guardada.',
-      'Para volver: <b>«Últimas partidas»</b> en el Inicio y pulsa <b>«Continuar»</b>. También puedes abrir el enlace del correo.' ]},
+      'Para volver: en el Inicio, o en <b>Mi cuenta → «Mis últimas partidas»</b>, pulsa <b>«Continuar»</b>. También puedes abrir el enlace del correo.' ]},
     { ico:'check', t:'Terminar la partida', sub:'Cerrar la tarjeta', pasos:[
-      'Cuando tengas los 18 hoyos apuntados, pulsa <b>«Finalizar ronda»</b>.',
-      'Si a alguien le falta algún hoyo, la app te avisa para que lo revises.',
+      'Cuando termines el último hoyo, pulsa <b>«Terminar partida»</b>: te lleva al Inicio.',
+      'Si a alguien le falta algún hoyo, la app te avisa para que lo revises. Una tarjeta <b>nunca se cierra</b> si falta algún golpe.',
       'Arriba de la tarjeta ves quién <b>falta por cerrarla</b> y cuántos hoyos lleva.',
+      'La partida funciona sola: cuando todas las tarjetas están cerradas, <b>se da por terminada</b>. Si alguien no la cierra, la app la cierra sola una hora después de que acabe el primero.',
       'Las partidas normales <b>cuentan solas para la liga</b>: no hay que firmar ni entregar nada.' ]},
     { ico:'grupo', t:'Partidas de una liga (con marcador)', sub:'Solo en las jornadas de una liga', pasos:[
       'Antes de empezar, el grupo elige <b>quién marca a quién</b>. Toca para cambiarlo y pulsa <b>«Empezar a jugar»</b>.',
       'Cada uno apunta en su móvil <b>sus golpes y los del jugador al que marca</b>.',
       'En cada hoyo verás <b>✅ Coincide</b> o <b>⚠️ No coincide</b>. Si no coincide, hablad y corregid el hoyo.',
-      'Al final pulsa <b>«Entregar mi tarjeta»</b>. Es <b>oficial</b> cuando también la confirma tu marcador.' ]},
+      'Al final pulsa <b>«Entregar mi tarjeta»</b>. Es <b>oficial</b> cuando también la confirma tu marcador.',
+      'Si alguien no puede seguir, pulsa <b>«Me retiro»</b> y confirma con OK: no se guarda nada suyo y los resultados de los demás se mantienen.' ]},
 
     { sec:'Después de jugar' },
     { ico:'resumen', t:'Resumen al terminar', sub:'Tarjeta, hándicap y cervezas', pasos:[
-      'Al terminar sale un botón por jugador. Toca el tuyo.',
+      'En el Inicio sale la tarjeta <b>«Tu última partida»</b>: tócala para ver el resultado, el marcador y el resumen. Al terminar también sale un botón por jugador: toca el tuyo.',
       'Ves tu <b>tarjeta entera</b>, si te cambia el <b>hándicap</b>, las <b>medallas</b> que has ganado y cómo vas en la <b>semana</b> y en el <b>mes</b>.',
       'También sale quién paga <b>las cervezas</b>: la mitad de abajo de la clasificación.' ]},
     { ico:'grafica', nuevo:true, t:'¿Cómo jugué?', sub:'Tu juego con gráficas, para mejorar', pasos:[
-      'En el Inicio pulsa <b>«¿Cómo jugué?»</b>. Sale <b>solo tu juego</b>, con tus últimas 18 tarjetas completas.',
+      'En <b>Mi cuenta → «Mi golf»</b> pulsa <b>«¿Cómo jugué?»</b>. Sale <b>solo tu juego</b>, con tus últimas 18 tarjetas completas.',
       '<b>Mi partida:</b> cuántos golpes hiciste <b>mejor o peor que tu media</b> y los <b>golpes perdidos en hoyos desastre</b> (doble bogey o peor). Es lo primero que hay que bajar para bajar hándicap.',
       'Debajo, <b>qué trabajar</b> (los hoyos que te salieron peor de lo normal), <b>lo que te salió bien</b> y cómo jugaste los <b>par 3, par 4 y par 5</b>. Más abajo sigue tu tarjeta, el hándicap y las medallas.',
       '<b>Mi evolución:</b> gráficas de barras mes a mes con tus <b>dobles por partida</b> y tus <b>golpes sobre el par</b>. Cuanto más baja la barra, mejor.',
@@ -145,24 +146,26 @@
       '<b>Comparar:</b> elige a un jugador de tu grupo. Se compara <b>con el hándicap descontado</b> y solo en los campos que habéis jugado los dos, para que sea justo.',
       'Ves también el <b>cara a cara</b> de los días que jugasteis juntos (gana el mejor neto) y <b>quién juega mejor cada hoyo</b>: verde tú, azul él.' ]},
     { ico:'trofeo', t:'La liga y los premios', sub:'Cómo se gana', pasos:[
-      'Cuentan las partidas de <b>18 hoyos</b> en Hato Verde o Zaudín apuntadas en la app. Si no está en la app, no cuenta.',
-      'La semana va de <b>lunes a domingo</b>. Gana la semana el <b>mejor neto</b>: golpes totales menos tu hándicap.',
+      'En la pestaña <b>Liga</b> ves la clasificación: los 3 primeros con sus puntos y, debajo, <b>«Ver la clasificación completa»</b> (<b>Esta liga</b> o <b>General del año</b>).',
+      'Cada liga tiene sus <b>jornadas</b>. En cada jornada se reparten puntos según tu puesto, como en la Fórmula 1: 25, 18, 15, 12, 10, 8, 6, 4, 2 y 1.',
+      'Cuentan las partidas de la jornada jugadas en la app. Si no está en la app, no cuenta.',
       'En golf no hay empates: a igual resultado gana el de <b>hándicap más bajo</b>.',
-      'Los ganadores salen solos cada lunes en <b>«Ganadores de la semana»</b>. Con las flechas ves las semanas anteriores.',
-      'En <b>«Clasificación liga»</b> ves el mes; con las flechas, los meses pasados.',
-      'Las normas completas están abajo del Inicio, en <b>«Normas de la liga»</b>.' ]},
+      'Cada jornada te sale en el Inicio como un partido más, con tu hora y tu grupo ya puestos.',
+      'Al terminar cada liga, su resultado suma en la <b>clasificación general del año</b>. Son dos puntuaciones distintas: no se mezclan.',
+      'En <b>«Premios»</b> están el <b>Salón de campeones</b> y las <b>Medallas</b>.',
+      'En <b>Jugar → «Ganadores de la semana»</b> ves las partidas de esta semana de todo el grupo. La semana va de <b>lunes a domingo</b> y gana el <b>mejor neto</b>: golpes totales menos tu hándicap.',
+      'Las normas completas están abajo, en la pestaña Liga, en <b>«Normas de la liga»</b>.' ]},
     { ico:'balanza', t:'Mi hándicap', sub:'Se calcula solo', pasos:[
-      'La app lo calcula sola con la regla de la Federación: la media de tus <b>8 mejores tarjetas de las últimas 20</b>.',
+      'La app lo calcula sola como la Federación: mira tus <b>últimas 20 tarjetas</b> de la app y cuenta solo las mejores (con menos de 20, las que tengas; con menos de 3 no se revisa).',
       'Se actualiza <b>15 minutos después</b> de terminar la partida (por si hay que corregir algún golpe). Ese rato sale en el Inicio la lista de hándicaps.',
       '<b>Nadie lo puede cambiar a mano</b>, tampoco el administrador.',
-      'En <b>«Mi hándicap»</b> ves cómo ha cambiado y qué te hace falta para bajarlo.' ]},
+      'En <b>Mi cuenta → «Mi golf» → «Mi hándicap»</b> ves cómo ha cambiado y qué te hace falta para bajarlo.' ]},
     { ico:'medalla', t:'Medallas', sub:'Logros que vas ganando', pasos:[
       'Se ganan solas con tus tarjetas de la liga: no hay que apuntar nada.',
-      'Las nuevas de la semana salen en <b>«Medallas nuevas»</b>. Toda tu vitrina está en la clasificación de la liga, tocando tu nombre.' ]},
-    { ico:'ryder', t:'Ryder Cup y ligas', sub:'Torneos especiales del grupo', pasos:[
-      'Los organiza el administrador del grupo. Tú solo tienes que apuntarte y jugar.',
-      'En la <b>Ryder Cup</b> ves los dos equipos, el marcador y tu partido. Dentro tienes <b>«Qué es y cómo se gana»</b> explicado fácil.',
-      'En una <b>liga</b>, cada jornada te sale en el Inicio como un partido más, con tu hora y tu grupo ya puestos.' ]},
+      'Las ves en la pestaña <b>Liga → Premios → «Medallas»</b>. Toda tu vitrina está en la clasificación de la liga, tocando tu nombre.' ]},
+    { ico:'ryder', t:'Ryder Cup', sub:'Equipos contra equipos', pasos:[
+      'La organiza el administrador del grupo. Tú solo tienes que apuntarte (en <b>Jugar → Ryder Cup</b>, con <b>«Apuntarme a la Ryder»</b> eliges tu equipo) y jugar.',
+      'En la <b>Ryder Cup</b> ves los dos equipos, el marcador y tu partido. Dentro tienes <b>«Qué es y cómo se gana»</b> explicado fácil.' ]},
 
     { ico:'cartas', t:'Cartas · Para reírse', sub:'Un juego de cartas para pasarlo bien', pasos:[
       'Es un juego <b>solo para reírse</b>: no cuenta para el hándicap, ni para la liga, ni para ninguna clasificación. Tus golpes de verdad no cambian nunca.',
@@ -176,17 +179,18 @@
       'Si un jugador se va, quien creó la partida (o el administrador) puede pulsar <b>«Quitar»</b>. Si vuelve, entra con 3 cartas nuevas y 0 puntos.',
       'En <b>«Cómo se juega»</b>, dentro de Cartas, tienes la lista de todas las cartas y lo que hace cada una.' ]},
 
-    { sec:'Tu cuenta' },
-    { ico:'persona', t:'Mi cuenta', sub:'Toca tu nombre arriba', pasos:[
-      '<b>«Mi foto o avatar»</b>: pon tu foto o elige un dibujo de golf. Sale al lado de tu nombre en toda la app.',
-      '<b>«Mis grupos»</b>: si juegas en varios grupos, cambias de uno a otro aquí.',
-      '<b>«Avisos por correo»</b>: apaga el interruptor si no quieres el correo cada vez que alguien crea una partida.',
-      '<b>«Avisos en el móvil»</b>: marca la casilla y toca «Permitir» para que te llegue un aviso al móvil cuando te apunten en una partida. En el iPhone, primero instala la app en la pantalla de inicio.',
-      '<b>«Cambiar mi contraseña»</b>, <b>«Cerrar sesión en este móvil»</b> y <b>«Borrar mi cuenta»</b>.',
+    { ico:'persona', t:'Mi cuenta', sub:'La pestaña de abajo a la derecha', pasos:[
+      '<b>«Mi golf»</b>: tu hándicap, tus últimas partidas y «¿Cómo jugué?».',
+      '<b>«Foto o avatar»</b>: pon tu foto o elige un dibujo de golf. Sale al lado de tu nombre en toda la app. Y <b>«Contraseña y datos»</b> para cambiar tu contraseña.',
+      '<b>«Mis grupos»</b>: si juegas en varios grupos, cambias de uno a otro aquí. <b>«Invitar amigos»</b>: el enlace y el QR de tu grupo.',
+      '<b>Avisos por correo</b>: apaga el interruptor si no quieres el correo cada vez que alguien crea una partida.',
+      '<b>Avisos en el móvil</b>: activa el interruptor y toca «Permitir» para que te llegue un aviso al móvil cuando te apunten en una partida. En el iPhone, primero instala la app en la pantalla de inicio.',
+      '<b>«Ayuda y club»</b>: Escribir a soporte, Manual de la app, Reglas de golf y App Hato Verde.',
+      '<b>«Cerrar sesión»</b> y, pequeño al final, <b>«Borrar mi cuenta»</b>.',
       '<b>«Descargar mis datos»</b>: te bajas todo lo tuyo en un archivo.' ]},
     { ico:'ayuda', t:'Si algo no va', sub:'Lo que más pasa', pasos:[
       '<b>No me llega el correo:</b> mira en «Correo no deseado». En la pantalla de entrar puedes pulsar «Reenviar correo».',
-      '<b>No encuentro mi partida:</b> está en «Últimas partidas» del Inicio.',
+      '<b>No encuentro mi partida:</b> está en <b>Mi cuenta → «Mis últimas partidas»</b>.',
       '<b>No estoy en la lista de jugadores:</b> díselo al administrador de tu grupo.',
       '<b>Un golpe mal apuntado en una partida ya terminada:</b> avisa al administrador cuanto antes.',
       '<b>La app se ha quedado rara:</b> ciérrala del todo y vuelve a abrirla.' ]}
@@ -204,16 +208,16 @@
       'La app te guía en unos pasos: <b>campo</b> donde soléis jugar, <b>colores</b> de la app, <b>escudo</b> con las iniciales y <b>patrocinador</b> (opcional).',
       'Pulsa <b>«Guardar la portada»</b>. Se puede cambiar cuando quieras desde «Mi cuenta» → <b>«Cambiar la portada del grupo»</b>.' ]},
     { ico:'enlace', t:'Invitar a los jugadores', sub:'Un enlace para todo el grupo', pasos:[
-      'Abre <b>«Mi cuenta»</b> (toca tu nombre arriba). Arriba sale <b>«Invita a tus amigos»</b>.',
-      'Pulsa <b>«Enviar por WhatsApp»</b> y mándalo al grupo, o <b>«Copiar el enlace»</b>.',
+      'Abre <b>«Mi cuenta»</b> (abajo, a la derecha) y pulsa <b>«Invitar amigos»</b>.',
+      'Pulsa <b>«Enviar por WhatsApp»</b> y mándalo al grupo, o enseña el <b>código QR</b>.',
       'Al abrirlo y crear su cuenta, cada jugador <b>entra directamente</b> en tu grupo.',
       'Si el enlace llega a quien no debe, pulsa <b>«Cambiar el enlace»</b>: el anterior deja de valer.',
       'Si alguien ya tiene cuenta en acgolf, en <b>«Miembros del grupo»</b> → <b>«Añadir a alguien que ya tiene cuenta»</b> escribe su correo.' ]},
     { ico:'grupo', t:'Miembros y jugadores de la liga', sub:'Quién está en el grupo', pasos:[
-      '<b>«Miembros del grupo»</b> (en «Mi cuenta»): ves quién tiene cuenta, añades o <b>quitas</b> a alguien.',
-      '<b>«Jugadores de la liga»</b> (abajo del todo del Inicio): añades un jugador con su <b>hándicap de partida</b> o lo quitas.',
+      '<b>«Miembros»</b> (en «Mi cuenta», recuadro de administrador): ves quién tiene cuenta, añades o <b>quitas</b> a alguien.',
+      '<b>«Jugadores de la liga»</b>: añades un jugador con su <b>hándicap de partida</b> o lo quitas.',
       'Después, el hándicap lo actualiza la app sola. <b>Ni tú lo puedes cambiar a mano</b>: así nadie hace trampas.',
-      '<b>«Fotos y avatares»</b> (en «Mi cuenta»): puedes poner la foto a cualquier jugador de tu grupo.' ]},
+      '<b>Fotos y avatares</b> (en «Mi cuenta»): puedes poner la foto a cualquier jugador de tu grupo.' ]},
 
     { sec:'Partidos y partidas' },
     { ico:'megafono', t:'Gestionar un partido organizado', sub:'Apuntados, bajas y reserva', pasos:[
@@ -224,14 +228,14 @@
       '<b>«Crear la partida con los apuntados»</b>: la partida queda lista con cada uno en su hora.',
       '<b>«Borrar este partido»</b>: desaparece para todos.' ]},
     { ico:'papelera', t:'Borrar una partida', sub:'Solo el administrador', pasos:[
-      'En el Inicio pulsa <b>«Últimas partidas»</b>.',
-      'Al lado de cada partida tienes el botón <b>«Borrar»</b>.',
+      'Abre la partida (desde <b>Jugar → «Próximos partidos»</b> o desde <b>Mi cuenta → «Mis últimas partidas»</b>) y pulsa <b>«Borrar este partido»</b> (o «Ver o borrar el partido»).',
+      '<b>Solo el administrador</b> puede borrar partidas: ni siquiera quien la organizó.',
       'Se borra para todos y <b>no se puede deshacer</b>.',
       'Si la partida ya estaba terminada, sus golpes salen de la liga y <b>los hándicaps se vuelven a calcular solos</b>.' ]},
 
     { sec:'Torneos' },
     { ico:'calendario', t:'Crear una liga', sub:'Varias jornadas con clasificación', pasos:[
-      'En el Inicio pulsa <b>«Ligas»</b> (solo lo ven los administradores) y luego <b>«＋ Crear liga»</b>.',
+      'En la pestaña <b>Liga</b>, en el recuadro <b>«Solo administrador»</b>, pulsa <b>«Ligas»</b> y luego <b>«＋ Crear liga»</b>. Los jugadores solo se apuntan: crear ligas es cosa del administrador.',
       'Ponle <b>nombre</b> y toca los <b>jugadores</b>.',
       'Elige cuántas <b>jornadas</b>, si se juega en <b>sábado o domingo</b>, <b>cada semana o cada 15 días</b>, el <b>campo</b> y la <b>primera hora</b>.',
       'Elige la salida: <b>por un hoyo</b> (una partida cada 10 minutos) o <b>al tiro</b> (todos a la vez, cada grupo en un hoyo).',
@@ -246,7 +250,7 @@
       'Pulsa <b>«Guardar y publicar el partido»</b>: los jugadores lo ven ya hecho.',
       'Para quitar una liga entera: <b>«Borrar esta liga»</b>. Las partidas ya jugadas no se tocan.' ]},
     { ico:'ryder', t:'Crear una Ryder Cup', sub:'Dos equipos, a match play', pasos:[
-      'En el Inicio pulsa <b>«Ryder Cup»</b> y luego <b>«Crear una Ryder»</b>. Son 3 pasos.',
+      'En <b>Jugar</b> pulsa <b>«Ryder Cup»</b> y luego <b>«Crear una Ryder»</b>. Son 3 pasos. Solo el administrador puede crearla.',
       'Elige el <b>día</b> y el <b>campo</b>, el <b>nombre y el color</b> de cada equipo y los <b>jugadores</b> de cada uno.',
       'Marca las modalidades: <b>Foursome</b> (una bola por pareja), <b>Fourball</b> (cuenta la mejor bola de la pareja) e <b>Individuales</b>.',
       'La app <b>empareja por hándicap</b>. Si quieres, cambia a cualquier jugador de sitio.',
@@ -254,12 +258,12 @@
 
     { sec:'Más ajustes' },
     { ico:'mapa', t:'Greens en el mapa', sub:'Para que funcione la distancia por GPS', pasos:[
-      'Abajo del Inicio pulsa <b>«Greens en el mapa»</b>.',
+      'Abre <b>«Greens en el mapa»</b> (el super administrador lo encuentra en el Panel general → Campos).',
       'Pulsa <b>«Traer del mapa libre»</b>: la app coloca sola los greens que encuentra.',
       'Para corregir uno, elige el hoyo y <b>toca su green</b> en la foto del campo.',
       'Pulsa <b>«Guardar»</b>. También puedes hacerlo en el campo: en el hoyo, pulsa <b>«Guardar green aquí»</b>.' ]},
     { ico:'pintura', t:'La portada del grupo', sub:'Escudo, colores y patrocinador', pasos:[
-      '«Mi cuenta» → <b>«Cambiar la portada del grupo»</b>.',
+      '«Mi cuenta» → <b>«Portada»</b> (recuadro de administrador).',
       'Cambia el <b>tono de fondo</b>, el <b>color</b>, el <b>escudo</b> o el <b>patrocinador</b>. La app cambia mientras eliges.',
       'Pulsa <b>«Guardar la portada»</b>.' ]},
     { ico:'papelera', t:'Bajas y borrar el grupo', sub:'Con cuidado: no se puede deshacer', pasos:[
@@ -270,7 +274,7 @@
   const SUPER = [
     { sec:'Solo super administrador' },
     { ico:'corona', t:'Panel de super administrador', sub:'Todos los grupos de acgolf', pasos:[
-      '«Mi cuenta» → <b>«Panel de super administrador»</b>: ves todos los grupos y todos los usuarios.',
+      'En «Mi cuenta», arriba del todo: <b>«Panel general»</b>. Ves todos los grupos y todos los usuarios.',
       '<b>Códigos de administrador:</b> crea un código y mándaselo a quien vaya a montar un grupo nuevo. Cada código sirve una vez.',
       'Puedes <b>hacer super administrador</b> a otro usuario o quitárselo.',
       'En el Inicio ves el <b>contador</b> de jugadores con cuenta y cuántos han usado la app hoy y esta semana.',
@@ -278,41 +282,72 @@
       '<b>«Mandarme un correo de prueba»</b>: comprueba que los avisos por correo funcionan.' ]}
   ];
 
+  // ---------- Las 4 partes del manual (una por pestaña de la app) ----------
+  const TODO = JUGADOR.concat(ADMIN, SUPER);
+  const por = t => { const x = TODO.find(o => o.t === t); if(!x) throw new Error('Manual: falta «' + t + '»'); return x; };
+  const grupo = lista => lista.map(x => typeof x === 'string' ? por(x) : x);
+  const PARTES = {
+    inicio: { ico:'casa', t:'Inicio', sub:'Empezar y tu grupo', cab:'Lo que necesitas para empezar y qué hay en cada bloque.',
+      j: grupo([ { sec:'Para empezar' }, 'Entrar por primera vez', 'Tener la app en el móvil', 'La pantalla de Inicio', 'Apuntarte a un partido' ]), a: [], s: [] },
+    jugar: { ico:'bandera', t:'Jugar', sub:'Partidas y anotar golpes', cab:'Todo lo de una partida, de antes a después.',
+      j: grupo([ { sec:'Antes de jugar' }, 'Crear una partida', 'Organizar un partido con amigos', 'Campos de golf',
+                 { sec:'Durante la partida' }, 'Apuntar los golpes', 'Sin cobertura o si sales de la app', 'Terminar la partida', 'Partidas de una liga (con marcador)',
+                 { sec:'Después de jugar' }, 'Resumen al terminar',
+                 { sec:'Otras formas de jugar' }, 'Cartas · Para reírse', 'Ryder Cup' ]),
+      a: grupo([ 'Gestionar un partido organizado', 'Borrar una partida', 'Crear una Ryder Cup' ]), s: [] },
+    liga: { ico:'trofeo', t:'Liga', sub:'Ligas, puntos y premios', cab:'Cómo se puntúa, qué premios hay y cómo se organiza una liga.',
+      j: grupo([ { sec:'Clasificación y premios' }, 'La liga y los premios', 'Medallas' ]),
+      a: grupo([ 'Crear una liga', 'Preparar cada jornada' ]), s: [] },
+    cuenta: { ico:'persona', t:'Mi cuenta', sub:'Hándicap, avisos y ayuda', cab:'Tu hándicap, tus datos, tus avisos y qué hacer si algo falla.',
+      j: grupo([ { sec:'Mi golf' }, 'Mi hándicap', '¿Cómo jugué?', { sec:'Mi cuenta' }, 'Mi cuenta', 'Si algo no va' ]),
+      a: grupo([ 'Crear un grupo nuevo', 'Invitar a los jugadores', 'Miembros y jugadores de la liga', 'La portada del grupo', 'Greens en el mapa', 'Bajas y borrar el grupo' ]),
+      s: grupo([ 'Panel de super administrador' ]) }
+  };
+  const ORDEN = ['inicio', 'jugar', 'liga', 'cuenta'];
+  let vista = null;   // null = los 4 botones; si no, la parte abierta
+
   // ---------- Pintar ----------
   function lista(items){
     return items.map(x => {
       if(x.sec) return '<div class="rg-sec-t">' + x.sec + '</div>';
-      if(x.nota) return '<div class="mn-nota">' + x.nota + '</div>';
       return '<details class="rg-item mn-item" name="manual">'
         + '<summary>' + ico(x.ico) + '<span class="rg-st"><b>' + x.t + (x.nuevo ? ' <em class="mn-nuevo">Nuevo</em>' : '') + '</b><small>' + x.sub + '</small></span><span class="rg-mas" aria-hidden="true"></span></summary>'
         + '<ol class="rg-pasos mn-pasos">' + x.pasos.map(p => '<li>' + p + '</li>').join('') + '</ol>'
         + '</details>';
     }).join('');
   }
+  const cajaAdm = (tit, items) => '<div class="mn-adm"><p class="mn-adm-t">' + tit + '</p><div class="rg-lista mn-lista">' + lista(items) + '</div></div>';
+
+  function pintarPortada(){
+    return '<div class="mn-grandes">' + ORDEN.map(k => {
+      const q = PARTES[k];
+      return '<button type="button" class="mn-gran" data-v="' + k + '">' + ico(q.ico)
+        + '<span class="mn-gran-t"><b>' + q.t + '</b><small>' + q.sub + '</small></span><span class="mn-gran-f" aria-hidden="true">›</span></button>';
+    }).join('') + '</div>'
+    + '<div class="rg-pie">¿Dudas que no están aquí? Pregunta al administrador de tu grupo o escribe a soporte.</div>'
+    + (window.acgolfAyuda ? '<a class="ay-soporte" href="' + window.acgolfAyuda.correoSoporte() + '">✉️ Escribir a soporte</a>'
+        + '<button type="button" class="ay-visto' + (window.acgolfAyuda.visto() ? ' hecho' : '') + '" id="mnVisto">' + (window.acgolfAyuda.visto() ? '✓ Visto' : 'Visto: no volver a avisar') + '</button>' : '');
+  }
+  function pintarParte(k){
+    const q = PARTES[k];
+    return (k === 'inicio' ? '<div class="mn-novedades" id="mnNovedades"><div class="mn-nov-t">' + ico('estrella').replace('rg-ico', 'mn-nov-ico') + '<span>' + NOVEDADES.t + '</span></div><ul>' + NOVEDADES.items.map(i => '<li>' + i + '</li>').join('') + '</ul></div>' : '')
+      + '<div class="rg-lista mn-lista">' + lista(q.j) + '</div>'
+      + (esAdmin() && q.a.length ? cajaAdm('SOLO ADMINISTRADOR', q.a) : '')
+      + (esSuper() && q.s.length ? cajaAdm('SOLO SUPER ADMINISTRADOR', q.s) : '');
+  }
 
   function pintar(){
     const body = $('manualBody'); if(!body) return;
-    const admin = esAdmin();
-    if(!admin) pestana = 'jugador';
-    const tit = $('manualTitulo'), sub = $('manualSub');
-    if(tit) tit.textContent = pestana === 'admin' ? 'Manual del administrador' : 'Manual del jugador';
-    if(sub) sub.textContent = pestana === 'admin' ? 'Cómo montar y llevar tu grupo: jugadores, partidos, ligas y Ryder.' : 'Todo lo que hace falta para jugar con la app, paso a paso.';
-    body.innerHTML =
-      (admin ? '<div class="mn-tabs" role="tablist">'
-        + '<button type="button" role="tab" class="mn-tab' + (pestana === 'jugador' ? ' sel' : '') + '" data-p="jugador" aria-selected="' + (pestana === 'jugador') + '">Jugador</button>'
-        + '<button type="button" role="tab" class="mn-tab' + (pestana === 'admin' ? ' sel' : '') + '" data-p="admin" aria-selected="' + (pestana === 'admin') + '">Administrador</button>'
-        + '</div>' : '')
-      + (pestana === 'jugador' ? '<div class="mn-novedades" id="mnNovedades"><div class="mn-nov-t">' + ico('estrella').replace('rg-ico', 'mn-nov-ico') + '<span>' + NOVEDADES.t + '</span></div><ul>' + NOVEDADES.items.map(i => '<li>' + i + '</li>').join('') + '</ul></div>' : '')
-      + '<div class="rg-lista mn-lista">' + lista(pestana === 'admin' ? ADMIN.concat(esSuper() ? SUPER : []) : JUGADOR) + '</div>'
-      + '<div class="rg-pie">¿Dudas que no están aquí? Pregunta al administrador de tu grupo o escribe a soporte.</div>'
-      + (window.acgolfAyuda ? '<a class="ay-soporte" href="' + window.acgolfAyuda.correoSoporte() + '">✉️ Escribir a soporte</a>'
-          + '<button type="button" class="ay-visto' + (window.acgolfAyuda.visto() ? ' hecho' : '') + '" id="mnVisto">' + (window.acgolfAyuda.visto() ? '✓ Visto' : 'Visto: no volver a avisar') + '</button>' : '');
+    const q = vista ? PARTES[vista] : null;
+    const tit = $('manualTitulo'), sub = $('manualSub'), kick = document.querySelector('#manualOverlay .derbi-cab-k');
+    if(kick) kick.textContent = q ? 'Manual · ' + q.t : 'acgolf · paso a paso';
+    if(tit) tit.textContent = q ? q.t : 'Manual';
+    if(sub) sub.textContent = q ? q.cab : '¿Qué quieres aprender?';
+    ['manualVolver', 'manualVolver2'].forEach(id => { const b = $(id); if(b) b.textContent = q ? '‹ Volver al manual' : '‹ Volver'; });
+    body.innerHTML = q ? pintarParte(vista) : pintarPortada();
+    body.querySelectorAll('.mn-gran').forEach(b => b.addEventListener('click', () => { vista = b.dataset.v; pintar(); arriba(); }));
     const v = $('mnVisto');
     if(v) v.onclick = async () => { await window.acgolfAyuda.marcarVisto(); v.classList.add('hecho'); v.textContent = '✓ Visto'; };
-    body.querySelectorAll('.mn-tab').forEach(b => b.addEventListener('click', () => {
-      pestana = b.dataset.p; pintar();
-      const card = document.querySelector('#manualOverlay .reglas-card'); if(card) card.scrollTop = 0;
-    }));
     // Color de acento del grupo: el mismo que usan los títulos de apartado
     const t = body.querySelector('.rg-sec-t');
     if(t){ try { body.style.setProperty('--mn-acento', getComputedStyle(t).color); } catch(e){} }
@@ -323,6 +358,7 @@
       setTimeout(() => { try { d.scrollIntoView({ behavior:'smooth', block:'start' }); } catch(e){} }, 60);
     }));
   }
+  function arriba(){ const card = document.querySelector('#manualOverlay .reglas-card'); if(card) card.scrollTop = 0; const ov = $('manualOverlay'); if(ov) ov.scrollTop = 0; }
 
   function ventana(){
     let ov = $('manualOverlay');
@@ -330,23 +366,24 @@
     ov = document.createElement('div');
     ov.id = 'manualOverlay'; ov.className = 'modal-overlay derbi-overlay'; ov.hidden = true;
     ov.innerHTML = '<div class="modal-card derbi-card reglas-card" role="dialog" aria-labelledby="manualTitulo">'
-      + '<div class="reglas-cab"><div class="derbi-cab-k">acgolf · paso a paso</div><h2 id="manualTitulo">Manual del jugador</h2><p id="manualSub"></p></div>'
-      + '<button type="button" class="home-volver pantalla-volver" id="manualVolver">‹ Volver al inicio</button>'
+      + '<div class="reglas-cab"><div class="derbi-cab-k">acgolf · paso a paso</div><h2 id="manualTitulo">Manual</h2><p id="manualSub"></p></div>'
+      + '<button type="button" class="home-volver pantalla-volver" id="manualVolver">‹ Volver</button>'
       + '<div id="manualBody"></div>'
-      + '<button type="button" class="home-volver pantalla-volver" id="manualVolver2">‹ Volver al inicio</button>'
+      + '<button type="button" class="home-volver pantalla-volver" id="manualVolver2">‹ Volver</button>'
       + '</div>';
     document.body.appendChild(ov);
-    ['manualVolver', 'manualVolver2'].forEach(id => $(id).addEventListener('click', cerrar));
+    // «Volver»: dentro de una parte vuelve a los 4 botones; en los 4 botones cierra el manual
+    ['manualVolver', 'manualVolver2'].forEach(id => $(id).addEventListener('click', () => { if(vista){ vista = null; pintar(); arriba(); } else cerrar(); }));
     return ov;
   }
   function abrir(p){
     const ov = ventana();
-    if(p) pestana = p;
+    vista = PARTES[p] ? p : null;
     pintar();
     ov.hidden = false;
-    const card = ov.querySelector('.reglas-card'); if(card) card.scrollTop = 0;
+    arriba();
   }
-  function cerrar(){ const ov = $('manualOverlay'); if(ov) ov.hidden = true; }
+  function cerrar(){ const ov = $('manualOverlay'); if(ov) ov.hidden = true; vista = null; }
 
   // ---------- Botón en el Inicio (después de «Consejos de golf») ----------
   function ponerBoton(){
