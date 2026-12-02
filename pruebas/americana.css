@@ -98,3 +98,4 @@ body.ame-abierta{ overflow:hidden; }
 /* Los filtros van sobre fondo blanco (no dentro de una tarjeta azul) */
 .ame-filtro .ame-op{ background:#fff; color:#6B5016; border-color:#8A6A1F; }
 .ame-filtro .ame-op.on{ background:linear-gradient(180deg,#EBD08A,#C9A54A); color:#16120A; border-color:#C9A54A; }
+.ame-rojo + .ame-info{ margin-top:14px; }
