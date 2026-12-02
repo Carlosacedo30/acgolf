@@ -23,3 +23,14 @@ button.mm-j{ cursor:pointer; } button.mm-j:active{ transform:translate(-50%,-50%
 .mm-btn.lima{ background:linear-gradient(180deg,#B3262E,#8A1A21); color:#fff; letter-spacing:.05em; box-shadow:0 8px 18px rgba(179,38,46,.28); cursor:pointer; } .mm-btn.lima:active{ transform:scale(.97); }
 .mm-btn.gris{ min-height:50px; background:#F2F4F6; border:1px solid #DADFE3; color:#4A5568; font:700 15px/1.2 Archivo,system-ui,Arial,sans-serif; }
 .mm-aviso{ background:#fff; border:2px solid #B3262E; color:#B3262E; border-radius:18px; padding:10px 12px; margin:8px 0 0; font:800 15px/1.25 Archivo,system-ui,Arial,sans-serif; text-align:center; }
+
+/* Quitar a un jugador (2-dic-2026): rojo y claramente distinto de elegir marcador */
+.mm-gran.quit{ background:#B3262E; border:2px solid #7A1218; }
+.mm-gran.quit b, .mm-gran.quit span{ color:#fff; }
+.mm-j.quitar{ opacity:1; }
+.mm-j.quitar i{ background:#fff; border:2px solid #B3262E; color:#B3262E; }
+.mm.quitando .mm-mesa svg{ opacity:.25; }
+.mm-quitar{ display:flex; align-items:center; justify-content:center; width:70%; min-height:44px; border-radius:999px; margin:16px auto 0; padding:6px 14px; box-sizing:border-box; background:#fff; border:1.5px solid #B3262E; color:#B3262E; font:800 14px Archivo,system-ui,Arial,sans-serif; cursor:pointer; }
+.mm-quitar:active, .mm-cancelq:active{ transform:scale(.97); }
+.mm-btn.mm-cancelq{ background:#17233D; border:1.5px solid #D9BE7A; color:#E9CF8C; min-height:52px; font:800 15px Archivo,system-ui,Arial,sans-serif; cursor:pointer; }
+.mm.quitando .mm-gran{ margin-bottom:26px; }

@@ -8,7 +8,7 @@
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const nombre = n => String(n || '').trim().replace(/\s+/g, ' ');           // nombre completo (norma de Carlos)
   const iniciales = n => nombre(n).split(' ').filter(Boolean).slice(0, 2).map(x => x[0].toUpperCase()).join('');
-  let datos = null, datosKey = '', cargando = false, aviso = '', guardando = false, timer = null;
+  let datos = null, datosKey = '', cargando = false, aviso = '', guardando = false, timer = null, quitando = false;
 
   const yo = () => window.miPerfil && window.miPerfil.player_name;
   const miIdx = () => players.findIndex(n => n === yo());
@@ -68,6 +68,21 @@
     datosKey = ''; await cargar(); repintar();
   }
 
+  // Quitar a un jugador que no ha llegado o no tiene móvil (norma de Carlos, 2-dic-2026): solo antes del primer golpe; si no, lo hace el administrador.
+  async function quitar(i){
+    if(guardando) return;
+    const txt = '¿Quitar a ' + nombre(players[i]) + ' de la partida?\n\nSe borra todo lo suyo: no se guarda su tarjeta ni cambia su hándicap. Los demás siguen jugando.';
+    const ok = typeof window.acgolfConfirmar === 'function' ? await window.acgolfConfirmar(txt) : await acgolfConfirmar(txt);
+    if(!ok) return;
+    guardando = true; aviso = ''; repintar();
+    try {
+      const { error } = await initSupabase().rpc('quitar_jugador', { p_code: currentRoundCode, p_grupo: +activeGroup, p_idx: i });
+      if(error) aviso = String(error.message || 'No se pudo quitar. Revisa la cobertura.'); else quitando = false;
+    } catch(e){ aviso = 'No se pudo quitar. Revisa la cobertura.'; }
+    guardando = false;
+    datosKey = ''; await cargar(); repintar();
+  }
+
   const arco = (cx, cy, R, a0, a1) => {
     const P = a => (cx + R * Math.sin(a * Math.PI / 180)).toFixed(1) + ' ' + (cy + R * Math.cos(a * Math.PI / 180)).toFixed(1);
     return 'M' + P(a0) + ' A' + R + ' ' + R + ' 0 0 0 ' + P(a1);
@@ -88,29 +103,34 @@
     const asientos = []; for(let k = 0; k < n; k++){ const i = (me + k) % n, fi = k * pitch; asientos.push({ i, fi }); }
     const seats = asientos.map(({ i, fi }) => {
       const x = 50 + 34 * Math.sin(fi * Math.PI / 180), y = 50 + 40 * Math.cos(fi * Math.PI / 180), e = estado[i];
-      const cls = e === 'yo' ? 'me' : e === 'mio' ? 'dark' : e === 'ocupado' ? 'off' : e === 'cierra' ? 'off' : 'pulsa';
-      const rot = e === 'yo' ? 'TÚ' : e === 'mio' ? 'LO MARCAS TÚ' : e === 'ocupado' ? 'YA TIENE MARCADOR' : e === 'cierra' ? 'CERRARÍA EL CÍRCULO' : (libres.length === 1 && !eligio ? 'ES EL ÚNICO QUE QUEDA' : 'TOCA SI ES EL TUYO');
-      const tap = (e === 'libre' || e === 'mio') && me >= 0 && !guardando;
-      return '<' + (tap ? 'button type="button" data-i="' + i + '"' : 'div') + ' class="mm-j ' + cls + '" style="left:' + x.toFixed(1) + '%;top:' + y.toFixed(1) + '%">'
+      const cls = quitando && e !== 'yo' ? 'quitar' : e === 'yo' ? 'me' : e === 'mio' ? 'dark' : e === 'ocupado' ? 'off' : e === 'cierra' ? 'off' : 'pulsa';
+      const rot = quitando && e !== 'yo' ? '✕ QUITAR' : e === 'yo' ? 'TÚ' : e === 'mio' ? 'LO MARCAS TÚ' : e === 'ocupado' ? 'YA TIENE MARCADOR' : e === 'cierra' ? 'CERRARÍA EL CÍRCULO' : (libres.length === 1 && !eligio ? 'ES EL ÚNICO QUE QUEDA' : 'TOCA SI ES EL TUYO');
+      const q = quitando && e !== 'yo'; const tap = q ? !guardando : (e === 'libre' || e === 'mio') && me >= 0 && !guardando;
+      return '<' + (tap ? 'button type="button" data-' + (q ? 'q' : 'i') + '="' + i + '"' : 'div') + ' class="mm-j ' + cls + '" style="left:' + x.toFixed(1) + '%;top:' + y.toFixed(1) + '%">'
         + '<span class="mm-av">' + esc(iniciales(players[i])) + '</span><b>' + esc(nombre(players[i])) + '</b><i>' + rot + '</i></' + (tap ? 'button' : 'div') + '>';
     }).join('');
     const arcos = asientos.map(({ i, fi }) => '<path d="' + arco(164, 172, 54, fi - medio, fi + medio) + '" fill="none" stroke="' + (marcaA[i] != null ? (i === me ? '#17233D' : '#C9A54A') : '#DADFE3') + '" stroke-width="5" stroke-linecap="round" marker-end="url(#mm-f' + (marcaA[i] != null ? (i === me ? 'n' : 'v') : 'g') + ')"/>').join('');
     const defs = [['n', '#17233D'], ['v', '#C9A54A'], ['g', '#DADFE3']].map(([k, c]) => '<marker id="mm-f' + k + '" markerWidth="4" markerHeight="4" refX="2.4" refY="2" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L4,2 L0,4 z" fill="' + c + '"/></marker>').join('');
-    const titulo = eligio ? '<div class="mm-gran ok"><b>Marcas a ' + esc(nombre(players[miElegido ? +miElegido.idx : 0])) + '</b><span>Si te has equivocado, toca a otro.</span></div>'
+    const titulo = quitando ? '<div class="mm-gran quit"><b>QUITAR A UN JUGADOR</b><span>Toca al que NO juega. No estás eligiendo marcador.</span></div>' : eligio ? '<div class="mm-gran ok"><b>Marcas a ' + esc(nombre(players[miElegido ? +miElegido.idx : 0])) + '</b><span>Si te has equivocado, toca a otro.</span></div>'
       : '<div class="mm-gran"><b>Toca con el dedo al jugador de tu derecha</b><span>Es el que vas a marcar tú.</span></div>';
     const faltaTxt = faltan.length ? 'Esperando a: ' + faltan.filter(i => i !== me).map(i => nombre(players[i])).join(', ') : '';
-    const boton = !eligio ? '<div class="mm-btn gris">Toca a un jugador para seguir</div>'
+    const boton0 = !eligio ? '<div class="mm-btn gris">Toca a un jugador para seguir</div>'
       : todos ? '<button type="button" class="mm-btn lima" id="mmGo">LISTO · EMPEZAR A MARCAR</button>'
       : '<div class="mm-btn gris">' + esc(faltaTxt || 'Esperando a los demás') + '</div>';
-    wrap.innerHTML = '<div class="mk-mesa mm">' + titulo
+    const boton = quitando ? '<button type="button" class="mm-btn mm-cancelq" id="mmCancelQ">Cancelar y volver a elegir marcador</button>'
+      : boton0 + (me >= 0 && n >= 2 ? '<button type="button" class="mm-quitar" id="mmQuitar">✕ Quitar a un jugador</button>' : '');
+    wrap.innerHTML = '<div class="mk-mesa mm' + (quitando ? ' quitando' : '') + '">' + titulo
       + '<div class="mm-mesa"><div class="mm-tab"><span><b>acgolf</b><br><em>Grupo ' + (+activeGroup + 1) + '</em></span></div>' + seats
       + '<svg viewBox="0 0 328 345" width="100%" height="100%" aria-hidden="true"><defs>' + defs + '</defs>' + arcos + '</svg></div>'
       + (aviso ? '<p class="mm-aviso">' + esc(aviso) + '</p>' : '') + boton + '</div>';
     wrap.querySelectorAll('.mm-j[data-i]').forEach(b => b.onclick = () => elegir(+b.dataset.i));
+    wrap.querySelectorAll('.mm-j[data-q]').forEach(b => b.onclick = () => quitar(+b.dataset.q));
+    const bq = wrap.querySelector('#mmQuitar'); if(bq) bq.onclick = () => { quitando = true; aviso = ''; repintar(); };
+    const cq = wrap.querySelector('#mmCancelQ'); if(cq) cq.onclick = () => { quitando = false; aviso = ''; repintar(); };
     const go = wrap.querySelector('#mmGo');
     if(go) go.onclick = async () => { go.disabled = true; go.textContent = 'Entrando…'; if(window.acgolfMarcadorRecargar) await window.acgolfMarcadorRecargar(); window.renderHoleView(); };
     // si solo queda una opción, la app la pone sola (una vez)
-    if(!eligio && libres.length === 1 && me >= 0 && !guardando && !aviso){ elegir(libres[0]); }
+    if(!eligio && libres.length === 1 && me >= 0 && !guardando && !aviso && !quitando){ elegir(libres[0]); }
   }
 
   const orig = window.renderHoleView;

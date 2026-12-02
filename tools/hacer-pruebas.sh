@@ -1357,3 +1357,13 @@ assert s.count('marcador.js?v=27') == 1 and s.count('marcar-nuevo.css?v=8') == 1
 s = s.replace('marcador.js?v=27', 'marcador.js?v=28').replace('marcar-nuevo.css?v=8', 'marcar-nuevo.css?v=9')
 open(p, 'w', encoding='utf-8').write(s)
 PYEOF
+
+# --- Quitar a un jugador en el círculo (Carlos, 2-dic-2026): sube la versión de marcador-mesa y de la confirmación ---
+python3 - <<'PYEOF'
+p = 'pruebas/index.html'
+s = open(p, encoding='utf-8').read()
+for a, b in [('marcador-mesa.js?v=2', 'marcador-mesa.js?v=3'), ('marcador-mesa.css?v=2', 'marcador-mesa.css?v=4'), ('confirmar-nuevo.js?v=3', 'confirmar-nuevo.js?v=5')]:
+    assert s.count(a) == 1, a
+    s = s.replace(a, b)
+open(p, 'w', encoding='utf-8').write(s)
+PYEOF

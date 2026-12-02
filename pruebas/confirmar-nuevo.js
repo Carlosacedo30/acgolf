@@ -6,6 +6,7 @@
   const nativo = window.confirm.bind(window);
   const esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const BOTONES = [
+    [/^¿Quitar a /, 'Quitar', 'No quitar', true],
     [/^¿Salir de esta partida/, 'Salir', 'Seguir marcando', false],
     [/^¿Borrar/, 'Borrar', 'No borrar', true],
     [/^¿Cerrar sesión/, 'Cerrar sesión', 'Seguir dentro', false],
