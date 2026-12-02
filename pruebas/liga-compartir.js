@@ -1,4 +1,4 @@
-// Compartir la clasificación de una liga al WhatsApp: imagen hecha en el móvil (mismo estilo que El hoyo 19).
+// Compartir la clasificación de una liga al WhatsApp: imagen hecha en el móvil con el diseño nuevo (fondo blanco, azul y oro).
 // Nombre y apellidos completos, nombre de la liga, sin nombres de grupo, pie «acgolf.es».
 (function(){
   'use strict';
@@ -8,22 +8,26 @@
   }
   function imagen(D){
     const filas = D.filas; if(!filas.length) return null;
-    const W = 720, fila = 58, H = 270 + filas.length * fila + 80, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
-    c.fillStyle = '#0A0C10'; c.fillRect(0, 0, W, H);
-    c.strokeStyle = '#C9A54A'; c.lineWidth = 10; c.strokeRect(5, 5, W - 10, H - 10);
-    neon(c, 'LA LIGA', W / 2, 96, 64, '#FFF4D6', '#E9CF8C', 12);
-    c.textAlign = 'center'; c.fillStyle = '#EDEBDD'; c.font = '700 30px Barlow, Arial, sans-serif'; c.fillText(D.nombre, W / 2, 146, W - 60);
-    c.font = '600 22px Barlow, Arial, sans-serif'; c.fillText(D.linea, W / 2, 182, W - 60);
-    c.fillStyle = '#E9CF8C'; c.font = '800 20px Archivo, Arial, sans-serif'; c.fillText('CLASIFICACIÓN DE LA LIGA · ' + (D.stb ? 'PUNTOS' : 'PUNTOS F1'), W / 2, 232);
+    const AZ = '#0F1626', ORO = '#C9A54A', ORO_T = '#8A6A1F', F = 'Archivo, system-ui, Arial, sans-serif', B = 'Barlow, system-ui, Arial, sans-serif';
+    const W = 720, fila = 64, H = 330 + filas.length * fila + 90, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+    const rr = (x, y, w, h, r) => { c.beginPath(); if(c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); };
+    c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, W, H);
+    c.strokeStyle = ORO; c.lineWidth = 3; rr(10, 10, W - 20, H - 20, 26); c.stroke();
+    c.textAlign = 'center';
+    c.fillStyle = AZ; c.font = '900 64px ' + F; c.fillText('LA LIGA', W / 2, 105);
+    c.fillStyle = ORO_T; c.font = 'italic 600 32px "Playfair Display", Georgia, serif'; c.fillText(D.nombre, W / 2, 158, W - 80);
+    c.fillStyle = '#4A5568'; c.font = '600 23px ' + B; c.fillText(D.linea, W / 2, 196, W - 80);
+    c.fillStyle = ORO; c.fillRect(W / 2 - 40, 218, 80, 3);
+    c.fillStyle = AZ; c.font = '800 21px ' + F; c.fillText('CLASIFICACIÓN DE LA LIGA · ' + (D.stb ? 'PUNTOS' : 'PUNTOS F1'), W / 2, 264);
     filas.forEach((x, i) => {
-      const y = 256 + i * fila;
-      c.fillStyle = i === 0 ? 'rgba(233,207,140,.16)' : 'rgba(255,255,255,.06)'; c.beginPath(); c.roundRect ? c.roundRect(34, y, W - 68, fila - 8, 12) : c.rect(34, y, W - 68, fila - 8); c.fill();
-      if(i === 0){ c.strokeStyle = '#E9CF8C'; c.lineWidth = 2; c.stroke(); }
-      c.textAlign = 'left'; c.fillStyle = '#E9CF8C'; c.font = '900 26px Archivo, Arial, sans-serif'; c.fillText(String(i + 1), 54, y + 36);
-      c.fillStyle = '#EDEBDD'; c.font = '700 26px Archivo, Arial, sans-serif'; c.fillText(x.n, 100, y + 36, W - 280);
-      c.textAlign = 'right'; c.font = '900 30px Archivo, Arial, sans-serif'; c.fillStyle = '#fff'; c.fillText(x.p + ' pts', W - 54, y + 37);
+      const y = 290 + i * fila, h = fila - 10, p = x.p + ' pts';
+      if(i === 0){ const g = c.createLinearGradient(0, y, W, y + h); g.addColorStop(0, '#17233D'); g.addColorStop(1, '#0F1626'); c.fillStyle = g; rr(34, y, W - 68, h, 18); c.fill(); c.strokeStyle = ORO; c.lineWidth = 2; c.stroke(); }
+      else { c.fillStyle = '#F2F4F6'; rr(34, y, W - 68, h, 18); c.fill(); c.strokeStyle = '#DADFE3'; c.lineWidth = 1.5; c.stroke(); }
+      c.textAlign = 'left'; c.fillStyle = i === 0 ? '#E9CF8C' : ORO_T; c.font = '900 28px ' + F; c.fillText(String(i + 1), 58, y + 38);
+      c.fillStyle = i === 0 ? '#FFFFFF' : AZ; c.font = '800 27px ' + F; c.fillText(x.n, 108, y + 38, W - 300);
+      c.textAlign = 'right'; c.font = '900 30px ' + F; c.fillStyle = i === 0 ? '#E9CF8C' : AZ; c.fillText(p, W - 58, y + 39);
     });
-    c.textAlign = 'center'; c.fillStyle = '#E9CF8C'; c.font = '800 26px Archivo, Arial, sans-serif'; c.fillText('acgolf.es', W / 2, H - 28);
+    c.textAlign = 'center'; c.fillStyle = AZ; c.font = '900 28px ' + F; c.fillText('acgolf.es', W / 2, H - 38);
     return cv;
   }
   function abrir(D){
