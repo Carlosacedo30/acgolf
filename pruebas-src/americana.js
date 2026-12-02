@@ -42,7 +42,7 @@
   const TAG = 'Americana', COLS = 'id, code, match_groups, updated_at, created_at';
   let fila = null, canal = null, pend = 0, cola = Promise.resolve(), aviso = '';
   // Lo que se comparte entre los tres móviles (el hoyo que se mira es de cada móvil)
-  const COMPARTIDO = ['campo', 'cuantos', 'neto', 'arrastre', 'valor', 'jug', 'golpes', 'tocados', 'cerrada', 'cerradaPor', 'creador'];
+  const COMPARTIDO = ['campo', 'cuantos', 'neto', 'arrastre', 'valor', 'jug', 'golpes', 'tocados', 'cerrada', 'cerradaPor', 'creador', 'borrada'];
   const aMeta = q => { const m = { americana: true }; COMPARTIDO.forEach(k => { m[k] = q[k]; }); return m; };
   const aGrupos = q => [{ meta: aMeta(q), players: [], scores: {}, handicaps: [] }];
   function deFila(row){
@@ -50,7 +50,7 @@
     const m = (mg.find(g => g && g.meta) || {}).meta;
     if(!m || !m.americana) return null;
     const q = { hoyo: 0 }; COMPARTIDO.forEach(k => { q[k] = m[k]; });
-    q.cerrada = !!q.cerrada;
+    q.cerrada = !!q.cerrada; q.borrada = !!q.borrada;
     return { fila: { id: row.id, code: row.code, updatedAt: row.updated_at, createdAt: row.created_at }, p: q };
   }
   async function traer(code){
@@ -136,7 +136,7 @@
     });
     return ov;
   }
-  let lista = [], filtro = 'juego', volverA = 'lista';
+  let lista = [], filtro = 'juego', volverA = 'lista', pidoBorrar = '';
   const soyYo = n => !!yo() && norm(n) === norm(yo());
   // Mis americanas (las de los últimos 4 meses donde juego)
   async function misPartidas(){
@@ -144,7 +144,7 @@
     const desde = new Date(Date.now() - 120 * 86400000).toISOString();
     const { data, error } = await client.from('rounds').select(COLS).eq('round_name', TAG).gte('created_at', desde).order('created_at', { ascending: false }).limit(60);
     if(error || !data) return [];
-    return data.map(deFila).filter(Boolean).filter(r => (r.p.jug || []).some(j => soyYo(j.nombre)));
+    return data.map(deFila).filter(Boolean).filter(r => !r.p.borrada).filter(r => (r.p.jug || []).some(j => soyYo(j.nombre)));
   }
   async function abrir(){
     ventana(); ov.hidden = false; document.body.classList.add('ame-abierta');
@@ -187,7 +187,12 @@
         const ord = [0, 1, 2].sort((a, b) => res.total[b] - res.total[a] || a - b);
         sub = 'Gana ' + esc(nombres[ord[0]]) + ' · ' + num(res.total[ord[0]]) + ' pts';
       } else sub = 'Hoyo ' + nHoyo(est, primerPendiente(r.p)) + ' de ' + est.n + ' · ' + nombres.map(esc).join(', ');
-      return '<button type="button" class="ame-item" data-am="abrir:' + esc(r.fila.code) + '"><span class="ame-item-t"><b>' + esc(diaDe(r.fila.createdAt)) + '</b><em>' + (r.p.cerrada ? 'Cerrada' : 'En juego') + '</em></span><span class="ame-item-s">' + sub + '</span></button>';
+      const tarj = '<button type="button" class="ame-item" data-am="abrir:' + esc(r.fila.code) + '"><span class="ame-item-t"><b>' + esc(diaDe(r.fila.createdAt)) + '</b><em>' + (r.p.cerrada ? 'Cerrada' : 'En juego') + '</em></span><span class="ame-item-s">' + sub + '</span></button>';
+      const cod = esc(r.fila.code);
+      const borrar = pidoBorrar === r.fila.code
+        ? '<div class="ame-borrar-q"><span>¿Borrar esta partida? No se puede deshacer.</span><div class="ame-dos"><button type="button" class="ame-op ame-op-no" data-am="borrarNo">No</button><button type="button" class="ame-op ame-op-si" data-am="borrarSi:' + cod + '">Sí, borrar</button></div></div>'
+        : '<button type="button" class="ame-borrar" data-am="borrar:' + cod + '">Borrar partida</button>';
+      return '<div class="ame-fila">' + tarj + borrar + '</div>';
     };
     const vacio = filtro === 'juego' ? 'No tienes ninguna americana en juego.' : 'Todavía no tienes ninguna americana cerrada.';
     return '<div class="ame-cab">' + volverBtn('cerrar', 'Volver') + '</div>'
@@ -305,6 +310,13 @@
   }
 
   // ---------- Acciones ----------
+  async function borrarPartida(code){
+    fila = { code: code, updatedAt: '' };
+    await cambiar(q => { q.borrada = true; });
+    fila = null; p = null;
+    lista = lista.filter(r => r.fila.code !== code);
+    pintar(); setTimeout(refrescarInicio, 300);
+  }
   function accion(a, el){
     if(a === 'cerrar'){ cerrar(); return; }
     if(a === 'info'){ volverA = vista; vista = 'info'; pintar(); subir(); return; }
@@ -313,6 +325,9 @@
     if(a === 'crear'){ borrador = nuevoBorrador(); vista = 'ajustes'; pintar(); subir(); return; }
     if(a.indexOf('filtro:') === 0){ filtro = a.slice(7); pintar(); return; }
     if(a.indexOf('abrir:') === 0) return abrirCodigo(a.slice(6));
+    if(a.indexOf('borrar:') === 0){ pidoBorrar = a.slice(7); pintar(); return; }
+    if(a === 'borrarNo'){ pidoBorrar = ''; pintar(); return; }
+    if(a.indexOf('borrarSi:') === 0){ const c = a.slice(9); pidoBorrar = ''; return borrarPartida(c); }
     if(a === 'finalizar') return finalizar();
     if(a.indexOf(':') > 0 && vista === 'ajustes' && /^(neto|arrastre|cuantos):/.test(a)){
       const [k, v] = a.split(':');
