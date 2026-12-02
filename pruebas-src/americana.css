@@ -82,3 +82,10 @@ body.ame-abierta{ overflow:hidden; }
 .ame-tabla th:first-child, .ame-tabla td:first-child{ width:18%; }
 
 @media (max-height:700px){ .ame-num{ height:56px; } .ame-step{ margin:6px 0 4px; } }
+
+/* Código de la partida y entrar con código */
+.ame-cargando{ padding:80px 0; text-align:center; font-size:19px; color:#4A5058; }
+.ame-codigo{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:8px 0; padding:10px 14px; border-radius:16px; border:1.5px solid rgba(138,106,31,.55); background:#FBF6E6; font-size:16px; color:#111316; }
+.ame-codigo b{ font:800 22px 'Archivo', sans-serif; letter-spacing:.14em; color:#6B5016; }
+.ame-wa{ min-height:44px; padding:8px 14px; border-radius:999px; border:1.5px solid #8A6A1F; background:#fff; color:#6B5016; font:800 15px 'Archivo', 'Barlow', sans-serif; cursor:pointer; }
+.ame-cod-in{ text-align:center; letter-spacing:.18em; font-size:22px; text-transform:uppercase; }
