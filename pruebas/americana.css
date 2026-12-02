@@ -83,9 +83,18 @@ body.ame-abierta{ overflow:hidden; }
 
 @media (max-height:700px){ .ame-num{ height:56px; } .ame-step{ margin:6px 0 4px; } }
 
-/* Código de la partida y entrar con código */
+/* Lista de americanas, partida cerrada y tarjeta del Inicio */
 .ame-cargando{ padding:80px 0; text-align:center; font-size:19px; color:#4A5058; }
-.ame-codigo{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:8px 0; padding:10px 14px; border-radius:16px; border:1.5px solid rgba(138,106,31,.55); background:#FBF6E6; font-size:16px; color:#111316; }
-.ame-codigo b{ font:800 22px 'Archivo', sans-serif; letter-spacing:.14em; color:#6B5016; }
-.ame-wa{ min-height:44px; padding:8px 14px; border-radius:999px; border:1.5px solid #8A6A1F; background:#fff; color:#6B5016; font:800 15px 'Archivo', 'Barlow', sans-serif; cursor:pointer; }
-.ame-cod-in{ text-align:center; letter-spacing:.18em; font-size:22px; text-transform:uppercase; }
+.ame-filtro{ margin:6px 0 12px; }
+.ame-item{ display:block; width:100%; box-sizing:border-box; margin:0 0 10px; padding:14px 16px; text-align:left; border-radius:20px; border:1.5px solid rgba(217,190,122,.55);
+  background:linear-gradient(160deg,#17233D,#0F1626); color:#F4F1E8; cursor:pointer; transition:transform .1s; }
+.ame-item:active{ transform:scale(.97); }
+.ame-item-t{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
+.ame-item-t b{ font:800 18px 'Archivo', 'Barlow', sans-serif; }
+.ame-item-t em{ font-style:normal; font:800 14px 'Archivo', sans-serif; letter-spacing:.06em; text-transform:uppercase; color:#E9CF8C; }
+.ame-item-s{ display:block; margin-top:4px; font-size:15px; line-height:1.4; color:#B5BFD0; overflow-wrap:anywhere; }
+.ame-cerrada{ margin:10px 0; padding:12px 14px; border-radius:16px; border:1.5px solid #8A6A1F; background:#FBF6E6; font:700 17px 'Barlow', sans-serif; color:#111316; }
+.ame-op:disabled, .ame-mm:disabled, .ame-num:disabled{ opacity:.5; }
+/* Los filtros van sobre fondo blanco (no dentro de una tarjeta azul) */
+.ame-filtro .ame-op{ background:#fff; color:#6B5016; border-color:#8A6A1F; }
+.ame-filtro .ame-op.on{ background:linear-gradient(180deg,#EBD08A,#C9A54A); color:#16120A; border-color:#C9A54A; }

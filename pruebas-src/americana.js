@@ -1,7 +1,9 @@
 /* © 2026 Carlos Acedo Domínguez. Todos los derechos reservados. Ver LICENSE. */
 // --- Americana: tres jugadores, cada uno con su bola, 6 puntos por hoyo ---
-// Cada jugador la sigue en su móvil: uno crea la partida, los otros entran con un código y CUALQUIERA de los tres anota (o corrige)
-// los golpes de todos; se ve al momento en los tres móviles. No se puede pasar de hoyo sin tener anotados los tres.
+// Cada jugador la sigue en su móvil: uno crea la partida y a los tres les sale una tarjeta en el Inicio para entrar y jugar.
+// CUALQUIERA de los tres anota (o corrige) los golpes de todos; se ve al momento en los tres móviles.
+// No se puede pasar de hoyo sin tener anotados los tres. Tras el último hoyo, el primero que pulsa «Finalizar partida» la cierra para los tres.
+// Las partidas cerradas se ven en Jugar > Americana > «Cerradas». No sale nada en acgolf TV, clasificación ni últimas partidas: solo esa tarjeta.
 // NO cuenta para el hándicap, la liga ni ninguna clasificación. La app solo hace la cuenta: no mueve dinero.
 // Se guarda como una fila de «rounds» sin campo (round_name «Americana»), igual que Cartas. Las cuentas están en americana-motor.js.
 (function(){
@@ -9,6 +11,9 @@
   if(!M) return;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const $ = id => document.getElementById(id);
+  const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'], MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  const norm = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const diaDe = iso => { const d = new Date(iso); return isNaN(d) ? '' : DIAS[d.getDay()] + ' ' + d.getDate() + ' ' + MESES[d.getMonth()]; };
   const euros = x => (Math.round(x * 100) / 100).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
   const num = x => String(x).replace('.', ',');
   const yo = () => (window.miPerfil && window.miPerfil.player_name) || '';
@@ -34,12 +39,10 @@
   // ---------- Estado ----------
   // p = { campo, cuantos:'18'|'ida'|'vuelta', neto, arrastre, valor, jug:[{nombre,hcp}×3], golpes:[[a,b,c]|null…], tocados:[[b,b,b]…], hoyo }
   let p = null, vista = 'ajustes', ov = null, borrador = null;
-  const TAG = 'Americana', CODIGO = 'acgolf.americana.codigo', COLS = 'id, code, match_groups, updated_at, created_at';
+  const TAG = 'Americana', COLS = 'id, code, match_groups, updated_at, created_at';
   let fila = null, canal = null, pend = 0, cola = Promise.resolve(), aviso = '';
-  const recordar = c => { try { if(c) localStorage.setItem(CODIGO, c); else localStorage.removeItem(CODIGO); } catch(e){} };
-  const codigoGuardado = () => { try { return localStorage.getItem(CODIGO) || ''; } catch(e){ return ''; } };
   // Lo que se comparte entre los tres móviles (el hoyo que se mira es de cada móvil)
-  const COMPARTIDO = ['campo', 'cuantos', 'neto', 'arrastre', 'valor', 'jug', 'golpes', 'tocados', 'fin', 'creador'];
+  const COMPARTIDO = ['campo', 'cuantos', 'neto', 'arrastre', 'valor', 'jug', 'golpes', 'tocados', 'cerrada', 'cerradaPor', 'creador'];
   const aMeta = q => { const m = { americana: true }; COMPARTIDO.forEach(k => { m[k] = q[k]; }); return m; };
   const aGrupos = q => [{ meta: aMeta(q), players: [], scores: {}, handicaps: [] }];
   function deFila(row){
@@ -47,8 +50,8 @@
     const m = (mg.find(g => g && g.meta) || {}).meta;
     if(!m || !m.americana) return null;
     const q = { hoyo: 0 }; COMPARTIDO.forEach(k => { q[k] = m[k]; });
-    q.fin = !!q.fin;
-    return { fila: { id: row.id, code: row.code, updatedAt: row.updated_at }, p: q };
+    q.cerrada = !!q.cerrada;
+    return { fila: { id: row.id, code: row.code, updatedAt: row.updated_at, createdAt: row.created_at }, p: q };
   }
   async function traer(code){
     const client = initSupabase(); if(!client) return null;
@@ -87,7 +90,7 @@
         if(ov && !ov.hidden && (vista === 'hoyo' || vista === 'resultado')) pintar();
       }).subscribe();
   }
-  function dejar(){ const client = initSupabase(); if(canal && client){ try { client.removeChannel(canal); } catch(e){} } canal = null; fila = null; p = null; recordar(''); }
+  function dejar(){ const client = initSupabase(); if(canal && client){ try { client.removeChannel(canal); } catch(e){} } canal = null; fila = null; p = null; }
   const primerPendiente = q => { const n = (q.golpes || []).length; for(let i = 0; i < n; i++) if(!(q.tocados[i] || []).every(Boolean)) return i; return n - 1; };
   function guardar(){}
   function nuevoBorrador(){
@@ -97,18 +100,19 @@
   }
 
   // ---------- De los datos de la partida a las cuentas ----------
-  function estado(){
-    const campo = campoDe(p.campo), n = p.cuantos === '18' ? 18 : 9, desde = p.cuantos === 'vuelta' ? 10 : 1;
+  function estado(q){
+    q = q || p;
+    const campo = campoDe(q.campo), n = q.cuantos === '18' ? 18 : 9, desde = q.cuantos === 'vuelta' ? 10 : 1;
     const reales = []; for(let i = 0; i < n; i++) reales.push(desde - 1 + i);
     const par = reales.map(i => campo.par[i]);
     const si = reales.map(i => Number((campo.hcp || [])[i]) || 99);
     const orden = si.map((v, i) => i).sort((a, b) => si[a] - si[b] || a - b);
     const rango = []; orden.forEach((i, k) => { rango[i] = k + 1; });
-    const jug = p.jug.map(j => {
+    const jug = q.jug.map(j => {
       const h = typeof hcpCampo === 'function' ? hcpCampo(j.hcp, campo) : Math.round(j.hcp || 0);
       return { nombre: j.nombre, hcp: n === 9 ? Math.round(h / 2) : h };
     });
-    return { n, par, rango, reales, campo, neto: !!p.neto, arrastre: !!p.arrastre, jug, golpes: p.golpes };
+    return { n, par, rango, reales, campo, neto: !!q.neto, arrastre: !!q.arrastre, jug, golpes: q.golpes };
   }
   const nHoyo = (est, i) => est.reales[i] + 1;
 
@@ -123,7 +127,6 @@
       const b = ev.target.closest('[data-am]'); if(!b || b.disabled) return;
       accion(b.dataset.am, b);
     });
-    ov.addEventListener('input', ev => { if(ev.target.id === 'amCod' && borrador){ ev.target.value = ev.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); borrador.cod = ev.target.value; } });
     ov.addEventListener('change', ev => {
       const s = ev.target.closest('[data-cambia]'); if(!s || !borrador) return;
       const k = s.dataset.cambia;
@@ -133,26 +136,66 @@
     });
     return ov;
   }
+  let lista = [], filtro = 'juego', volverA = 'lista';
+  const soyYo = n => !!yo() && norm(n) === norm(yo());
+  // Mis americanas (las de los últimos 4 meses donde juego)
+  async function misPartidas(){
+    const client = initSupabase(); if(!client) return [];
+    const desde = new Date(Date.now() - 120 * 86400000).toISOString();
+    const { data, error } = await client.from('rounds').select(COLS).eq('round_name', TAG).gte('created_at', desde).order('created_at', { ascending: false }).limit(60);
+    if(error || !data) return [];
+    return data.map(deFila).filter(Boolean).filter(r => (r.p.jug || []).some(j => soyYo(j.nombre)));
+  }
   async function abrir(){
     ventana(); ov.hidden = false; document.body.classList.add('ame-abierta');
     if(!jugadoresGrupo || !Object.keys(jugadoresGrupo).length) cargarJugadores();
-    const c = codigoGuardado(); p = null;
-    if(c){ vista = 'carga'; pintar(); subir(); const r = await traer(c).catch(() => null); if(r) entrarEn(r); else dejar(); }
-    if(!p){ vista = 'ajustes'; borrador = nuevoBorrador(); }
-    pintar(); subir();
+    dejar(); vista = 'carga'; pintar(); subir();
+    lista = await misPartidas().catch(() => []);
+    vista = 'lista'; pintar(); subir();
   }
-  function entrarEn(r){ fila = r.fila; p = r.p; p.hoyo = primerPendiente(p); recordar(fila.code); vigilar(); vista = p.fin ? 'resultado' : 'hoyo'; }
-  function cerrar(){ if(ov) ov.hidden = true; document.body.classList.remove('ame-abierta'); }
+  // Se abre una partida concreta (desde la tarjeta del Inicio)
+  async function abrirCodigo(code){
+    ventana(); ov.hidden = false; document.body.classList.add('ame-abierta');
+    dejar(); vista = 'carga'; pintar(); subir();
+    const r = await traer(code).catch(() => null);
+    if(!r){ lista = await misPartidas().catch(() => []); vista = 'lista'; pintar(); return; }
+    entrarEn(r); aviso = ''; pintar(); subir();
+  }
+  function entrarEn(r){ fila = r.fila; p = r.p; p.hoyo = primerPendiente(p); vigilar(); vista = p.cerrada ? 'resultado' : 'hoyo'; }
+  function cerrar(){ if(ov) ov.hidden = true; document.body.classList.remove('ame-abierta'); dejar(); setTimeout(refrescarInicio, 300); }
   function subir(){ if(ov) ov.scrollTop = 0; }
   const volverBtn = (act, txt) => '<button type="button" class="ame-volver" data-am="' + act + '">‹ ' + (txt || 'Volver') + '</button>';
 
   function pintar(){
     const c = $('amCaja'); if(!c) return;
     if(vista === 'carga') c.innerHTML = '<div class="ame-cargando">Cargando la partida…</div>';
+    else if(vista === 'lista') c.innerHTML = htmlLista();
     else if(vista === 'ajustes') c.innerHTML = htmlAjustes();
     else if(vista === 'hoyo') c.innerHTML = htmlHoyo();
     else if(vista === 'resultado') c.innerHTML = htmlResultado();
     else if(vista === 'info') c.innerHTML = htmlInfo();
+  }
+
+  // ---------- 0 · Mis americanas ----------
+  function htmlLista(){
+    const vivas = lista.filter(r => !r.p.cerrada), cerradas = lista.filter(r => r.p.cerrada);
+    const items = filtro === 'juego' ? vivas : cerradas;
+    const fila = r => {
+      const est = estado(r.p), res = M.calcular(est), nombres = r.p.jug.map(j => j.nombre);
+      let sub;
+      if(r.p.cerrada){
+        const ord = [0, 1, 2].sort((a, b) => res.total[b] - res.total[a] || a - b);
+        sub = 'Gana ' + esc(nombres[ord[0]]) + ' · ' + num(res.total[ord[0]]) + ' pts';
+      } else sub = 'Hoyo ' + nHoyo(est, primerPendiente(r.p)) + ' de ' + est.n + ' · ' + nombres.map(esc).join(', ');
+      return '<button type="button" class="ame-item" data-am="abrir:' + esc(r.fila.code) + '"><span class="ame-item-t"><b>' + esc(diaDe(r.fila.createdAt)) + '</b><em>' + (r.p.cerrada ? 'Cerrada' : 'En juego') + '</em></span><span class="ame-item-s">' + sub + '</span></button>';
+    };
+    const vacio = filtro === 'juego' ? 'No tienes ninguna americana en juego.' : 'Todavía no tienes ninguna americana cerrada.';
+    return '<div class="ame-cab">' + volverBtn('cerrar', 'Volver') + '</div>'
+      + '<div class="ame-etq">OTRAS FORMAS DE JUGAR</div><h1 class="ame-tit">Mis americanas</h1>'
+      + '<div class="ame-dos ame-filtro"><button type="button" class="ame-op' + (filtro === 'juego' ? ' on' : '') + '" data-am="filtro:juego">En juego' + (vivas.length ? ' (' + vivas.length + ')' : '') + '</button><button type="button" class="ame-op' + (filtro === 'cerradas' ? ' on' : '') + '" data-am="filtro:cerradas">Cerradas' + (cerradas.length ? ' (' + cerradas.length + ')' : '') + '</button></div>'
+      + (items.length ? items.map(fila).join('') : '<p class="ame-p ame-cen">' + vacio + '</p>')
+      + '<button type="button" class="ame-rojo" data-am="crear">Crear una americana</button>'
+      + '<button type="button" class="ame-info" data-am="info"><span>?</span>Cómo se reparten los puntos</button>';
   }
 
   // ---------- 1 · Ajustes ----------
@@ -166,12 +209,10 @@
     const opsCampo = cs.map(c => '<option value="' + esc(c.id) + '"' + (c.id === b.campo ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('');
     const tres = (k, a, bb, ta, tb) => '<div class="ame-dos"><button type="button" class="ame-op' + (b[k] === a ? ' on' : '') + '" data-am="' + k + ':' + a + '">' + ta + '</button><button type="button" class="ame-op' + (b[k] === bb ? ' on' : '') + '" data-am="' + k + ':' + bb + '">' + tb + '</button></div>';
     const cu = (a, t) => '<button type="button" class="ame-op' + (b.cuantos === a ? ' on' : '') + '" data-am="cuantos:' + a + '">' + t + '</button>';
-    return '<div class="ame-cab">' + volverBtn('cerrar', 'Volver') + '</div>'
+    return '<div class="ame-cab">' + volverBtn('alista', 'Volver') + '</div>'
       + '<div class="ame-etq">AMERICANA</div><h1 class="ame-tit">Tres jugadores</h1>'
       + '<p class="ame-p">Cada uno con su bola. En cada hoyo se reparten 6 puntos. No cuenta para el hándicap ni para la liga.</p>'
       + '<button type="button" class="ame-info" data-am="info"><span>?</span>Cómo se reparten los puntos</button>'
-      + '<div class="ame-card"><div class="ame-ct">¿Te han pasado un código?</div><input id="amCod" class="ame-sel ame-cod-in" type="text" inputmode="text" autocapitalize="characters" autocomplete="off" maxlength="8" placeholder="Escríbelo aquí" value="' + esc(b.cod || '') + '" aria-label="Código de la partida">'
-      + '<button type="button" class="ame-sec ame-ancho" data-am="unir">Entrar en esa partida</button></div>'
       + '<div class="ame-card"><div class="ame-ct">Campo</div><select id="amCampo" class="ame-sel" data-cambia="campo">' + opsCampo + '</select>'
       + '<div class="ame-tres">' + cu('18', '18 hoyos') + cu('ida', '9 · ida') + cu('vuelta', '9 · vuelta') + '</div></div>'
       + '<div class="ame-card"><div class="ame-ct">Jugadores</div>' + selJugador(0) + selJugador(1) + selJugador(2) + '</div>'
@@ -182,7 +223,7 @@
       + '<div class="ame-card"><div class="ame-ct">Valor de cada punto</div><div class="ame-valor"><button type="button" class="ame-mm" data-am="menos" aria-label="Menos">−</button><b>' + euros(b.valor) + '</b><button type="button" class="ame-mm" data-am="mas" aria-label="Más">+</button></div></div>'
       + '<div class="ame-msg" role="alert">' + esc(b.msg) + '</div>'
       + '<button type="button" class="ame-rojo" data-am="empezar">Crear la partida</button>'
-      + '<p class="ame-nota ame-peq">Al crearla te sale un código para que los otros dos entren desde su móvil. Cualquiera de los tres puede anotar los golpes. La app solo hace la cuenta: no mueve dinero.</p>';
+      + '<p class="ame-nota ame-peq">Al crearla, a los tres jugadores les sale una tarjeta en el Inicio para entrar y jugar. Cualquiera de los tres puede anotar los golpes. La app solo hace la cuenta: no mueve dinero.</p>';
   }
 
   // ---------- 2 · Un hoyo ----------
@@ -195,19 +236,20 @@
     const pts = listo ? M.puntosHoyo(g.map((x, k) => x - rec[k]), antes.arrastre, { arrastre: est.arrastre, ultimo: i === est.n - 1 }) : null;
     const arrastreAqui = antes.arrastre;
     const acum = antes.total;
+    const dis = p.cerrada ? ' disabled' : '';
     const filas = est.jug.map((j, k) => {
       const neto = g[k] - rec[k], t = tocados[k];
       return '<div class="ame-jug"><div class="ame-jn"><b>' + esc(j.nombre) + '</b><span>' + (est.neto && rec[k] ? 'recibe ' + rec[k] + (rec[k] === 1 ? ' golpe' : ' golpes') : (est.neto ? 'sin golpes de ventaja' : 'bruto')) + '</span></div>'
-        + '<div class="ame-step"><button type="button" class="ame-mm" data-am="g:' + k + ':-1" aria-label="Un golpe menos">−</button>'
-        + '<button type="button" class="ame-num' + (t ? ' ok' : '') + '" data-am="g:' + k + ':0" aria-label="Golpes de ' + esc(j.nombre) + '">' + g[k] + '</button>'
-        + '<button type="button" class="ame-mm" data-am="g:' + k + ':1" aria-label="Un golpe más">+</button></div>'
+        + '<div class="ame-step"><button type="button" class="ame-mm" data-am="g:' + k + ':-1" aria-label="Un golpe menos"' + dis + '>−</button>'
+        + '<button type="button" class="ame-num' + (t ? ' ok' : '') + '" data-am="g:' + k + ':0" aria-label="Golpes de ' + esc(j.nombre) + '"' + dis + '>' + g[k] + '</button>'
+        + '<button type="button" class="ame-mm" data-am="g:' + k + ':1" aria-label="Un golpe más"' + dis + '>+</button></div>'
         + '<div class="ame-res"><span>' + (est.neto ? 'Neto <b>' + (t ? neto : '–') + '</b>' : '&nbsp;') + '</span><span>Puntos <b class="ame-pt">' + (pts ? num(pts.pts[k]) : '–') + '</b></span></div></div>';
     }).join('');
     const acumFila = est.jug.map((j, k) => '<div class="ame-pago"><span>' + esc(j.nombre) + '</span><b>' + num(acum[k] + (pts ? pts.pts[k] : 0)) + '</b></div>').join('');
     const ultimo = i === est.n - 1;
     return '<div class="ame-cab">' + volverBtn('atras', 'Salir') + '<span class="ame-prog">' + (i + 1) + ' de ' + est.n + '</span></div>'
       + '<div class="ame-etq">AMERICANA</div><h1 class="ame-tit">Hoyo ' + nHoyo(est, i) + ' <small>· Par ' + par + '</small></h1>'
-      + (fila ? '<div class="ame-codigo"><span>Código <b>' + esc(fila.code) + '</b></span><button type="button" class="ame-wa" data-am="wa">Enviar por WhatsApp</button></div>' : '')
+      + (p.cerrada ? '<div class="ame-cerrada">🔒 Partida cerrada. Ya no se pueden cambiar los golpes.</div>' : '')
       + (arrastreAqui > 0 ? '<div class="ame-arr">Este hoyo vale <b>' + (6 + arrastreAqui) + ' puntos</b> (6 + ' + arrastreAqui + ' que se arrastran)</div>' : '')
       + (pts && pts.empate3 && p.arrastre && !ultimo ? '<div class="ame-arr">Triple empate: nadie cobra. El siguiente hoyo vale <b>' + pts.vale + ' + 6</b>.</div>' : '')
       + '<div class="ame-card ame-hoyo">' + filas + '</div>'
@@ -222,6 +264,7 @@
   function htmlResultado(){
     const est = estado(), r = M.calcular(est), nombres = est.jug.map(j => j.nombre);
     const pg = M.pagos(r.total, nombres, p.valor);
+    const completa = p.tocados.every(t => (t || []).length === 3 && t.every(Boolean));
     const pos = pg.orden.map((k, i) => {
       const igual = i > 0 && r.total[k] === r.total[pg.orden[i - 1]];
       return { k, pos: igual ? '=' : (i + 1) + '.º' };
@@ -240,8 +283,12 @@
       + '<div class="ame-card"><div class="ame-ct">Hoyo a hoyo</div><table class="ame-tabla"><thead><tr><th>Hoyo</th><th>' + (est.neto ? 'Neto' : 'Golpes') + '</th><th>Puntos</th></tr></thead><tbody>' + detalle + '</tbody></table>'
       + '<div class="ame-nota">Orden: ' + nombres.map(esc).join(' · ') + '</div></div>'
       + '<p class="ame-nota ame-peq">La app solo hace la cuenta. No mueve dinero.</p>'
-      + '<button type="button" class="ame-rojo" data-am="nueva">Nueva partida</button>'
-      + '<button type="button" class="ame-sec ame-ancho" data-am="cerrar">Salir</button>';
+      + (p.cerrada
+        ? '<div class="ame-cerrada">🔒 Partida cerrada' + (p.cerradaPor ? ' por ' + esc(p.cerradaPor) : '') + '.</div><button type="button" class="ame-rojo" data-am="cerrar">Salir</button>'
+        : (completa
+          ? '<button type="button" class="ame-rojo" data-am="finalizar">Finalizar partida</button><p class="ame-nota ame-peq">Con que uno la finalice, se cierra para los tres.</p>'
+          : '<p class="ame-nota ame-cen">Faltan hoyos por anotar. Cuando estén los ' + est.n + ' anotados podrás finalizar la partida.</p>')
+        + '<button type="button" class="ame-sec ame-ancho" data-am="cerrar">Salir</button>');
   }
 
   // ---------- Cómo se juega ----------
@@ -260,18 +307,20 @@
   // ---------- Acciones ----------
   function accion(a, el){
     if(a === 'cerrar'){ cerrar(); return; }
-    if(a === 'info'){ vista = 'info'; pintar(); subir(); return; }
-    if(a === 'infoVolver'){ vista = 'ajustes'; pintar(); subir(); return; }
-    if(a.indexOf(':') > 0 && vista === 'ajustes'){
+    if(a === 'info'){ volverA = vista; vista = 'info'; pintar(); subir(); return; }
+    if(a === 'infoVolver'){ vista = volverA; pintar(); subir(); return; }
+    if(a === 'alista'){ abrir(); return; }
+    if(a === 'crear'){ borrador = nuevoBorrador(); vista = 'ajustes'; pintar(); subir(); return; }
+    if(a.indexOf('filtro:') === 0){ filtro = a.slice(7); pintar(); return; }
+    if(a.indexOf('abrir:') === 0) return abrirCodigo(a.slice(6));
+    if(a === 'finalizar') return finalizar();
+    if(a.indexOf(':') > 0 && vista === 'ajustes' && /^(neto|arrastre|cuantos):/.test(a)){
       const [k, v] = a.split(':');
       borrador[k] = (k === 'neto' || k === 'arrastre') ? v === 'true' : v; borrador.msg = ''; pintar(); return;
     }
     if(a === 'menos' || a === 'mas'){ borrador.valor = Math.max(0, Math.round((borrador.valor + (a === 'mas' ? .25 : -.25)) * 100) / 100); pintar(); return; }
     if(a === 'empezar') return empezar();
-    if(a === 'unir') return unir();
-    if(a === 'wa'){ const t = 'Americana en acgolf. Entra en Jugar > Otras formas de jugar > Americana > «Entrar en esa partida» y escribe el código: ' + fila.code; window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank'); return; }
     if(a === 'atras'){ cerrar(); return; }
-    if(a === 'nueva'){ dejar(); borrador = nuevoBorrador(); vista = 'ajustes'; pintar(); subir(); return; }
     if(a === 'revisar'){ p.hoyo = 0; vista = 'hoyo'; pintar(); subir(); return; }
     if(a.charAt(0) === 'g' && a.charAt(1) === ':') return golpe(a.split(':'));
     if(a === 'ant'){ p.hoyo = Math.max(0, p.hoyo - 1); pintar(); subir(); return; }
@@ -284,23 +333,23 @@
     const client = initSupabase(); if(!client){ b.msg = 'No hay conexión. Vuelve a probar.'; pintar(); return; }
     const nh = b.cuantos === '18' ? 18 : 9;
     const q = { campo: b.campo, cuantos: b.cuantos, neto: b.neto, arrastre: b.arrastre, valor: b.valor, creador: yo(),
-      jug: b.nombres.map(nm => ({ nombre: nm, hcp: hcpDe(nm) })), golpes: new Array(nh).fill(null), tocados: new Array(nh).fill(null).map(() => [false, false, false]), fin: false };
+      jug: b.nombres.map(nm => ({ nombre: nm, hcp: hcpDe(nm) })), golpes: new Array(nh).fill(null), tocados: new Array(nh).fill(null).map(() => [false, false, false]), cerrada: false };
     b.msg = 'Creando la partida…'; pintar();
     try {
       const { data, error } = await client.from('rounds').insert({ code: genRoundCode(), course_id: null, course_name: campoDe(b.campo).name, round_name: TAG, scoring_type: 'stableford', match_groups: aGrupos(q) }).select(COLS).single();
       if(error) throw error;
-      entrarEn(deFila(data)); aviso = ''; pintar(); subir();
+      entrarEn(deFila(data)); aviso = ''; pintar(); subir(); refrescarInicio();
     } catch(e){ console.error(e); b.msg = 'No se pudo crear. Revisa la conexión.'; pintar(); }
   }
-  async function unir(){
-    const b = borrador, c = String(b.cod || '').trim();
-    if(c.length < 4){ b.msg = 'Escribe el código completo.'; pintar(); return; }
-    b.msg = 'Buscando la partida…'; pintar();
-    const r = await traer(c).catch(() => null);
-    if(!r){ b.msg = 'No encuentro esa partida. Mira que el código esté bien escrito.'; pintar(); return; }
-    entrarEn(r); aviso = ''; pintar(); subir();
+  async function finalizar(){
+    const completa = p.tocados.every(t => (t || []).length === 3 && t.every(Boolean));
+    if(p.cerrada || !completa) return;
+    p.cerrada = true; p.cerradaPor = yo(); aviso = ''; pintar(); subir();
+    enviar(q => { if(q.cerrada) return false; q.cerrada = true; q.cerradaPor = yo(); });
+    setTimeout(refrescarInicio, 1500);
   }
   function golpe(partes){
+    if(p.cerrada) return;
     const i = p.hoyo, k = Number(partes[1]), d = Number(partes[2]), par = estado().par[i];
     const fn = q => {
       const g = (q.golpes[i] || [par, par, par]).slice(), t = (q.tocados[i] || [false, false, false]).slice();
@@ -313,11 +362,40 @@
     const est = estado(), i = p.hoyo;
     if(!(p.tocados[i] || []).every(Boolean)) return;
     if(i < est.n - 1){ p.hoyo = i + 1; vista = 'hoyo'; }
-    else { p.fin = true; vista = 'resultado'; enviar(q => { q.fin = true; }); }
+    else { vista = 'resultado'; }
     pintar(); subir();
   }
 
+  // ---------- Tarjeta en el Inicio de los tres jugadores ----------
+  // Sale como las de «Juegas la Ryder» dentro de #convHome, la primera (es una partida que se está jugando). Solo se enseñan las de los últimos 3 días.
+  let nodosInicio = [], refrescando = false;
+  async function refrescarInicio(){
+    const box = document.getElementById('convHome');
+    if(!box || !yo() || refrescando || typeof initSupabase !== 'function') return;
+    refrescando = true;
+    try {
+      const hace3 = Date.now() - 3 * 86400000;
+      const vivas = (await misPartidas()).filter(r => !r.p.cerrada && new Date(r.fila.createdAt).getTime() > hace3);
+      nodosInicio.forEach(n => n.remove());
+      nodosInicio = vivas.map(r => {
+        const est = estado(r.p), n = document.createElement('button');
+        n.type = 'button'; n.className = 'og-card og-juego og-ame'; n.dataset.fecha = String(r.fila.createdAt).slice(0, 10); n.dataset.hora = '00:00';
+        n.innerHTML = '<span class="og-etq">Americana · en juego</span><span class="og-tit">Hoyo ' + nHoyo(est, primerPendiente(r.p)) + ' de ' + est.n + '</span><span class="og-sub">' + r.p.jug.map(j => esc(j.nombre)).join(' · ') + '</span><span class="og-btn">Entrar y jugar ›</span>';
+        n.addEventListener('click', () => abrirCodigo(r.fila.code));
+        return n;
+      });
+      nodosInicio.slice().reverse().forEach(n => box.insertBefore(n, box.firstChild));
+    } catch(e){ console.error('No se pudieron cargar las americanas del Inicio', e); }
+    refrescando = false;
+  }
+  function vigilarInicio(){
+    setTimeout(refrescarInicio, 3000);
+    setInterval(() => { if(!document.hidden && !(ov && !ov.hidden)){ const box = document.getElementById('convHome'); if(nodosInicio.length && box && !nodosInicio.every(n => n.isConnected)) box.prepend(...nodosInicio); refrescarInicio(); } }, 20000);
+    document.addEventListener('visibilitychange', () => { if(!document.hidden) setTimeout(refrescarInicio, 500); });
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', vigilarInicio); else vigilarInicio();
+
   // Solo para el revisor de diseño: abre una partida de ejemplo sin tocar la base de datos
-  function _probar(q){ ventana(); fila = { id: 0, code: 'K7P2QX', updatedAt: '' }; p = Object.assign({ hoyo: 0, fin: false, creador: '' }, q); vista = p.fin ? 'resultado' : 'hoyo'; ov.hidden = false; document.body.classList.add('ame-abierta'); pintar(); }
-  window.acgolfAmericana = { abrir, cerrar, _probar };
+  function _probar(q){ ventana(); fila = { id: 0, code: 'K7P2QX', updatedAt: '', createdAt: new Date().toISOString() }; p = Object.assign({ hoyo: 0, cerrada: false, creador: '' }, q); vista = q.verResultado ? 'resultado' : 'hoyo'; ov.hidden = false; document.body.classList.add('ame-abierta'); pintar(); }
+  window.acgolfAmericana = { abrir, abrirCodigo, cerrar, refrescarInicio, _probar, _ajustes: () => { ventana(); borrador = nuevoBorrador(); vista = 'ajustes'; ov.hidden = false; document.body.classList.add('ame-abierta'); pintar(); }, _lista: (l, f) => { if(f) filtro = f; lista = l; vista = 'lista'; ventana(); ov.hidden = false; document.body.classList.add('ame-abierta'); pintar(); } };
 })();
