@@ -18,11 +18,16 @@
   // Las partidas normales no llevan marcador y cuentan solas para la liga semanal y mensual.
   const modos = {};                       // código de partida → true (de una liga creada) / false (normal)
   const conMarcadorEn = code => modos[code] === true;
+  // Un «sí» (liga con marcadores) se guarda para siempre; un «no» solo 15 s: una liga recién creada puede tardar un momento en
+  // reconocerse y, si el «no» se quedara guardado, saldría el marcador de partida normal hasta cerrar la app (Carlos, 3-dic-2026)
+  const modoNoHasta = {};
   async function cargarModo(code){
-    if(code in modos) return;
+    if(modos[code] === true) return;
+    if(code in modos && Date.now() < (modoNoHasta[code] || 0)) return;
     try {
       const { data, error } = await initSupabase().rpc('es_partida_liga', { p_code: code });
-      if(!error) modos[code] = data === true;
+      if(!error){ const antes = modos[code]; modos[code] = data === true; modoNoHasta[code] = Date.now() + 15000;
+        if(data === true && antes === false){ try { cargar(true); } catch(e){} } }
     } catch(e){}
   }
   // Para que otros archivos (el caddie Curro y Lola) sepan si esta partida es de la liga con marcadores
