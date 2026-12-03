@@ -107,11 +107,11 @@
     let fila = $('cdFila');
     if(!fila){ fila = document.createElement('div'); fila.id = 'cdFila'; fila.className = 'cd-fila';
       fila.innerHTML = '<button type="button" class="cd-link" id="cdLink">📍 Activar GPS para ver los obstáculos</button>'; fila.querySelector('.cd-link').onclick = activarAqui; }
-    const tira = $('tbTira');
-    const sitioTop = tira || ref;
-    if(tira ? top.nextElementSibling !== tira : top.previousElementSibling !== sitioTop){ tira ? tira.before(top) : sitioTop.after(top); }
-    const fin = $('tbLeyenda') || tira || ref;
-    if(fin.nextElementSibling !== fila){ fin.after(fila); }
+    // Carlos (3-dic-2026): «Mapa del hoyo», «Tu caddie dice…» y «Activar GPS» van justo DEBAJO de «SIGUIENTE HOYO», a mano para ver las distancias
+    const hv = $('holeViewSection');
+    const sitio = hv || ref;
+    if(top.previousElementSibling !== sitio){ sitio.after(top); }
+    if(fila.previousElementSibling !== top){ top.after(fila); }
     const me = $('mhEntrada');
     if(me && me.parentNode !== fila) fila.insertBefore(me, fila.firstChild);
     if(b.parentNode !== fila) fila.insertBefore(b, $('cdLink'));

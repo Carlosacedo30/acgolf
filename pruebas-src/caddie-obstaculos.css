@@ -79,3 +79,9 @@ html .vt-sitio .vt:not(.vt-full){ position:relative; width:100%; aspect-ratio:16
 html .vv-tableros{ position:relative; z-index:0; clear:both; }
 
 .cd-green{ background:#1B3F85; border:1.5px solid #E9CF8C; border-radius:12px; padding:10px 12px; margin-top:10px; font:700 20px Barlow, system-ui, sans-serif; color:#fff; }
+
+/* Carlos 3-dic-2026: los botones Mapa y Caddie van bajo «SIGUIENTE HOYO», más bajitos para que quepan a mano */
+.cd-fila .mh-abrir, .cd-fila .cd-abrir{ min-height:72px !important; }
+/* Carlos 3-dic-2026: pegados debajo de «SIGUIENTE HOYO» (la pantalla ordena sus bloques con «order»; el de los hoyos lleva -1) */
+html.mn-on .screen[data-screen="3"] .screen-content > #cdTop,
+html.mn-on .screen[data-screen="3"] .screen-content > #cdFila{ order:-1; }
