@@ -20,14 +20,13 @@
   const conMarcadorEn = code => modos[code] === true;
   // Un «sí» (liga con marcadores) se guarda para siempre; un «no» solo 15 s: una liga recién creada puede tardar un momento en
   // reconocerse y, si el «no» se quedara guardado, saldría el marcador de partida normal hasta cerrar la app (Carlos, 3-dic-2026)
-  const modoNoHasta = {};
+  const modoNoHasta = {}, recomprobando = {};
   async function cargarModo(code){
     if(modos[code] === true) return;
     if(code in modos && Date.now() < (modoNoHasta[code] || 0)) return;
     try {
       const { data, error } = await initSupabase().rpc('es_partida_liga', { p_code: code });
-      if(!error){ const antes = modos[code]; modos[code] = data === true; modoNoHasta[code] = Date.now() + 15000;
-        if(data === true && antes === false){ try { cargar(true); } catch(e){} } }
+      if(!error){ modos[code] = data === true; modoNoHasta[code] = Date.now() + 15000; }
     } catch(e){}
   }
   // Para que otros archivos (el caddie Curro y Lola) sepan si esta partida es de la liga con marcadores
@@ -308,6 +307,15 @@
     if(!scores || !currentRoundCode || !yo()) return;
     if(!(currentRoundCode in modos)){ cargar(true); return; }
     if(!conMarcadorEn(currentRoundCode)){
+      // Una liga recién creada puede tardar un momento en reconocerse: se vuelve a preguntar cada 15 s y, si ya es liga, se repinta
+      const c0 = currentRoundCode;
+      if(!recomprobando[c0] && (recomprobando['n' + c0] = (recomprobando['n' + c0] || 0) + 1) <= 12){
+        recomprobando[c0] = true;
+        setTimeout(async () => {
+          recomprobando[c0] = false;
+          try { modoNoHasta[c0] = 0; await cargarModo(c0); if(conMarcadorEn(c0) && currentRoundCode === c0){ cargar(true); window.renderHoleView(); } } catch(e){}
+        }, 4000);
+      }
       return; // sin marcador: se apunta como siempre
     }
     const n = players.filter(Boolean).length;
