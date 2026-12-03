@@ -187,49 +187,41 @@
     return selI;
   }
   const recibeEn = (i, si) => Math.max(0, si != null ? strokesForHole(hcpJuego(i), si) : 0);
-  // Los DOS cuadrados de siempre: YO y LO MARCAS TÚ (norma de Carlos, 2-dic-2026). El que tiene el borde dorado es al que le ponen los golpes las teclas.
-  function cuadrado(g, i, h, par, si, activo){
+  // Liga con marcadores (norma de Carlos, 3-dic-2026): DOS filas con el diseño de las partidas normales: la tuya y la del jugador al que marcas
+  // («Marcas a»). El teclado de golpes está ESCONDIDO: sale al pulsar el + de la fila.
+  function fila(g, i, h, par, si){
     const me = miIdx(), esYo = i === me;
     const val = valDe(g, i, h);
     const otro = esYo ? marca(g, i, h) : propio(i, h);
     const st = estadoTxt(val, otro, esYo ? 'tu marcador' : corto(players[i]));
+    const rec = recibeEn(i, si), n = Math.max(0, rec);
+    const pips = n ? Array.from({ length: Math.min(n, 3) }, () => '<i></i>').join('') : '<i class="off"></i>';
+    let rc = '', rt = '—';
+    if(val != null && par != null && !isNaN(par)){
+      const diff = (val - rec) - par;
+      rt = diff === 0 ? 'PAR' : (diff > 0 ? '+' + diff : String(diff));
+      rc = (diff === 0 ? 'par' : (diff > 0 ? 'over' : 'under')) + ' ' + (diff <= -2 ? 'r-eagle' : diff === -1 ? 'r-birdie' : diff === 0 ? 'r-par' : diff === 1 ? 'r-bogey' : 'r-doble');
+    }
     const marcadorDe = g.jugadores.find(x => +x.idx === i);
-    const rec = recibeEn(i, si);
-    const tp = par != null && !isNaN(par) ? par + rec : '—';
     const sub = esYo ? 'Te marca ' + esc(corto(players[(marcadorDe || {}).marcador_idx])) : (rec === 0 ? 'No recibe golpes' : rec === 1 ? 'Recibe 1 golpe' : 'Recibe ' + rec + ' golpes');
-    return '<div class="mn-cu ' + st.cls + (esYo ? ' soy' : '') + (activo ? ' act' : '') + '" data-sel="' + i + '" role="button" tabindex="0">'
-      + '<div class="mn-cu-cab"><span class="mn-rol' + (esYo ? ' yo' : '') + '">' + (esYo ? 'YO' : 'LO MARCAS TÚ') + '</span>'
-      + '<button type="button" class="mk-box' + (val != null ? ' filled ' + claseRes(val, par) : ' vacio') + '" data-i="' + i + '" data-yo="' + (esYo ? 1 : 0) + '" aria-label="' + (val != null ? 'Cambiar o borrar los golpes' : 'Poner los golpes') + '">' + (val != null ? val : '+') + '</button></div>'
-      + '<b class="mn-cu-n">' + esc(corto(players[i])) + '</b>'
-      + '<span class="mn-cu-s">' + (esYo ? 'Tu par' : 'Su par') + ' <i>' + tp + '</i> · ' + sub + '</span>'
-      + '<span class="mn-cu-e">' + (val == null ? '&nbsp;' : st.txt) + '</span></div>';
+    const nom = esc(players[i]);
+    return '<div class="hv-cell mn-fila' + (esYo ? ' yo' : ' cuenta marca') + (st.cls ? ' ' + st.cls : '') + '" data-i="' + i + '">'
+      + '<div class="hv-info">'
+      + (esYo ? '' : '<div class="mn-ma">Marcas a</div>')
+      + '<div class="hv-n" title="' + nom + '">' + esc(corto(players[i])) + '</div>'
+      + '<div class="hv-tp' + (n ? '' : ' cero') + '"><span class="gr-pips" aria-hidden="true">' + pips + '</span><span>' + (esYo ? 'Tu par' : 'Su par') + ' <b>' + (par != null && !isNaN(par) ? par + n : '—') + '</b></span></div>'
+      + '<div class="mn-sub">' + sub + '</div>'
+      + '<div class="mn-est">' + (val == null ? '&nbsp;' : st.txt) + '</div>'
+      + '</div>'
+      + '<input class="stroke-box' + (val != null ? ' filled' : '') + '" type="text" inputmode="none" readonly placeholder="+" value="' + (val != null ? val : '') + '" data-i="' + i + '" aria-label="Golpes de ' + nom + ' (toca para anotar)">'
+      + '<div class="result-box ' + rc + '">' + rt + '</div>'
+      + '</div>';
   }
   function htmlColumnas(g, h, par, si){
     const me = miIdx();
     const cols = [me].concat(marcados(g));
-    const sel = elegirColumna(g, h);
-    const val = valDe(g, sel, h);
-    const tuParDe = i => par != null && !isNaN(par) ? par + recibeEn(i, si) : null;
-    const tuPar = tuParDe(sel), esYoSel = sel === me;
-    let teclas = '';
-    for(let n = 1; n <= 9; n++) teclas += '<button type="button" class="mn-k' + (n === tuPar ? ' par' : '') + (n === val ? ' on' : '') + '" data-v="' + n + '"><span>' + n + '</span>' + (n === tuPar ? '<u>' + (esYoSel ? 'TU PAR' : 'SU PAR') + '</u>' : '') + '</button>';
-    const lista = players.map((n, k) => ({ n, k })).filter(p => p.n).map(p => {
-      const mio = cols.indexOf(p.k) >= 0;
-      let v = mio ? valDe(g, p.k, h) : propio(p.k, h);
-      if(v == null && !mio) v = marca(g, p.k, h);
-      return { n: p.n, k: p.k, mio, v };
-    });
-    const faltan = lista.filter(p => p.v == null).length;
-    return '<div class="mk-cols mn-marca">'
-      + '<div class="mn-dos mn-n' + cols.length + '">' + cols.map(c => cuadrado(g, c, h, par, si, c === sel)).join('') + '</div>'
-      + '<div class="mn-lbl"><span>Golpes en este hoyo</span><button type="button" class="mn-mas" id="mnMas">10 o más</button></div>'
-      + '<div class="mn-keys">' + teclas + '</div>'
-      + '<div class="mn-lbl"><span>Tu grupo</span>' + (faltan ? '<span class="mn-falta">' + (faltan === 1 ? 'Falta 1 por marcar' : 'Faltan ' + faltan + ' por marcar') + '</span>' : '<span class="mn-hecho">✓ Hoyo completo</span>') + '</div>'
-      + '<div class="mn-list">' + lista.map(p => {
-          const et = p.mio ? 'button type="button" data-i="' + p.k + '"' : 'div';
-          return '<' + et + ' class="mn-pl' + (p.v == null ? ' no' : '') + (p.k === sel ? ' yo' : '') + '"><span>' + esc(corto(p.n)) + (p.k === me ? ' <small>TÚ</small>' : '') + '</span>'
-            + (p.v == null ? '<em>Falta</em>' : '<i class="mn-r ' + claseRes(p.v, par) + '">' + p.v + '</i>') + '</' + (p.mio ? 'button' : 'div') + '>';
-        }).join('') + '</div>'
+    return '<div class="mk-cols mn-marca mn-filas">'
+      + '<div class="hv-scores" style="--n:' + cols.length + '">' + cols.map(c => fila(g, c, h, par, si)).join('') + '</div>'
       + '</div>';
   }
   // Teclado grande de siempre (del 1 al 12 y «Borrar golpes»): para 10 o más golpes y para borrar
@@ -244,16 +236,11 @@
     }
   }
   function enlazarColumnas(wrap, g, h, par, si){
-    const me = miIdx();
-    wrap.querySelectorAll('.mn-k').forEach(b => b.onclick = () => {
-      const i = selI, v = b.dataset.v;
-      selSalta = true;
-      if(i === me) apuntarPropio(i, h, v); else apuntarMarca(g, i, h, v);
+    wrap.querySelectorAll('.stroke-box').forEach(b => {
+      const abrir = ev => { if(ev) ev.preventDefault(); const i = +b.dataset.i; selI = i; abrirTeclado(g, i, h, par, si); };
+      b.onclick = abrir;
+      b.onkeydown = ev => { if(ev.key === 'Enter' || ev.key === ' ') abrir(ev); };
     });
-    wrap.querySelectorAll('.mn-cu').forEach(c => { const ir = () => { selI = +c.dataset.sel; window.renderHoleView(); }; c.onclick = ir; c.onkeydown = ev => { if(ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); ir(); } }; });
-    wrap.querySelectorAll('.mk-box').forEach(b => b.onclick = ev => { ev.stopPropagation(); const i = +b.dataset.i; if(b.classList.contains('filled') && i === selI) abrirTeclado(g, i, h, par, si); else { selI = i; window.renderHoleView(); } });
-    const mas = wrap.querySelector('#mnMas'); if(mas) mas.onclick = () => abrirTeclado(g, selI, h, par, si);
-    wrap.querySelectorAll('.mn-pl[data-i]').forEach(b => b.onclick = () => { selI = +b.dataset.i; window.renderHoleView(); });
   }
   // Tarjeta entregada = cerrada: ya no se puede cambiar ningún golpe (Carlos, 23-nov-2026)
   const cerrada = g => { try { return !!g && conMarcadorEn(currentRoundCode) && (entregadaYa(g) || (g.jugadores.length > 0 && g.jugadores.every(j => j.validada))); } catch(e){ return false; } };
@@ -360,11 +347,7 @@
     if(cerrada(g)){
       const caja = wrap.querySelector('.mk-cols');
       if(caja){
-        const l1 = caja.querySelector('.mn-lbl'); if(l1) l1.style.display = 'none';
-        caja.querySelectorAll('.mn-keys, #mnMas').forEach(e => { e.style.display = 'none'; });
-        caja.querySelectorAll('.mn-cu .mk-box').forEach(e => { e.disabled = true; e.onclick = null; });
-        caja.querySelectorAll('.mn-cu').forEach(e => { e.onclick = null; e.onkeydown = null; e.removeAttribute('role'); e.removeAttribute('tabindex'); });
-        caja.querySelectorAll('.mn-pl[data-i]').forEach(e => { e.onclick = null; });
+        caja.querySelectorAll('.stroke-box').forEach(e => { e.disabled = true; e.onclick = null; e.onkeydown = null; });
         const nota = document.createElement('div'); nota.className = 'mk-cerrada';
         nota.innerHTML = '✓ Partida terminada. Tarjeta entregada: los golpes ya no se pueden cambiar.';
         caja.parentNode.insertBefore(nota, caja);

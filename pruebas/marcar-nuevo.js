@@ -87,7 +87,7 @@
       if(t && t.indexOf(' / ') < 0 && e.textContent !== t) e.textContent = t;
     });
     // Con marcadores: la hoja ocupa la pantalla entera y el teclado se queda con todo el sitio que sobra
-    hv.classList.toggle('mn-con', !!hvP.querySelector('.mk-cols'));
+    hv.classList.toggle('mn-con', !!hvP.querySelector('.mk-cols:not(.mn-filas)'));   // las filas con el teclado escondido no necesitan la hoja alta
     // «Me retiro» va al final de la tarjeta, debajo de la leyenda de colores (marcador-retiro.js lo vuelve a crear en cada repintado)
     const finTarjeta = document.getElementById('tbLeyenda') || document.getElementById('tbTira');
     document.querySelectorAll('.screen[data-screen="3"] .mr-bloque').forEach(bl => { if(finTarjeta && finTarjeta.parentNode) finTarjeta.after(bl); else hv.after(bl); });
