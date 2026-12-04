@@ -328,6 +328,8 @@
     const conMarcadores = g.jugadores.every(j => j.marcador_idx != null);
     if(!conMarcadores){
       // Mientras no se confirmen los marcadores, no se puede apuntar ningún golpe (mire quien mire, apunte quien apunte)
+      // Quien no juega esta partida (administrador, espectador) no recibe nada ni puede fijar marcadores: eligen solo los jugadores, con la ruleta (Carlos, 4-dic-2026)
+      if(miIdx() < 0){ const vacio = document.createElement('div'); vacio.className = 'mk-nada'; scores.replaceWith(vacio); return; }
       const div = document.createElement('div');
       div.innerHTML = htmlElegir(n);
       scores.replaceWith(div.firstElementChild);
