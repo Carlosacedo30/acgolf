@@ -42,8 +42,7 @@
       { t: 'Campos de golf', s: 'Busca tu campo antes de salir.', foco: () => fila('#jgPant', /^Campos de golf/i) }
     ],
     liga: [
-      { t: 'Liga', s: 'Aquí ves quién va primero y cuántos puntos lleva cada uno.', foco: () => { const t = $('lgTop'); return seVe(t) ? t : document.querySelector('#lgPant .lg-card'); } },
-      { t: 'Clasificación completa', s: 'Toda la clasificación de la liga y la general del año.', foco: () => fila('#lgPant', /^Ver la clasificaci[oó]n/i) },
+      { t: 'Ligas del grupo', s: 'Toca una liga para ver su clasificación y mandarla por WhatsApp.', foco: () => { const t = $('lgLigas'); return seVe(t) ? t : document.querySelector('#lgPant .lg-card'); } },
       { t: 'Salón de campeones', s: 'Los campeones de cada liga.', foco: () => fila('#lgPant', /^Sal[oó]n de campeones/i) },
       { t: 'Medallas', s: 'Las medallas que vas ganando jugando.', foco: () => fila('#lgPant', /^Medallas/i) }
     ],

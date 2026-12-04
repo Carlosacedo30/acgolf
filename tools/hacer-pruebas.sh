@@ -727,10 +727,11 @@ cambia(L, """  const clasif = ligaTabla(l, res, reglaVista);
   (() => { const jug = l.jornadas.filter(j => (res[j.n] || []).length), ult = jug[jug.length - 1];
     let pos = 0; const filas = hayPuntos ? clasif.filter(c => c.entra).map(c => ({ n: c.jugador, p: c.puntos })) : [];
     window.acgolfLigaComp = { nombre: l.nombre, stb: l.formato === 'stableford', filas,
-      linea: jug.length + (jug.length === 1 ? ' ronda jugada' : ' rondas jugadas') + ' de ' + l.jornadas.length + (ult ? ' · ' + ligaCampoCorto(ult.courseId) : '') + (l.hoyos === 9 ? ' · 9 hoyos (' + (l.mitad === 'vuelta' ? 'vuelta' : 'ida') + ')' : '') }; })();""")
+      linea: jug.length + (jug.length === 1 ? ' ronda jugada' : ' rondas jugadas') + ' de ' + l.jornadas.length + (ult ? ' · ' + ligaCampoCorto(ult.courseId) : '') + (l.hoyos === 9 ? ' · 9 hoyos (' + (l.mitad === 'vuelta' ? 'vuelta' : 'ida') + ')' : ''),
+      jornada: ult ? { n: ult.n, fecha: ligaFechaCortaJ(ult.date), filas: (res[ult.n] || []).map(f => ({ n: f.jugador, p: f.puntos, neto: f.neto })) } : null }; })();""")
 cambia(L, """    + '</tbody></table></div>'
     + '<div class="lg-aviso">PR = rondas válidas.""", """    + '</tbody></table></div>'
-    + (hayPuntos ? '<button type="button" class="lg-comp" id="lgComp">Compartir al WhatsApp</button><div class="lg-comp-n">Se crea la imagen en tu móvil y eliges el grupo</div>' : '')
+    + (hayPuntos ? '<button type="button" class="lg-comp" id="lgComp">Enviar por WhatsApp</button><div class="lg-comp-n">Eliges: la clasificación de la jornada o la general</div>' : '')
     + '<div class="lg-aviso">PR = rondas válidas.""")
 cambia(L, """  body.querySelectorAll('[data-ver]').forEach(b => b.addEventListener('click', ()=>{ ligaVerRegla = b.dataset.ver || null; ligaVer(l.code); }));""",
 """  body.querySelectorAll('[data-ver]').forEach(b => b.addEventListener('click', ()=>{ ligaVerRegla = b.dataset.ver || null; ligaVer(l.code); }));
@@ -1367,3 +1368,16 @@ for a, b in [('marcador-mesa.js?v=2', 'marcador-mesa.js?v=3'), ('marcador-mesa.c
     s = s.replace(a, b)
 open(p, 'w', encoding='utf-8').write(s)
 PYEOF
+
+# --- 4-dic-2026: pestaña Liga con las ligas del grupo; WhatsApp con jornada o general (versiones) ---
+python3 - <<'PYEOF'
+import re
+p = 'pruebas/index.html'
+s = open(p, encoding='utf-8').read()
+for nom in ['liga-compartir.js', 'liga-compartir.css', 'liga-nueva.js', 'liga-nueva.css', 'limpio-nuevo.js', 'guia-pestanas.js']:
+    m = re.findall(nom.replace('.', r'\.') + r'\?v=(\d+)', s)
+    assert m, nom
+    s = re.sub(nom.replace('.', r'\.') + r'\?v=\d+', lambda x, n=nom, v=m[0]: n + '?v=' + str(int(v) + 4), s)
+open(p, 'w', encoding='utf-8').write(s)
+PYEOF
+

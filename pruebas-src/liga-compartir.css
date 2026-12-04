@@ -9,3 +9,5 @@
 .lgc-hoja button { display: block; width: 100%; min-height: 56px; padding: 14px; border-radius: 999px; border: 1.5px solid #C9A54A; background: linear-gradient(180deg,#EBD08A,#C9A54A); color: #16120A; font: 800 18px Archivo, system-ui, Arial, sans-serif; margin-top: 10px; }
 .lgc-hoja button.pri { background: linear-gradient(180deg,#B3262E,#8A1A21); color: #FFFFFF; border-color: #B3262E; }
 .lgc-hoja button:active { transform: scale(.97); }
+.lgc-hoja button small { display: block; margin-top: 2px; font: 600 15px Barlow, system-ui, Arial, sans-serif; opacity: .8; }
+.lgc-hoja button.lgc-cer { background: none; border: 0; color: #E9CF8C; min-height: 44px; font-size: 17px; }

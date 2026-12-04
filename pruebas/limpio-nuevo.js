@@ -173,14 +173,14 @@
     // (28-nov) «Ganadores de la semana» se quita de Liga: las ligas tienen su clasificación.
     const premios = lg.querySelector('.lg-sec + .lg-card');
     // Línea discreta de abajo: Normas de la liga · Ligas (solo administrador)
-    const adm = crear('div', 'lm-adm', '<p class="lm-adm-t">SOLO ADMINISTRADOR</p><button type="button" data-lm="ligas"><span><b>Ligas</b><small>Crear y gestionar ligas</small></span><i aria-hidden="true">›</i></button>');
+    const adm = crear('div', 'lm-adm', '<p class="lm-adm-t">SOLO ADMINISTRADOR</p><button type="button" data-lm="ligas"><span><b>Crear una liga nueva</b><small>Y gestionar las ligas</small></span><i aria-hidden="true">›</i></button>');
     const pie = crear('p', 'lm-pie', '<button type="button" data-lm="normas">Normas de la liga</button>');
     lg.insertBefore(adm, lg.querySelector('.lg-fin'));
     lg.insertBefore(pie, lg.querySelector('.lg-fin'));
     const alClic = ev => {
       const b = ev.target.closest('[data-lm]'); if(!b) return;
       if(b.dataset.lm === 'normas'){ const n = $('homeNormasBtn'); if(n) n.click(); }
-      else { const l = lg.querySelector('.lg-row[data-va="ligas"]'); if(l) l.click(); }
+      else { const l = lg.querySelector('.lg-row[data-va="ligas"]'); if(l){ l.click(); let n = 0; const t = setInterval(() => { const c = $('ligaNueva'); if(c){ clearInterval(t); c.click(); } else if(++n > 30) clearInterval(t); }, 150); } }
     };
     pie.addEventListener('click', alClic); adm.addEventListener('click', alClic);
     function repasar(){
@@ -192,7 +192,7 @@
       if(premios){ const vacio = !premios.querySelector('.lg-row:not([hidden])'); pon(premios, 'hidden', vacio); const sec = lg.querySelector('.lg-sec'); if(sec) pon(sec, 'hidden', vacio); }
       const lr = lg.querySelector('.lg-row[data-va="ligas"]');
       const bn = pie.querySelector('[data-lm="normas"]');
-      pon(adm, 'hidden', !lr || lr.hidden);
+      pon(adm, 'hidden', !lr || lr.hidden || !(typeof ligaEsAdmin === 'function' && ligaEsAdmin()));
       pon(bn, 'hidden', !($('homeNormasBtn') && typeof abrirNormas === 'function'));
       pon(pie, 'hidden', bn.hidden);
     }
