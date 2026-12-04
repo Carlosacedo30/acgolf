@@ -100,7 +100,7 @@ function ligaVerBases(volver, liga){
   const body = document.getElementById('ligaCuerpo'); if(!body) return;
   ligaBasesCampoActual = ligaBasesNombreCampo(liga);
   if(typeof ligaTitulo === 'function') ligaTitulo('Bases de la liga');
-  body.innerHTML = '<div class="lg-sub">' + ligaEsc(ligaBasesTexto(LIGA_BASES_TITULO)) + '</div>' + ligaBasesHtml()
+  body.innerHTML = '<div class="lg-sub lgb-sub">' + ligaEsc(ligaBasesTexto(LIGA_BASES_TITULO)) + '</div>' + ligaBasesHtml()
     + '<div class="conv-actions"><button type="button" class="conv-btn primary" id="lgbVolver">‹ Volver</button></div>';
   const card = body.closest('.conv-card'); if(card) card.scrollTop = 0;
   document.getElementById('lgbVolver').addEventListener('click', ()=>{ volver(); const c = body.closest('.conv-card'); if(c) c.scrollTop = 0; });

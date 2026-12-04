@@ -1374,7 +1374,7 @@ python3 - <<'PYEOF'
 import re
 p = 'pruebas/index.html'
 s = open(p, encoding='utf-8').read()
-for nom in ['liga-compartir.js', 'liga-compartir.css', 'liga-nueva.js', 'liga-nueva.css', 'limpio-nuevo.js', 'guia-pestanas.js']:
+for nom in ['limpio2a-nuevo.css', 'liga-compartir.js', 'liga-compartir.css', 'liga-nueva.js', 'liga-nueva.css', 'limpio-nuevo.js', 'guia-pestanas.js']:
     m = re.findall(nom.replace('.', r'\.') + r'\?v=(\d+)', s)
     assert m, nom
     s = re.sub(nom.replace('.', r'\.') + r'\?v=\d+', lambda x, n=nom, v=m[0]: n + '?v=' + str(int(v) + 4), s)
