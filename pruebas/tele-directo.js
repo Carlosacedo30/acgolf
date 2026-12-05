@@ -551,16 +551,26 @@
     const r = document.querySelector('#vvOverlay .vt-reloj'); if(!r || !ronda) return;
     const EV = window.acgolfEnVivo || {}; const t = EV.tabla ? EV.tabla(ronda) : [];
     const hoyo = avance(t).pos;
-    const ini = new Date(ronda.created_at).getTime();
+    // Cuenta desde la hora de salida del primer grupo (la más temprana); sin hora, desde que se creó la partida
+    let ini = new Date(ronda.created_at).getTime(), antesSalida = '';
+    const horas = (ronda.match_groups || []).map(g => /^(\d{1,2}):(\d{2})/.exec(String((g && (g.time || g.hora)) || '')))
+      .filter(Boolean).map(m => [+m[1], +m[2]]).sort((a, b) => a[0] * 60 + a[1] - (b[0] * 60 + b[1]));
+    if(horas.length){
+      const dia = new Date(); const u = ronda.updated_at ? new Date(ronda.updated_at) : null;
+      if(hoyo && u && u.toDateString() !== dia.toDateString()) dia.setTime(u.getTime());   // partida de otro día: la salida es la de ese día
+      dia.setHours(horas[0][0], horas[0][1], 0, 0);
+      ini = dia.getTime();
+      if(ini > Date.now()) antesSalida = 'Sale a las <b>' + horas[0][0] + ':' + String(horas[0][1]).padStart(2, '0') + '</b>';
+    }
     let min = Math.max(0, Math.round((Date.now() - ini) / 60000));
-    const txt = min > 600 ? '' : (min >= 60 ? Math.floor(min / 60) + ' h ' + String(min % 60).padStart(2, '0') + ' min' : min + ' min');
+    const txt = antesSalida ? '' : (min > 600 ? '' : (min >= 60 ? Math.floor(min / 60) + ' h ' + String(min % 60).padStart(2, '0') + ' min' : min + ' min'));
     // Una sola línea: con un grupo se dice el hoyo; con varios, lo que falta (el hoyo de cada grupo va en el rótulo)
     const av = avance(t), uno = gruposConHoyo(t).length === 1;
     const der = !hoyo ? 'Sin golpes aún'
       : hoyo >= NH(t) ? 'Último hoyo'
       : (uno && gruposConHoyo(t)[0]) ? 'Hoyo <b>' + (window.etqV ? window.etqV(gruposConHoyo(t)[0].num) : gruposConHoyo(t)[0].num) + '</b>'
       : 'Faltan <b>' + (NH(t) - hoyo) + '</b> hoyos';
-    r.innerHTML = (txt ? '<span>⏱ <b>' + txt + '</b></span>' : '') + '<span>' + der + '</span>';
+    r.innerHTML = (txt ? '<span>⏱ <b>' + txt + '</b></span>' : antesSalida ? '<span>⏱ ' + antesSalida + '</span>' : '') + '<span>' + der + '</span>';
   }
   function actualizar(round){
     ronda = round;
