@@ -1381,3 +1381,13 @@ for nom in ['limpio2a-nuevo.css', 'liga-compartir.js', 'liga-compartir.css', 'li
 open(p, 'w', encoding='utf-8').write(s)
 PYEOF
 
+
+# --- 7-dic-2026: Navidad en el Inicio con los Reyes Magos (solo estilo; se apaga sola después del 6 de enero) ---
+python3 - <<'PYEOF'
+p = 'pruebas/index.html'
+s = open(p, encoding='utf-8').read()
+assert s.count('</head>') == 1 and s.count('</body>') == 1
+s = s.replace('</head>', '<link rel="stylesheet" href="navidad-reyes.css?v=1">\n</head>', 1)
+s = s.replace('</body>', '<script src="navidad-reyes.js?v=1"></script>\n</body>', 1)
+open(p, 'w', encoding='utf-8').write(s)
+PYEOF
