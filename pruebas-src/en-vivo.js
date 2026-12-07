@@ -127,7 +127,7 @@
       });
       out.push({ n, gi, p, g, hc, bruto, aPar, neto, pts, jugados, ultimo, pos, sc, esPtos, total: esPtos ? pts : bruto - hc });
     }));
-    return out.filter(x => x.jugados).sort((a, b) => esPtos ? (b.pts - a.pts || a.bruto - b.bruto) : (a.neto - b.neto || a.aPar - b.aPar));
+    return out.filter(x => x.jugados).sort((a, b) => esPtos ? (b.pts - a.pts || a.hc - b.hc || a.bruto - b.bruto) : (a.neto - b.neto || a.hc - b.hc || a.aPar - b.aPar));  // Empate: gana el hándicap más bajo (norma de Carlos)
   }
   // ---------- Parejas (Mejor bola) y Match Play ----------
   // Golpes que recibe un hándicap de juego en un hoyo de dificultad «si» entre n hoyos (negativos si es plus)
