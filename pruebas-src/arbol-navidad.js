@@ -124,7 +124,8 @@
     let semilla = 7; const rnd = () => (semilla = (semilla * 9301 + 49297) % 233280) / 233280;
     const idx = huecos.map((_, i) => i);
     for(let i = idx.length - 1; i > 0; i--){ const k = Math.floor(rnd() * (i + 1)); const t = idx[i]; idx[i] = idx[k]; idx[k] = t; }
-    huecos.forEach((p, i) => { if(i >= lista.length) aros += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1] + '" r="16" fill="none" stroke="#FFFFFF" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="3 3"/>'; });
+    const ocupado = new Set(lista.map((_, i) => idx[i]));
+    huecos.forEach((p, i) => { if(!ocupado.has(i)) aros += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1] + '" r="16" fill="none" stroke="#FFFFFF" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="3 3"/>'; });
     lista.forEach((b, i) => {
       const p = huecos[idx[i]], c = colores[norm(b.j.nombre)], k = orden.indexOf(b.j), x = p[0].toFixed(1), y = p[1];
       const av = b.j.avatar;
