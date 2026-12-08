@@ -11,7 +11,7 @@
   'use strict';
   const INICIO = '2026-12-01', FIN = '2026-12-24', OCULTAR = '2027-01-06';
   const HUECOS = 10;
-  const COLORES = ['#E24B4A', '#EF9F27', '#378ADD', '#7F77DD', '#1D9E75', '#D4537E', '#D85A30', '#5BB8D4', '#9BB43A', '#B07CC6', '#C9A54A', '#7FA8E8'];
+  const COLORES = ['#D55E00', '#56B4E9', '#009E73', '#CC79A7', '#E69F00', '#2F7FD0', '#D9DDE3', '#9BB43A', '#8E6BD9', '#E24B4A', '#5BB8D4', '#7FA8E8'];
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
   const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -95,64 +95,97 @@
   }
   function filasNecesarias(total){ let r = 4; while(r * (r + 1) / 2 < Math.max(HUECOS, total)) r++; return r; }
 
+  // Texto oscuro o blanco según el color de la bola (que siempre se lea)
+  function letraSobre(hex){
+    const n = parseInt(hex.slice(1), 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); };
+    const L = .2126 * f(r) + .7152 * f(g) + .0722 * f(b);
+    return L > .22 ? '#111111' : '#FFFFFF';
+  }
+
+  // Dibujo del árbol (diseño de Opus): ramas en capas con luces, bolas brillantes que cuelgan de un gancho, huecos libres con línea dorada
   function svgArbol(orden, colores, total, encendida){
-    const R = filasNecesarias(total), step = 54, y0 = 46, primera = 98;
-    const dx = Math.min(44, 312 / Math.max(R - 1, 1));
-    const baseY = primera + (R - 1) * step + 36;
-    const necesario = ((R - 1) * dx / 2 + 24) * (baseY - y0) / (baseY - 36 - y0);
-    const mitad = Math.max(necesario, 96);
-    const hw = y => mitad * (y - y0) / (baseY - y0);
-    const verdes = ['#33894A', '#2C7C40', '#256B36', '#1F5A2E'];
-    const cortes = [[0.00, 0.36], [0.26, 0.60], [0.50, 0.82], [0.72, 1.00]];
-    const H = baseY - y0;
-    let defs = '', capas = '', bolas = '', aros = '';
-    // Capas de ramas (de abajo arriba, para que las de arriba tapen el borde)
-    for(let t = cortes.length - 1; t >= 0; t--){
-      const ya = y0 + H * cortes[t][0], yb = y0 + H * cortes[t][1];
-      const wa = hw(ya), wb = hw(yb) * 1.12, n = Math.max(3, Math.round(wb / 22));
-      let d = 'M' + (200 - wa).toFixed(1) + ' ' + ya.toFixed(1) + ' L' + (200 - wb).toFixed(1) + ' ' + yb.toFixed(1);
-      for(let i = 0; i < n; i++){ const x1 = 200 - wb + (2 * wb) * (i + 1) / n, xm = 200 - wb + (2 * wb) * (i + .5) / n; d += ' Q' + xm.toFixed(1) + ' ' + (yb + 9).toFixed(1) + ' ' + x1.toFixed(1) + ' ' + yb.toFixed(1); }
-      d += ' L' + (200 + wa).toFixed(1) + ' ' + ya.toFixed(1) + ' Z';
-      capas += '<path d="' + d + '" fill="' + verdes[t] + '"/>';
+    const R = filasNecesarias(total);
+    const bot = i => 112 + 46 * i, hwi = i => 44 + 26 * i;
+    const topi = i => [48, 82, 122, 166][i] != null ? [48, 82, 122, 166][i] : bot(i) - 86;
+    const baseDy = bot(R - 1) - 250;              // lo que baja el pie del árbol respecto a 4 filas
+    const mitad = hwi(R - 1) + 22;
+    const ancho = Math.max(340, mitad * 2 + 20), x0 = 170 - ancho / 2;
+    const alto = 314 + baseDy + 0;
+    let defs = '<radialGradient id="ansha" cx="35%" cy="30%" r="75%"><stop offset="55%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".38"/></radialGradient>'
+      + '<linearGradient id="antga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1F7A57"/><stop offset="1" stop-color="#0E4A35"/></linearGradient>'
+      + '<linearGradient id="angold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F3DC8E"/><stop offset=".5" stop-color="#C9A54A"/><stop offset="1" stop-color="#8E6F25"/></linearGradient>'
+      + '<radialGradient id="anhalo" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#FFE9A8" stop-opacity=".9"/><stop offset=".35" stop-color="#C9A54A" stop-opacity=".35"/><stop offset="1" stop-color="#C9A54A" stop-opacity="0"/></radialGradient>';
+    let capas = '', luces = '';
+    // Pie: sombra, tronco y maceta
+    const pie = baseDy;
+    let tronco = '<ellipse cx="170" cy="' + (300 + pie) + '" rx="120" ry="9" fill="#000" opacity=".35"/>'
+      + '<rect x="158" y="' + (254 + pie) + '" width="24" height="24" fill="#4A2E1E"/><rect x="158" y="' + (254 + pie) + '" width="9" height="24" fill="#5E3B27"/>'
+      + '<path d="M136 ' + (274 + pie) + ' H204 L196 ' + (300 + pie) + ' H144 Z" fill="#6E1F2A"/><path d="M136 ' + (274 + pie) + ' H170 V' + (300 + pie) + ' H144 Z" fill="#7E2633"/>'
+      + '<rect x="132" y="' + (270 + pie) + '" width="76" height="8" rx="2" fill="url(#angold)"/>';
+    // Capas de ramas, de abajo arriba (las de arriba tapan el borde de las de abajo)
+    for(let i = R - 1; i >= 0; i--){
+      const yt = topi(i), yb = bot(i) + 0, hw = hwi(i), n = Math.max(3, Math.round(hw / 14.5));
+      const xl = 170 - hw, xr = 170 + hw;
+      let d = 'M170,' + yt + ' L' + xr + ',' + yb;
+      for(let k = 0; k < n; k++){ const xm = xr - (2 * hw) * (k + .5) / n, x1 = xr - (2 * hw) * (k + 1) / n; d += ' Q' + xm.toFixed(1) + ',' + (yb + 12) + ' ' + x1.toFixed(1) + ',' + yb; }
+      d += ' Z';
+      capas += '<path d="' + d + '" fill="url(#antga)"/>';
+      // Lado en sombra (derecha) para dar volumen
+      let d2 = 'M170,' + yt + ' L' + xr + ',' + yb;
+      const mitadN = Math.floor(n / 2);
+      for(let k = 0; k < mitadN; k++){ const xm = xr - (2 * hw) * (k + .5) / n, x1 = xr - (2 * hw) * (k + 1) / n; d2 += ' Q' + xm.toFixed(1) + ',' + (yb + 12) + ' ' + x1.toFixed(1) + ',' + yb; }
+      d2 += ' L170,' + (yb + 6) + ' Z';
+      capas += '<path d="' + d2 + '" fill="#04140E" opacity=".28"/>';
+      // Ramitas claras
+      for(let k = 1; k <= 4; k++){ const yy = yt + (yb - yt) * (.3 + .13 * k), w = hw * (yy - yt) / (yb - yt) * .55; capas += '<path d="M' + (170 - w * 1.15).toFixed(1) + ',' + (yy).toFixed(1) + ' Q' + (170 - w * .55).toFixed(1) + ',' + (yy - 5).toFixed(1) + ' ' + (170 - w * .1).toFixed(1) + ',' + (yy + 2).toFixed(1) + '" stroke="#3FA57B" stroke-width="1.5" fill="none" opacity=".45" stroke-linecap="round"/>'; }
+      // Guirnalda con luces
+      if(i > 0 || R < 2){
+        const gy = yt + (yb - yt) * .72, gw = hw * (gy - yt) / (yb - yt) * .85;
+        luces += '<path d="M' + (170 - gw).toFixed(1) + ',' + gy.toFixed(1) + ' Q170,' + (gy + 22).toFixed(1) + ' ' + (170 + gw).toFixed(1) + ',' + (gy + 10).toFixed(1) + '" stroke="#C9A54A" stroke-width="1" fill="none" opacity=".55"/>';
+        const cols = ['#FFE7A3', '#FFF6DA', '#F3C969'];
+        for(let k = 0; k < 8; k++){ const t = (k + .5) / 8, lx = (170 - gw) + 2 * gw * t, ly = (1 - t) * (1 - t) * gy + 2 * t * (1 - t) * (gy + 22) + t * t * (gy + 10); luces += '<circle class="an-luz" style="animation-delay:' + ((k * 0.37) % 2.4).toFixed(2) + 's" cx="' + lx.toFixed(1) + '" cy="' + ly.toFixed(1) + '" r="2.4" fill="' + cols[k % 3] + '"/>'; }
+      }
     }
     // Huecos
-    const huecos = [];
-    for(let r = 0; r < R; r++){ const n = r + 1; for(let c = 0; c < n; c++) huecos.push([200 + (c - (n - 1) / 2) * dx, primera + r * step]); }
-    // Reparto estable de las bolas en los huecos (mismo orden cada vez: por jugador y número de bola)
+    const dx = 56, huecos = [];
+    for(let r = 0; r < R; r++){ const n = r + 1; for(let c = 0; c < n; c++) huecos.push([170 + (c - (n - 1) / 2) * dx, 96 + r * 46]); }
     const lista = [];
     orden.slice().sort((a, b) => norm(a.nombre).localeCompare(norm(b.nombre))).forEach(j => { for(let i = 0; i < j.bolas; i++) lista.push({ j, doble: i < j.aguilas * 2 }); });
     let semilla = 7; const rnd = () => (semilla = (semilla * 9301 + 49297) % 233280) / 233280;
     const idx = huecos.map((_, i) => i);
     for(let i = idx.length - 1; i > 0; i--){ const k = Math.floor(rnd() * (i + 1)); const t = idx[i]; idx[i] = idx[k]; idx[k] = t; }
     const ocupado = new Set(lista.map((_, i) => idx[i]));
-    huecos.forEach((p, i) => { if(!ocupado.has(i)) aros += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1] + '" r="16" fill="none" stroke="#FFFFFF" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="3 3"/>'; });
-    lista.forEach((b, i) => {
-      const p = huecos[idx[i]], c = colores[norm(b.j.nombre)], k = orden.indexOf(b.j), x = p[0].toFixed(1), y = p[1];
-      const av = b.j.avatar;
-      let relleno = c, contenido = '';
+    let aros = '', bolas = '';
+    huecos.forEach((q, i) => { if(!ocupado.has(i)) aros += '<g><line x1="' + q[0] + '" y1="' + (q[1] - 27) + '" x2="' + q[0] + '" y2="' + (q[1] - 16) + '" stroke="#C9A54A" stroke-width="1" opacity=".7"/><circle cx="' + q[0] + '" cy="' + q[1] + '" r="14" fill="#04140E" fill-opacity=".35" stroke="#E9CF8C" stroke-width="1.4" stroke-dasharray="3 2.5"/></g>'; });
+    lista.forEach((bo, i) => {
+      const q = huecos[idx[i]], c = colores[norm(bo.j.nombre)], k = orden.indexOf(bo.j), x = q[0], y = q[1];
+      const av = bo.j.avatar, durac = (3.3 + rnd() * 1.1).toFixed(2), ret = (-rnd() * 3).toFixed(2);
+      let relleno = bo.doble ? 'url(#angold)' : c, contenido = '';
+      const tc = bo.doble ? '#1A1406' : letraSobre(c);
       if(av && av.tipo === 'foto' && av.valor){
-        if(defs.indexOf('id="f' + k + '"') < 0) defs += '<pattern id="f' + k + '" patternContentUnits="objectBoundingBox" width="1" height="1"><image href="' + esc(av.valor) + '" x="0" y="0" width="1" height="1" preserveAspectRatio="xMidYMid slice"/></pattern>';
-        relleno = 'url(#f' + k + ')';
+        if(defs.indexOf('id="anf' + k + '"') < 0) defs += '<pattern id="anf' + k + '" patternContentUnits="objectBoundingBox" width="1" height="1"><image href="' + esc(av.valor) + '" x="0" y="0" width="1" height="1" preserveAspectRatio="xMidYMid slice"/></pattern>';
+        relleno = 'url(#anf' + k + ')';
       } else if(av && av.tipo === 'emoji' && av.valor){
-        contenido = '<text x="' + x + '" y="' + (y + 6) + '" text-anchor="middle" font-size="17">' + esc(av.valor) + '</text>';
+        contenido = '<text x="' + x + '" y="' + (y + 5.5) + '" text-anchor="middle" font-size="15">' + esc(av.valor) + '</text>';
       } else {
-        contenido = '<text x="' + x + '" y="' + (y + 4.5) + '" text-anchor="middle" font-size="12" font-weight="800" fill="#FFFFFF" font-family="Archivo, system-ui, sans-serif">' + esc(inicial(b.j.nombre)) + '</text>';
+        const ini = inicial(bo.j.nombre);
+        contenido = '<text x="' + x + '" y="' + (y + 4.3) + '" text-anchor="middle" font-family="Archivo, sans-serif" font-weight="800" font-size="' + (ini.length > 1 ? 11 : 12.5) + '" fill="' + tc + '">' + esc(ini) + '</text>';
       }
-      bolas += '<g><rect x="' + (p[0] - 4) + '" y="' + (y - 22) + '" width="8" height="7" rx="1.5" fill="#E9CF8C"/>'
-        + '<circle cx="' + x + '" cy="' + y + '" r="16" fill="' + relleno + '" stroke="' + (b.doble ? '#F5D77A' : c) + '" stroke-width="' + (b.doble ? 3.5 : 3) + '"/>'
-        + (relleno === c ? '' : '<circle cx="' + x + '" cy="' + y + '" r="16" fill="none" stroke="' + c + '" stroke-width="3"/>')
-        + (b.doble ? '<circle cx="' + x + '" cy="' + y + '" r="19.5" fill="none" stroke="#F5D77A" stroke-width="1.5"/>' : '')
+      bolas += '<g class="an-bola-g" style="animation-delay:' + ret + 's;animation-duration:' + durac + 's">'
+        + '<line x1="' + x + '" y1="' + (y - 27) + '" x2="' + x + '" y2="' + (y - 16) + '" stroke="#C9A54A" stroke-width="1.1"/><rect x="' + (x - 3.5) + '" y="' + (y - 18) + '" width="7" height="5" rx="1" fill="url(#angold)"/>'
+        + '<circle cx="' + x + '" cy="' + y + '" r="14" fill="' + relleno + '"/>'
+        + (relleno.indexOf('anf') > 0 ? '<circle cx="' + x + '" cy="' + y + '" r="14" fill="none" stroke="' + c + '" stroke-width="2.5"/>' : '')
+        + '<circle cx="' + x + '" cy="' + y + '" r="14" fill="url(#ansha)"/>'
+        + '<ellipse cx="' + (x - 5) + '" cy="' + (y - 6) + '" rx="4.5" ry="2.6" fill="#fff" opacity=".55" transform="rotate(-30 ' + (x - 5) + ' ' + (y - 6) + ')"/>'
         + contenido + '</g>';
     });
-    const alto = baseY + 66;
     const estrella = encendida
-      ? '<g><circle cx="200" cy="27" r="26" fill="#F5D77A" opacity=".22"/><polygon points="200,4 207,22 227,22 211,34 217,53 200,42 183,53 189,34 173,22 193,22" fill="#F5D77A" stroke="#C9A54A" stroke-width="1.5"/></g>'
-      : '<polygon points="200,6 207,24 226,24 211,35 217,53 200,43 183,53 189,35 174,24 193,24" fill="none" stroke="#9AA3B0" stroke-width="1.6" stroke-dasharray="3 3"/>';
-    const nieve = [[40, 60], [350, 90], [64, 190], [338, 230], [28, 300], [372, 330], [110, 120], [300, 150]].map(p => '<circle cx="' + p[0] + '" cy="' + (p[1] % (alto - 40)) + '" r="1.8" fill="#FFFFFF" opacity=".55"/>').join('');
-    return '<svg class="an-svg" viewBox="0 0 400 ' + alto + '" role="img" aria-label="Árbol de Navidad con ' + total + ' bolas colgadas"><defs>' + defs + '</defs>'
-      + nieve + capas
-      + '<rect x="182" y="' + (baseY + 4) + '" width="36" height="30" fill="#6B4423"/><path d="M164 ' + (baseY + 30) + 'h72l-8 28h-56z" fill="#8A1A21"/><rect x="160" y="' + (baseY + 26) + '" width="80" height="8" rx="3" fill="#C9A54A"/>'
-      + aros + bolas + estrella + '</svg>';
+      ? '<circle cx="170" cy="30" r="34" fill="url(#anhalo)"/><polygon points="170.0,12.0 175.6,26.3 190.9,27.2 179.0,36.9 182.9,51.8 170.0,43.5 157.1,51.8 161.0,36.9 149.1,27.2 164.4,26.3" fill="url(#angold)" stroke="#F3DC8E" stroke-width="1.4"/>'
+      : '<polygon points="170.0,12.0 175.6,26.3 190.9,27.2 179.0,36.9 182.9,51.8 170.0,43.5 157.1,51.8 161.0,36.9 149.1,27.2 164.4,26.3" fill="#1B2232" stroke="#C9A54A" stroke-width="1.6" stroke-dasharray="3 2.5"/>';
+    const nieve = [[24,40],[300,66],[46,150],[318,176],[20,240],[326,262],[96,100],[250,120]].map(q => '<circle cx="' + (q[0] - 0 + (ancho - 340) / 2 * (q[0] > 170 ? 1 : -1)) + '" cy="' + q[1] + '" r="1.6" fill="#FFFFFF" opacity=".5"/>').join('');
+    return '<svg class="an-svg" viewBox="' + x0 + ' 0 ' + ancho + ' ' + (alto + 0) + '" role="img" aria-label="Árbol de Navidad con ' + total + ' bolas colgadas"><defs>' + defs + '</defs>'
+      + nieve + tronco + capas + luces + estrella + aros + bolas + '</svg>';
   }
 
   function bolita(j, colores, tam){

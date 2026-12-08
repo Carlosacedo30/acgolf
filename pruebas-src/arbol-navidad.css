@@ -38,5 +38,6 @@ html.in-on #lgPant .an-bola.an-peq{ width:30px; height:30px; }
 html.in-on #lgPant .an-corona{ position:absolute; left:14px; top:2px; width:30px; height:14px; z-index:2; background:#E9CF8C; clip-path:polygon(0 100%,0 25%,25% 60%,50% 0,75% 60%,100% 25%,100% 100%); }
 html.in-on #lgPant .an-ult{ display:flex; align-items:center; gap:12px; margin-top:12px; padding:10px 12px; border-radius:14px; background:rgba(233,207,140,.08); border:1px solid rgba(217,190,122,.3); font:600 16px/1.3 Barlow, system-ui, Arial, sans-serif; color:#F4F1E8; }
 html.in-on #lgPant .an-ult em{ display:block; font:700 12px/1 Archivo, system-ui, Arial, sans-serif; font-style:normal; letter-spacing:.18em; text-transform:uppercase; color:#E9CF8C; margin-bottom:4px; }
-@media (prefers-reduced-motion:no-preference){ html.in-on #lgPant .an-svg g{ transform-box:fill-box; transform-origin:50% 0; animation:an-mece 5s ease-in-out infinite; } html.in-on #lgPant .an-svg g:nth-child(2n){ animation-delay:-1.7s; } html.in-on #lgPant .an-svg g:nth-child(3n){ animation-delay:-3.1s; } }
+@media (prefers-reduced-motion:no-preference){ html.in-on #lgPant .an-svg .an-bola-g{ transform-box:fill-box; transform-origin:50% 0; animation-name:an-mece; animation-iteration-count:infinite; animation-timing-function:ease-in-out; } html.in-on #lgPant .an-svg .an-luz{ animation:an-luz 2.6s ease-in-out infinite; } }
+@keyframes an-luz{ 0%,100%{ opacity:1; } 50%{ opacity:.35; } }
 @keyframes an-mece{ 0%,100%{ transform:rotate(-1.6deg); } 50%{ transform:rotate(1.6deg); } }
