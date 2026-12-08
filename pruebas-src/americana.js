@@ -42,7 +42,7 @@
   const TAG = 'Americana', COLS = 'id, code, match_groups, updated_at, created_at';
   let fila = null, canal = null, pend = 0, cola = Promise.resolve(), aviso = '';
   // Lo que se comparte entre los tres móviles (el hoyo que se mira es de cada móvil)
-  const COMPARTIDO = ['campo', 'cuantos', 'neto', 'arrastre', 'valor', 'jug', 'golpes', 'tocados', 'cerrada', 'cerradaPor', 'creador', 'borrada'];
+  const COMPARTIDO = ['campo', 'cuantos', 'salida', 'neto', 'arrastre', 'valor', 'jug', 'golpes', 'tocados', 'cerrada', 'cerradaPor', 'creador', 'borrada'];
   const aMeta = q => { const m = { americana: true }; COMPARTIDO.forEach(k => { m[k] = q[k]; }); return m; };
   const aGrupos = q => [{ meta: aMeta(q), players: [], scores: {}, handicaps: [] }];
   function deFila(row){
@@ -96,14 +96,16 @@
   function nuevoBorrador(){
     const lista = nombresGrupo(), mi = yo(), pri = lista.includes(mi) ? mi : (lista[0] || '');
     const otros = lista.filter(n => n !== pri);
-    return { campo: (campoDe('hato-verde') || {}).id, cuantos: '18', neto: true, arrastre: true, valor: 0.5, nombres: [pri, otros[0] || '', otros[1] || ''], msg: '' };
+    return { campo: (campoDe('hato-verde') || {}).id, cuantos: '18', salida: '1', neto: true, arrastre: true, valor: 0.5, nombres: [pri, otros[0] || '', otros[1] || ''], msg: '' };
   }
 
   // ---------- De los datos de la partida a las cuentas ----------
   function estado(q){
     q = q || p;
     const campo = campoDe(q.campo), n = q.cuantos === '18' ? 18 : 9, desde = q.cuantos === 'vuelta' ? 10 : 1;
-    const reales = []; for(let i = 0; i < n; i++) reales.push(desde - 1 + i);
+    // Salida por el 10 (solo 18 hoyos): se juega 10…18 y luego 1…9; el último hoyo es el 9
+    const ini = (n === 18 && Number(q.salida) === 10) ? 9 : 0;
+    const reales = []; for(let i = 0; i < n; i++) reales.push(n === 18 ? (ini + i) % 18 : desde - 1 + i);
     const par = reales.map(i => campo.par[i]);
     const si = reales.map(i => Number((campo.hcp || [])[i]) || 99);
     const orden = si.map((v, i) => i).sort((a, b) => si[a] - si[b] || a - b);
@@ -219,7 +221,8 @@
       + '<p class="ame-p">Cada uno con su bola. En cada hoyo se reparten 6 puntos. No cuenta para el hándicap ni para la liga.</p>'
       + '<button type="button" class="ame-info" data-am="info"><span>?</span>Cómo se reparten los puntos</button>'
       + '<div class="ame-card"><div class="ame-ct">Campo</div><select id="amCampo" class="ame-sel" data-cambia="campo">' + opsCampo + '</select>'
-      + '<div class="ame-tres">' + cu('18', '18 hoyos') + cu('ida', '9 · ida') + cu('vuelta', '9 · vuelta') + '</div></div>'
+      + '<div class="ame-tres">' + cu('18', '18 hoyos') + cu('ida', '9 · ida') + cu('vuelta', '9 · vuelta') + '</div>'
+      + (b.cuantos === '18' ? '<div class="ame-ct" style="margin-top:16px">¿Por qué hoyo salís?</div>' + tres('salida', '1', '10', 'Por el 1', 'Por el 10') : '') + '</div>'
       + '<div class="ame-card"><div class="ame-ct">Jugadores</div>' + selJugador(0) + selJugador(1) + selJugador(2) + '</div>'
       + '<div class="ame-card"><div class="ame-ct">¿Cómo se cuenta?</div>' + tres('neto', true, false, 'Neto', 'Bruto')
       + '<div class="ame-nota">Neto: con el hándicap descontado.</div></div>'
@@ -230,6 +233,9 @@
       + '<button type="button" class="ame-rojo" data-am="empezar">Crear la partida</button>'
       + '<p class="ame-nota ame-peq">Al crearla, a los tres jugadores les sale una tarjeta en el Inicio para entrar y jugar. Cualquiera de los tres puede anotar los golpes. La app solo hace la cuenta: no mueve dinero.</p>';
   }
+
+  // Solo en 18 hoyos y mientras no se haya anotado ni un golpe (si no, se descuadrarían los hoyos)
+  const puedeCambiarSalida = () => !p.cerrada && p.cuantos === '18' && (p.tocados || []).every(t => (t || []).every(x => !x));
 
   // ---------- 2 · Un hoyo ----------
   function htmlHoyo(){
@@ -257,6 +263,7 @@
       + (p.cerrada ? '<div class="ame-cerrada">🔒 Partida cerrada. Ya no se pueden cambiar los golpes.</div>' : '')
       + (arrastreAqui > 0 ? '<div class="ame-arr">Este hoyo vale <b>' + (6 + arrastreAqui) + ' puntos</b> (6 + ' + arrastreAqui + ' que se arrastran)</div>' : '')
       + (pts && pts.empate3 && p.arrastre && !ultimo ? '<div class="ame-arr">Triple empate: nadie cobra. El siguiente hoyo vale <b>' + pts.vale + ' + 6</b>.</div>' : '')
+      + (puedeCambiarSalida() ? '<button type="button" class="ame-sec ame-ancho" style="margin:0 0 12px" data-am="salida:' + (Number(p.salida) === 10 ? 1 : 10) + '">' + (Number(p.salida) === 10 ? 'Salimos por el hoyo 1' : 'Salimos por el hoyo 10') + '</button>' : '')
       + '<div class="ame-card ame-hoyo">' + filas + '</div>'
       + '<div class="ame-card ame-acum"><div class="ame-ct">Puntos hasta ahora</div>' + acumFila + '</div>'
       + (!listo ? '<div class="ame-nota ame-cen">No se puede pasar de hoyo hasta que estén anotados los tres. Toca el número de cada jugador para confirmar sus golpes.</div>' : '')
@@ -329,7 +336,8 @@
     if(a === 'borrarNo'){ pidoBorrar = ''; pintar(); return; }
     if(a.indexOf('borrarSi:') === 0){ const c = a.slice(9); pidoBorrar = ''; return borrarPartida(c); }
     if(a === 'finalizar') return finalizar();
-    if(a.indexOf(':') > 0 && vista === 'ajustes' && /^(neto|arrastre|cuantos):/.test(a)){
+    if(a.indexOf('salida:') === 0 && p && vista === 'hoyo') return cambiarSalida(Number(a.slice(7)) === 10 ? 10 : 1);
+    if(a.indexOf(':') > 0 && vista === 'ajustes' && /^(neto|arrastre|cuantos|salida):/.test(a)){
       const [k, v] = a.split(':');
       borrador[k] = (k === 'neto' || k === 'arrastre') ? v === 'true' : v; borrador.msg = ''; pintar(); return;
     }
@@ -347,7 +355,7 @@
     if(new Set(n).size < 3){ b.msg = 'Los tres jugadores tienen que ser distintos.'; pintar(); return; }
     const client = initSupabase(); if(!client){ b.msg = 'No hay conexión. Vuelve a probar.'; pintar(); return; }
     const nh = b.cuantos === '18' ? 18 : 9;
-    const q = { campo: b.campo, cuantos: b.cuantos, neto: b.neto, arrastre: b.arrastre, valor: b.valor, creador: yo(),
+    const q = { campo: b.campo, cuantos: b.cuantos, salida: (b.cuantos === '18' && b.salida === '10') ? 10 : 1, neto: b.neto, arrastre: b.arrastre, valor: b.valor, creador: yo(),
       jug: b.nombres.map(nm => ({ nombre: nm, hcp: hcpDe(nm) })), golpes: new Array(nh).fill(null), tocados: new Array(nh).fill(null).map(() => [false, false, false]), cerrada: false };
     b.msg = 'Creando la partida…'; pintar();
     try {
@@ -362,6 +370,11 @@
     p.cerrada = true; p.cerradaPor = yo(); aviso = ''; pintar(); subir();
     enviar(q => { if(q.cerrada) return false; q.cerrada = true; q.cerradaPor = yo(); });
     setTimeout(refrescarInicio, 1500);
+  }
+  function cambiarSalida(v){
+    if(!puedeCambiarSalida()) return;
+    const fn = q => { if((q.tocados || []).some(t => (t || []).some(Boolean))) return false; q.salida = v; };
+    p.salida = v; p.hoyo = 0; pintar(); subir(); enviar(fn); // se ve al momento y se guarda para los otros dos móviles
   }
   function golpe(partes){
     if(p.cerrada) return;
