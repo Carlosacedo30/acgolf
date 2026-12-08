@@ -54,34 +54,19 @@
       const gid = window.miPerfil && window.miPerfil.grupo_id;
       if(!client || !gid){ cargando = false; return; }
       const desde = new Date(INICIO + 'T00:00:00+01:00').toISOString();
-      const m = await client.from('marcas').select('round_code, grupo, jugador_idx, hoyo, golpes, updated_at').gte('updated_at', desde).lte('updated_at', new Date(FIN + 'T23:59:59+01:00').toISOString()).limit(5000);
+      const m = await client.rpc('arbol_birdies', { p_desde: desde, p_hasta: new Date(FIN + 'T23:59:59+01:00').toISOString() });
       if(m.error) throw m.error;
-      const marcas = (m.data || []).filter(x => Number(x.golpes) > 0);
-      const codes = [...new Set(marcas.map(x => x.round_code))];
-      let rondas = {};
-      if(codes.length){
-        const r = await client.from('rounds').select('code, grupo_id, course_par, match_groups').in('code', codes).eq('grupo_id', gid);
-        if(r.error) throw r.error;
-        (r.data || []).forEach(x => { rondas[x.code] = x; });
-      }
       const por = {};   // clave de persona -> jugador
       const buscar = nombre => {
         for(const k of Object.keys(por)) if(mismaPersona(por[k].nombre, nombre)) return por[k];
         return (por[norm(nombre)] = { nombre, aguilas: 0, birdies: 0, bolas: 0, ultima: null, avatar: null, hcp: null });
       };
-      marcas.forEach(x => {
-        const ron = rondas[x.round_code]; if(!ron) return;
-        const par = Array.isArray(ron.course_par) ? Number(ron.course_par[Number(x.hoyo) - 1]) : NaN;
-        if(!par) return;
-        const g = Array.isArray(ron.match_groups) ? ron.match_groups[x.grupo] : null;
-        const nombre = g && Array.isArray(g.players) ? g.players[x.jugador_idx] : null;
-        if(!nombre) return;
-        const dif = Number(x.golpes) - par;
-        if(dif > -1) return;
+      (m.data || []).forEach(x => {
+        const nombre = x.nombre; if(!nombre) return;
         const j = buscar(nombre);
         if(String(nombre).length > String(j.nombre).length) j.nombre = nombre;   // se queda el nombre completo
-        if(dif <= -2){ j.aguilas++; j.bolas += 2; } else { j.birdies++; j.bolas += 1; }
-        if(!j.ultima || x.updated_at > j.ultima.cuando) j.ultima = { cuando: x.updated_at, hoyo: x.hoyo };
+        if(Number(x.dif) <= -2){ j.aguilas++; j.bolas += 2; } else { j.birdies++; j.bolas += 1; }
+        if(!j.ultima || x.cuando > j.ultima.cuando) j.ultima = { cuando: x.cuando, hoyo: x.hoyo };
       });
       // Fotos y avatares (los mismos que ve la app en las clasificaciones)
       try {
