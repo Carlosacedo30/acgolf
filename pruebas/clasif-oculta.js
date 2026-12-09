@@ -1,5 +1,5 @@
 /* © 2026 Carlos Acedo Domínguez. Todos los derechos reservados. Ver LICENSE. */
-// --- Emoción hasta el final: la clasificación en vivo se esconde en los 3 últimos hoyos ---
+// --- (QUITADA 9-dic-2026, a petición de Carlos) Antes: la clasificación en vivo se escondía en los 3 últimos hoyos ---
 // Cuando alguien de la partida entra en los 3 últimos hoyos (le quedan 3 o menos), la clasificación deja de verse.
 // Vuelve a verse cuando todos han cerrado su tarjeta (todos los hoyos apuntados).
 (function(){
@@ -13,7 +13,8 @@
     const n = hoyosPartida();
     const masAdelantado = Math.max(...lista.map(s => s.holesFilled || 0));
     const todosCerrados = lista.every(s => (s.holesFilled || 0) >= n);
-    return masAdelantado >= n - 3 && !todosCerrados;
+    // Norma quitada por Carlos el 9-dic-2026: la clasificación se ve siempre, también en los 3 últimos hoyos.
+    return false;
   }
 
   function aplicar(oculta){
