@@ -1381,3 +1381,43 @@ for nom in ['limpio2a-nuevo.css', 'liga-compartir.js', 'liga-compartir.css', 'li
 open(p, 'w', encoding='utf-8').write(s)
 PYEOF
 
+
+# --- 10-dic-2026: ligas grandes y modalidad «Suma de resultados» (solo pruebas) ---
+python3 - <<'PYEOF'
+p = 'pruebas/js/ligas.js'
+s = open(p, encoding='utf-8').read()
+def rep(a, b):
+    global s
+    assert s.count(a) == 1, (a[:70], s.count(a))
+    s = s.replace(a, b)
+# la liga guarda y lee el formato «suma»
+rep("formato: meta.formato === 'stableford' ? 'stableford' : 'stroke'", "formato: (meta.formato === 'stableford' || meta.formato === 'suma') ? meta.formato : 'stroke'")
+# par de la ronda
+rep("let stb = 0; const ptsHoyo = [], golHoyo = [];", "let stb = 0, parSum = 0; const ptsHoyo = [], golHoyo = [];")
+rep("const pt = Math.max(0, 2 - (gol - rec - par)); stb += pt;", "parSum += par; const pt = Math.max(0, 2 - (gol - rec - par)); stb += pt;")
+rep("filas.push({ jugador: n, bruto, neto: bruto - recibidos, hcp, stb, cb, nH });", "filas.push({ jugador: n, bruto, neto: bruto - recibidos, hcp, stb, cb, nH, par: parSum });")
+# puntos de la Suma: par menos neto (más alto = mejor); se enseña con signo cambiado
+rep("    if(l.formato === 'stableford'){\n      filas.sort((a, b) => b.stb", "    if(l.formato === 'suma'){\n      filas.sort((a, b) => (a.neto - a.par) - (b.neto - b.par) || a.hcp - b.hcp || ligaCompararCb(a.cb, b.cb));\n      filas.forEach((f, i) => { f.pos = i + 1; f.puntos = f.par - f.neto; });\n    } else if(l.formato === 'stableford'){\n      filas.sort((a, b) => b.stb")
+# formulario: tercera modalidad, aviso y texto de confirmación
+rep("['stableford', 'Stableford', 'Suma de puntos']].map(", "['stableford', 'Stableford', 'Suma de puntos'], ['suma', 'Suma de resultados', 'Golpes sobre el par']].map(")
+rep("+ '<div class=\"lg-aviso\">' + (f.formato === 'stableford'\n        ? 'Stableford:", "+ '<div class=\"lg-aviso\">' + (f.formato === 'suma'\n        ? 'Suma de resultados: en cada ronda cuentan los golpes netos sobre el par (−2, +4, −4…). Se suman todas las rondas que cuentan. Gana el total más bajo.'\n        : f.formato === 'stableford'\n        ? 'Stableford:")
+rep("(f.formato === 'stableford' ? 'Stableford' : 'Stroke Play') + ').\\nDel '", "(f.formato === 'suma' ? 'Suma de resultados' : f.formato === 'stableford' ? 'Stableford' : 'Stroke Play') + ').\\nDel '")
+# pantalla antigua de la liga (ligaVer)
+rep("[l.formato === 'stableford' ? 'Stableford' : 'Stroke Play · puntos F1',", "[l.formato === 'suma' ? 'Suma de resultados' : l.formato === 'stableford' ? 'Stableford' : 'Stroke Play · puntos F1',")
+rep("(l.formato === 'stableford' ? 'Puntos' : 'Pts F1') + '</th>", "(l.formato === 'suma' ? 'Golpes' : l.formato === 'stableford' ? 'Puntos' : 'Pts F1') + '</th>")
+rep("'<td class=\"lg-pts\">' + c.puntos + '</td><td>' + c.validas + '</td><td>' + fmt(c.mejor) + '</td><td>' + fmt(c.media, 1) + '</td><td>' + (c.dif == null ? '–' :",
+    "'<td class=\"lg-pts\">' + (l.formato === 'suma' ? ligaSigno(-c.puntos) : c.puntos) + '</td><td>' + c.validas + '</td><td>' + (l.formato === 'suma' ? '–' : fmt(c.mejor)) + '</td><td>' + (l.formato === 'suma' ? '–' : fmt(c.media, 1)) + '</td><td>' + (c.dif == null || l.formato === 'suma' ? '–' :")
+rep("'<s>R' + x.n + ' · ' + x.v + (l.formato === 'stableford' ? '' : ' pts') + '</s>'", "'<s>R' + x.n + ' · ' + (l.formato === 'suma' ? ligaSigno(-x.v) : x.v) + (l.formato === 'stableford' || l.formato === 'suma' ? '' : ' pts') + '</s>'")
+rep("'<div class=\"lg-aviso\">PR = rondas válidas. Mejor, Promedio y Dif. hcp en puntos Stableford (36 = jugar a tu hándicap). A igual puntuación gana el hándicap más bajo.'", "'<div class=\"lg-aviso\">' + (l.formato === 'suma' ? 'PR = rondas válidas. Golpes netos sobre el par: gana el total más bajo. A igual total gana el hándicap más bajo.' : 'PR = rondas válidas. Mejor, Promedio y Dif. hcp en puntos Stableford (36 = jugar a tu hándicap). A igual puntuación gana el hándicap más bajo.')")
+open(p, 'w', encoding='utf-8').write(s)
+
+p = 'pruebas/index.html'
+s = open(p, encoding='utf-8').read()
+assert s.count('</head>') == 1 and s.count('<script src="clasif-liga.js?v=3"></script>') == 1
+s = s.replace('</head>', '<link rel="stylesheet" href="liga-suma.css?v=1">\n</head>', 1)
+s = s.replace('<script src="clasif-liga.js?v=3"></script>', '<script src="liga-suma.js?v=1"></script>\n<script src="clasif-liga.js?v=3"></script>', 1)
+import re
+for nom in ['clasif-liga.js', 'clasif-liga.css', 'liga-pasos.js', 'ligas.js']:
+    s = re.sub(re.escape(nom) + r'\?v=(\d+)', lambda m, n=nom: n + '?v=' + str(int(m.group(1)) + 20), s)
+open(p, 'w', encoding='utf-8').write(s)
+PYEOF

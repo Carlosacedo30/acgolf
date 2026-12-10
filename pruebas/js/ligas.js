@@ -204,7 +204,7 @@ function ligaDesdeFila(row){
   return { id: row.id, code: row.code, updatedAt: row.updated_at, nombre: meta.nombre || 'Liga', jugadores: meta.jugadores || [],
     dia: meta.dia, courseId: meta.courseId, hora: meta.hora || '08:40', cada: meta.cada || 7, hoyoInicio: meta.hoyoInicio || 1, jornadas: meta.jornadas || [],
     hoyos: meta.hoyos === 9 ? 9 : 18, mitad: meta.mitad === 'vuelta' ? 'vuelta' : 'ida',
-    frec: meta.frec || null, formato: meta.formato === 'stableford' ? 'stableford' : 'stroke', regla: meta.regla || 'todas', cuentan: meta.cuentan || null,
+    frec: meta.frec || null, formato: (meta.formato === 'stableford' || meta.formato === 'suma') ? meta.formato : 'stroke', regla: meta.regla || 'todas', cuentan: meta.cuentan || null,
     nuevos: meta.nuevos || {}, fijas: Array.isArray(meta.fijas) ? meta.fijas : [], minimo: meta.minimo || 0, sorteo: meta.sorteo || 'azar', campos: (ligaRegistrarCampos(meta.campos), meta.campos || {}) };
 }
 function ligaAFila(l){
@@ -287,19 +287,22 @@ async function ligaResultados(l){
       const bruto = golpes.reduce((a, b) => a + b, 0);
       const recibidos = typeof hcpCampo === 'function' ? hcpCampo(hcp, curso, typeof barraDe === 'function' ? barraDe(g, i) : undefined, pctJuego((g && g.modo) || 'individual', (r && r.scoring_type) || 'stableford', !!(curso && curso.nueve), r && r.created_at)) : Math.round(hcp);
       // Puntos Stableford: por hoyo, 2 − (golpes − golpes recibidos − par), sin bajar de 0
-      let stb = 0; const ptsHoyo = [], golHoyo = [];
+      let stb = 0, parSum = 0; const ptsHoyo = [], golHoyo = [];
       for(let h = 1; h <= nH; h++){
         const gol = Number(sc[h]); const par = curso && curso.par ? Number(curso.par[h - 1]) : 4;
         const rec = nH === 9 ? (curso && curso.hcp ? Math.floor(recibidos / 9) + ((recibidos % 9) >= curso.hcp[h - 1] ? 1 : 0) : 0)
           : (typeof strokesForHole === 'function' && curso && curso.hcp ? strokesForHole(recibidos, curso.hcp[h - 1]) : 0);
-        const pt = Math.max(0, 2 - (gol - rec - par)); stb += pt; ptsHoyo.push(pt); golHoyo.push(gol);
+        parSum += par; const pt = Math.max(0, 2 - (gol - rec - par)); stb += pt; ptsHoyo.push(pt); golHoyo.push(gol);
       }
       // Desempate (bases, punto 9): últimos 9, 12, 15, 16 y 17 hoyos, con el mismo cálculo que la ronda
       const suma = (a, k) => a.slice(nH - k).reduce((x, y) => x + y, 0);
       const cb = (nH === 9 ? [6, 3, 2, 1] : [9, 12, 15, 16, 17]).map(k => l.formato === 'stableford' ? -suma(ptsHoyo, k) : suma(golHoyo, k) - recibidos * k / nH);
-      filas.push({ jugador: n, bruto, neto: bruto - recibidos, hcp, stb, cb, nH });
+      filas.push({ jugador: n, bruto, neto: bruto - recibidos, hcp, stb, cb, nH, par: parSum });
     }));
-    if(l.formato === 'stableford'){
+    if(l.formato === 'suma'){
+      filas.sort((a, b) => (a.neto - a.par) - (b.neto - b.par) || a.hcp - b.hcp || ligaCompararCb(a.cb, b.cb));
+      filas.forEach((f, i) => { f.pos = i + 1; f.puntos = f.par - f.neto; });
+    } else if(l.formato === 'stableford'){
       filas.sort((a, b) => b.stb - a.stb || a.hcp - b.hcp || ligaCompararCb(a.cb, b.cb));
       filas.forEach((f, i) => { f.pos = i + 1; f.puntos = f.stb; });
     } else {
@@ -407,8 +410,10 @@ function ligaPintarForm(){
     + (f.salida === 'tiro' ? '' : ligaPasoHoyo(f.hoyoInicio || 1, 'lgHoyoIni'))
 
     + '<div class="conv-eyebrow">8 · Formato</div>'
-    + '<div class="lg-dos">' + [['stroke', 'Stroke Play', 'Puntos F1 por puesto'], ['stableford', 'Stableford', 'Suma de puntos']].map(c => '<button type="button" class="lg-opc lg-opc2' + (f.formato === c[0] ? ' on' : '') + '" data-formato="' + c[0] + '">' + c[1] + '<small>' + c[2] + '</small></button>').join('') + '</div>'
-    + '<div class="lg-aviso">' + (f.formato === 'stableford'
+    + '<div class="lg-dos">' + [['stroke', 'Stroke Play', 'Puntos F1 por puesto'], ['stableford', 'Stableford', 'Suma de puntos'], ['suma', 'Suma de resultados', 'Golpes sobre el par']].map(c => '<button type="button" class="lg-opc lg-opc2' + (f.formato === c[0] ? ' on' : '') + '" data-formato="' + c[0] + '">' + c[1] + '<small>' + c[2] + '</small></button>').join('') + '</div>'
+    + '<div class="lg-aviso">' + (f.formato === 'suma'
+        ? 'Suma de resultados: en cada ronda cuentan los golpes netos sobre el par (−2, +4, −4…). Se suman todas las rondas que cuentan. Gana el total más bajo.'
+        : f.formato === 'stableford'
         ? 'Stableford: en cada ronda se suman los puntos Stableford de cada jugador (con su hándicap). Gana quien más puntos sume.'
         : 'Puntos por puesto en cada ronda (por neto), como en la Fórmula 1: 25 · 18 · 15 · 12 · 10 · 8 · 6 · 4 · 2 · 1. Del 11.º en adelante y quien no juega, 0.') + '</div>'
 
@@ -504,7 +509,7 @@ async function ligaCrear(){
   if(cal.some(j => j.date < ligaHoy())){ alert('Hay alguna jornada con fecha pasada. Revisa el calendario.'); return; }
   if(new Set(cal.map(j => j.date)).size < cal.length){ alert('Hay dos jornadas el mismo día. Revisa el calendario.'); return; }
   if(f.regla === 'fijas' && !f.fijas.filter(r => r <= f.jornadas).length){ alert('Elige qué rondas cuentan.'); return; }
-  if(!await acgolfConfirmar('¿Crear «' + f.nombre + '»?\n' + f.jugadores.length + ' jugadores, ' + f.jornadas + ' rondas de ' + (f.hoyos === 9 ? '9 hoyos (' + (f.mitad === 'vuelta' ? 'vuelta, del 10 al 18' : 'ida, del 1 al 9') + ')' : '18 hoyos') + ' (' + (f.formato === 'stableford' ? 'Stableford' : 'Stroke Play') + ').\nDel ' + ligaFechaCortaJ(cal[0].date) + ' al ' + ligaFechaCortaJ(cal[cal.length - 1].date) + '.')) return;
+  if(!await acgolfConfirmar('¿Crear «' + f.nombre + '»?\n' + f.jugadores.length + ' jugadores, ' + f.jornadas + ' rondas de ' + (f.hoyos === 9 ? '9 hoyos (' + (f.mitad === 'vuelta' ? 'vuelta, del 10 al 18' : 'ida, del 1 al 9') + ')' : '18 hoyos') + ' (' + (f.formato === 'suma' ? 'Suma de resultados' : f.formato === 'stableford' ? 'Stableford' : 'Stroke Play') + ').\nDel ' + ligaFechaCortaJ(cal[0].date) + ' al ' + ligaFechaCortaJ(cal[cal.length - 1].date) + '.')) return;
   const client = initSupabase(); if(!client) return;
   btn.textContent = 'Creando…'; btn.disabled = true;
   try {
@@ -575,20 +580,20 @@ async function ligaVer(code){
   const proxJ = ligaProxima(l);
   const orden = l.jornadas.slice().sort((a, b) => a.date.localeCompare(b.date));
   body.innerHTML = '<div class="lg-sub">' + l.jugadores.length + ' jugadores · ' + l.jornadas.length + ' rondas · ' + (l.cada === 28 ? '1 al mes' : l.cada === 14 ? '2 al mes' : 'cada semana') + ' · 1ª salida ' + ligaEsc(String(l.hora).replace(/^0/, '')) + '</div>'
-    + '<div class="lg-chips-res">' + [l.formato === 'stableford' ? 'Stableford' : 'Stroke Play · puntos F1', 'Cuentan: ' + ligaNombreRegla(l.regla || 'todas', l).toLowerCase(), l.minimo ? 'Mínimo ' + l.minimo + ' rondas' : null, l.sorteo === 'rotar' ? 'Sorteo rotando' : null].filter(Boolean).map(t => '<span>' + ligaEsc(t) + '</span>').join('') + '</div>'
+    + '<div class="lg-chips-res">' + [l.formato === 'suma' ? 'Suma de resultados' : l.formato === 'stableford' ? 'Stableford' : 'Stroke Play · puntos F1', 'Cuentan: ' + ligaNombreRegla(l.regla || 'todas', l).toLowerCase(), l.minimo ? 'Mínimo ' + l.minimo + ' rondas' : null, l.sorteo === 'rotar' ? 'Sorteo rotando' : null].filter(Boolean).map(t => '<span>' + ligaEsc(t) + '</span>').join('') + '</div>'
     + '<div class="conv-eyebrow">Clasificación</div>'
     + '<div class="lg-ver">' + [[l.regla || 'todas', 'Regla de la liga']].concat(LIGA_REGLAS.filter(r => r[0] !== (l.regla || 'todas') && (r[0] !== 'fijas' || (l.fijas || []).length) && ((r[0] !== 'mejores' && r[0] !== 'primeras') || l.cuentan)).map(r => [r[0], r[1]]))
         .map((r, i) => '<button type="button" class="lg-chip' + (reglaVista === r[0] ? ' on' : '') + '" data-ver="' + (i === 0 ? '' : r[0]) + '">' + ligaEsc(r[1]) + '</button>').join('') + '</div>'
     + (ligaVerRegla ? '<div class="lg-aviso">Estás viendo la tabla contando «' + ligaEsc(ligaNombreRegla(ligaVerRegla, l)) + '». La regla de la liga no cambia.</div>' : '')
     + (hayPuntos ? '' : '<div class="lg-aviso">Los puntos empiezan a contar cuando se juegue la primera ronda.</div>')
-    + '<div class="lg-tabla-w"><table class="lg-t"><thead><tr><th>#</th><th>Jugador</th><th>' + (l.formato === 'stableford' ? 'Puntos' : 'Pts F1') + '</th><th>PR</th><th>Mejor</th><th>Promedio</th><th>Dif. hcp</th><th>Rondas descartadas</th></tr></thead><tbody>'
+    + '<div class="lg-tabla-w"><table class="lg-t"><thead><tr><th>#</th><th>Jugador</th><th>' + (l.formato === 'suma' ? 'Golpes' : l.formato === 'stableford' ? 'Puntos' : 'Pts F1') + '</th><th>PR</th><th>Mejor</th><th>Promedio</th><th>Dif. hcp</th><th>Rondas descartadas</th></tr></thead><tbody>'
     + (() => { let pos = 0; return clasif.map(c => { if(c.entra) pos++;
         return '<tr class="' + (c.entra && pos === 1 && hayPuntos ? 'lg-lider' : '') + (c.entra || !hayPuntos ? '' : ' lg-gris') + '"><td class="lg-pos">' + (hayPuntos && c.entra ? pos : '–') + '</td><td class="lg-nom">' + ligaEsc(ligaCortoN(c.jugador)) + (c.nuevo ? '<span class="lg-nuevo"> · nuevo</span>' : '') + '</td>'
-          + '<td class="lg-pts">' + c.puntos + '</td><td>' + c.validas + '</td><td>' + fmt(c.mejor) + '</td><td>' + fmt(c.media, 1) + '</td><td>' + (c.dif == null ? '–' : (c.dif > 0 ? '+' : '') + fmt(c.dif, 1)) + '</td>'
-          + '<td class="lg-desc">' + (c.descartadas.length ? c.descartadas.map(x => '<s>R' + x.n + ' · ' + x.v + (l.formato === 'stableford' ? '' : ' pts') + '</s>').join('') : '—') + '</td></tr>'; }).join(''); })()
+          + '<td class="lg-pts">' + (l.formato === 'suma' ? ligaSigno(-c.puntos) : c.puntos) + '</td><td>' + c.validas + '</td><td>' + (l.formato === 'suma' ? '–' : fmt(c.mejor)) + '</td><td>' + (l.formato === 'suma' ? '–' : fmt(c.media, 1)) + '</td><td>' + (c.dif == null || l.formato === 'suma' ? '–' : (c.dif > 0 ? '+' : '') + fmt(c.dif, 1)) + '</td>'
+          + '<td class="lg-desc">' + (c.descartadas.length ? c.descartadas.map(x => '<s>R' + x.n + ' · ' + (l.formato === 'suma' ? ligaSigno(-x.v) : x.v) + (l.formato === 'stableford' || l.formato === 'suma' ? '' : ' pts') + '</s>').join('') : '—') + '</td></tr>'; }).join(''); })()
     + '</tbody></table></div>'
     + (hayPuntos ? '<button type="button" class="lg-comp" id="lgComp">Enviar por WhatsApp</button><div class="lg-comp-n">Eliges: la clasificación de la jornada o la general</div>' : '')
-    + '<div class="lg-aviso">PR = rondas válidas. Mejor, Promedio y Dif. hcp en puntos Stableford (36 = jugar a tu hándicap). A igual puntuación gana el hándicap más bajo.' + (l.minimo ? ' En gris, quien aún no tiene ' + l.minimo + (l.minimo === 1 ? ' ronda.' : ' rondas.') : '') + ' Solo puntúan los jugadores con cuenta.</div>'
+    + '<div class="lg-aviso">' + (l.formato === 'suma' ? 'PR = rondas válidas. Golpes netos sobre el par: gana el total más bajo. A igual total gana el hándicap más bajo.' : 'PR = rondas válidas. Mejor, Promedio y Dif. hcp en puntos Stableford (36 = jugar a tu hándicap). A igual puntuación gana el hándicap más bajo.') + (l.minimo ? ' En gris, quien aún no tiene ' + l.minimo + (l.minimo === 1 ? ' ronda.' : ' rondas.') : '') + ' Solo puntúan los jugadores con cuenta.</div>'
     + '<div class="conv-eyebrow">Calendario</div>'
     + '<div class="lg-cal">' + orden.map(j => {
         const filas = res[j.n];

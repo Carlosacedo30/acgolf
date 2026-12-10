@@ -30,12 +30,14 @@
   // Resumen de una liga: tabla, estado y resultados
   function resumen(l, res){
     const hoy = hoyIso();
-    const tabla = ligaTabla(l, res, l.regla || 'todas').filter(f => f.entra && f.jugadas > 0);
+    const toda = ligaTabla(l, res, l.regla || 'todas');
+    const tabla = toda.filter(f => f.entra && f.jugadas > 0);
+    const sinPuesto = l.formato === 'suma' ? toda.filter(f => f.sinPuesto) : [];
     const jugadasJ = l.jornadas.filter(j => (res[j.n] || []).length).length;
     const terminada = jugadasJ > 0 && l.jornadas.every(j => (res[j.n] || []).length || j.date < hoy);
     const fechas = l.jornadas.map(j => j.date).sort();
     const ultima = fechas[fechas.length - 1] || '';
-    return { l, res, tabla, jugadasJ, total: l.jornadas.length, terminada, ultima, anio: Number(String(ultima).slice(0, 4)) || new Date().getFullYear() };
+    return { l, res, tabla, sinPuesto, jugadasJ, total: l.jornadas.length, terminada, ultima, anio: Number(String(ultima).slice(0, 4)) || new Date().getFullYear() };
   }
   async function cargarTodo(){
     if(cargando) return; cargando = true;
@@ -106,15 +108,47 @@
     else linea = 'Te faltan <b>' + (valor(ant) - v) + ' puntos</b> para alcanzar a ' + esc(ant.jugador) + '.';
     return '<div class="cl-yo"><small>' + titulo + '</small><div class="cl-yo-g"><b>' + (i + 1) + '.º</b><span>' + v + ' ' + etiquetaPts + '</span></div><p>' + linea + '</p></div>';
   }
+  // Suma de resultados: golpes netos sobre el par. «puntos» va con el signo cambiado, así que el golpe de cada jugador es −puntos.
+  const golpes = f => -f.puntos, sg = n => (typeof ligaSigno === 'function' ? ligaSigno(n) : String(n));
+  const nGolpes = n => n + (n === 1 ? ' golpe' : ' golpes');
+  function tarjetaPosicionSuma(r, titulo){
+    const filas = r.tabla, yo = filas.find(f => soyYo(f.jugador));
+    if(!yo){
+      const sp = (r.sinPuesto || []).find(f => soyYo(f.jugador));
+      return '<div class="cl-yo cl-yo-no"><small>' + titulo + '</small><p>' + (sp ? 'Has jugado ' + sp.jugadas + ' de ' + r.total + ' jornadas y ya no llegas al mínimo de ' + (r.l.minimo || 0) + ': no tienes puesto.' : 'Todavía no has jugado ninguna jornada aquí.') + '</p></div>';
+    }
+    const i = filas.indexOf(yo), v = golpes(yo), ant = filas[i - 1], sig = filas[i + 1];
+    let linea;
+    if(ant && golpes(ant) === v) linea = 'Mismo total que <b>' + esc(ant.jugador) + '</b>. ' + DESEMPATE_LIGA;
+    else if(sig && golpes(sig) === v) linea = (i === 0 ? 'Vas líder con' : 'Vas por delante, con') + ' el mismo total que <b>' + esc(sig.jugador) + '</b>. ' + DESEMPATE_LIGA;
+    else if(i === 0) linea = sig ? 'Vas líder, <b>' + nGolpes(golpes(sig) - v) + '</b> por delante de ' + esc(sig.jugador) + '.' : 'Vas líder.';
+    else linea = 'Te faltan <b>' + nGolpes(v - golpes(ant)) + '</b> para alcanzar a ' + esc(ant.jugador) + '.';
+    return '<div class="cl-yo"><small>' + titulo + '</small><div class="cl-yo-g"><b>' + (i + 1) + '.º</b><span>' + sg(v) + ' golpes</span></div><p>' + linea + '</p></div>';
+  }
+  function textoSuma(l){
+    const n = Math.min(l.cuentan || l.jornadas.length, l.jornadas.length), t = l.jornadas.length;
+    const r = l.regla || 'todas';
+    const cuenta = r === 'mejores' ? 'Cuentan tus ' + n + ' mejores jornadas de ' + t + '.' : r === 'peor' ? 'Se quita tu peor jornada de ' + t + '.'
+      : r === 'primeras' ? 'Cuentan tus ' + n + ' primeras jornadas de ' + t + '.' : r === 'fijas' ? 'Cuentan las jornadas elegidas.' : 'Cuentan todas las jornadas.';
+    return cuenta + ' Gana el total más bajo.';
+  }
+  function sinPuestoHtml(r){
+    if(!r.sinPuesto || !r.sinPuesto.length) return '';
+    const m = r.l.minimo || 0;
+    return '<div class="cl-sinpuesto"><div class="cl-sp-t">Sin puesto · menos de ' + m + (m === 1 ? ' jornada' : ' jornadas') + '</div><p>Para clasificar hay que haber jugado al menos ' + m + (m === 1 ? ' jornada.' : ' jornadas.') + '</p>'
+      + r.sinPuesto.map(f => '<div class="cl-sp-f"><span>' + esc(f.jugador) + (soyYo(f.jugador) ? ' · TÚ' : '') + '</span><span>jugadas ' + f.jugadas + ' de ' + r.total + '</span></div>').join('') + '</div>';
+  }
   // Podio (1.º más alto, luego 2.º y 3.º) y, aparte, el resto desde el 4.º. «TÚ» se marca igual en los dos sitios; los empatados lo dicen.
-  function podioYLista(filas, valor){
+  function podioYLista(filas, valor, op){
+    op = op || {};
+    const jug = f => (op.total && f.jugadas < op.jugadasJ ? '<small class="cl-jug">jugadas ' + f.jugadas + ' de ' + op.total + '</small>' : '');
     const emp = i => (i > 0 && valor(filas[i]) === valor(filas[i - 1])) || (i < filas.length - 1 && valor(filas[i]) === valor(filas[i + 1]));
     const celda = (i, cls) => { const f = filas[i]; if(!f) return '<div class="cl2-vacio"></div>'; const yo = soyYo(f.jugador);
-      return '<div class="cl2-pc ' + cls + (yo ? ' cl2-soy' : '') + '">' + (yo ? '<em>TÚ</em>' : '') + '<i>' + (i + 1) + '</i><b>' + esc(f.jugador) + '</b><span>' + valor(f) + '</span><small>' + (emp(i) ? 'EMPATE' : 'PUNTOS') + '</small></div>'; };
+      return '<div class="cl2-pc ' + cls + (yo ? ' cl2-soy' : '') + '">' + (yo ? '<em>TÚ</em>' : '') + '<i>' + (i + 1) + '</i><b>' + esc(f.jugador) + '</b><span>' + valor(f) + '</span><small>' + (emp(i) ? 'EMPATE' : (op.etiqueta || 'PUNTOS')) + '</small>' + jug(f) + '</div>'; };
     let h = '<div class="cl2-pod">' + celda(1, 'p2') + celda(0, 'p1') + celda(2, 'p3') + '</div>';
     if(filas.length > 3){
       h += '<div class="cl2-lis"><div class="cl2-e">DEL 4.º EN ADELANTE</div>' + filas.slice(3).map((f, k) => { const yo = soyYo(f.jugador);
-        return '<div class="cl2-f' + (yo ? ' cl2-soy' : '') + '"><i>' + (k + 4) + '</i><b>' + esc(f.jugador) + (yo ? '<em>TÚ</em>' : '') + '</b><span>' + valor(f) + '</span></div>'; }).join('') + '</div>';
+        return '<div class="cl2-f' + (yo ? ' cl2-soy' : '') + '"><i>' + (k + 4) + '</i><b>' + esc(f.jugador) + (yo ? '<em>TÚ</em>' : '') + jug(f) + '</b><span>' + valor(f) + '</span></div>'; }).join('') + '</div>';
     }
     return h;
   }
@@ -130,22 +164,24 @@
       vista.code = (orden[0] || { l: ligas[0] }).l.code;
     }
     const r = datos[vista.code];
-    const stb = r.l.formato === 'stableford';
-    const valor = f => f.puntos;
+    const stb = r.l.formato === 'stableford', suma = r.l.formato === 'suma';
+    const valor = suma ? (f => sg(golpes(f))) : (f => f.puntos);
     const opciones = ligas.map(l => '<option value="' + esc(l.code) + '"' + (l.code === vista.code ? ' selected' : '') + '>' + esc(l.nombre) + '</option>').join('');
     let h = '<label class="cl-sel"><small>LIGA</small><select id="clSel">' + opciones + '</select></label>';
     if(vista.detalle){
-      h += '<h2 class="cl-h2">Puntos por jornada</h2><p class="cl-sub">' + (stb ? 'Puntos Stableford' : 'Puntos por puesto (neto, con hándicap): 25 · 18 · 15 · 12 · 10 · 8 · 6 · 4 · 2 · 1') + '</p>';
-      h += r.tabla.map((f, i) => '<div class="cl-fila cl-fila-d' + (soyYo(f.jugador) ? ' cl-soy' : '') + '"><div class="cl-fila-top"><span class="cl-pos">' + (i + 1) + '</span><b>' + esc(f.jugador) + '</b><span class="cl-pt">' + f.puntos + '</span></div><div class="cl-chips">'
-        + r.l.jornadas.map(j => { const x = (r.res[j.n] || []).find(z => z.jugador === f.jugador); const desc = f.descartadas.some(d => d.n === j.n); return '<span class="cl-chip' + (x ? (desc ? ' no' : ' ok') : ' no') + '">J' + j.n + ' ' + (x ? x.puntos : '–') + '</span>'; }).join('') + '</div></div>').join('');
+      h += '<h2 class="cl-h2">' + (suma ? 'Resultado por jornada' : 'Puntos por jornada') + '</h2><p class="cl-sub">' + (suma ? 'Golpes netos sobre el par de cada jornada. ' + textoSuma(r.l) : stb ? 'Puntos Stableford' : 'Puntos por puesto (neto, con hándicap): 25 · 18 · 15 · 12 · 10 · 8 · 6 · 4 · 2 · 1') + '</p>';
+      h += r.tabla.map((f, i) => '<div class="cl-fila cl-fila-d' + (soyYo(f.jugador) ? ' cl-soy' : '') + '"><div class="cl-fila-top"><span class="cl-pos">' + (i + 1) + '</span><b>' + esc(f.jugador) + '</b><span class="cl-pt">' + (suma ? sg(golpes(f)) : f.puntos) + '</span></div><div class="cl-chips">'
+        + r.l.jornadas.map(j => { const x = (r.res[j.n] || []).find(z => z.jugador === f.jugador); const desc = f.descartadas.some(d => d.n === j.n); return '<span class="cl-chip' + (x ? (desc ? ' no' : ' ok') : ' no') + '">J' + j.n + ' ' + (x ? (suma ? sg(-x.puntos) : x.puntos) : '–') + '</span>'; }).join('') + '</div></div>').join('');
       h += '<button type="button" class="cl-btn" id="clVolverD">‹ VOLVER</button>';
       return h;
     }
     h += '<p class="cl-sub">Jornadas jugadas: ' + r.jugadasJ + ' de ' + r.total + (r.terminada ? ' · liga terminada' : '') + '</p>';
-    if(!r.tabla.length) return h + '<div class="cl-vacio-msg">Los puntos empiezan a contar cuando se juegue la primera jornada.</div>';
-    h += tarjetaPosicion(r.tabla, valor, 'TU POSICIÓN · JORNADA ' + r.jugadasJ + ' DE ' + r.total, 'puntos', DESEMPATE_LIGA);
-    h += podioYLista(r.tabla, valor);
-    h += '<button type="button" class="cl-btn" id="clDetalle">VER PUNTOS POR JORNADA</button>';
+    if(suma) h += '<p class="cl-sub">' + esc(textoSuma(r.l)) + '</p>';
+    if(!r.tabla.length) return h + '<div class="cl-vacio-msg">' + (suma ? 'Los resultados empiezan a contar cuando se juegue la primera jornada.' : 'Los puntos empiezan a contar cuando se juegue la primera jornada.') + '</div>';
+    h += suma ? tarjetaPosicionSuma(r, 'TU POSICIÓN · JORNADA ' + r.jugadasJ + ' DE ' + r.total) : tarjetaPosicion(r.tabla, valor, 'TU POSICIÓN · JORNADA ' + r.jugadasJ + ' DE ' + r.total, 'puntos', DESEMPATE_LIGA);
+    h += podioYLista(r.tabla, valor, suma ? { etiqueta: 'GOLPES', jugadasJ: r.jugadasJ, total: r.total } : null);
+    if(suma) h += sinPuestoHtml(r);
+    h += '<button type="button" class="cl-btn" id="clDetalle">' + (suma ? 'VER RESULTADO POR JORNADA' : 'VER PUNTOS POR JORNADA') + '</button>';
     return h;
   }
 

@@ -21,7 +21,7 @@
       ['Rondas', f.jornadas + ' · ' + dia.toLowerCase() + (fecha ? ' desde el ' + fecha : '')],
       ['Campo', campo + ' · ' + (f.hoyos === 9 ? '9 hoyos' : '18 hoyos')],
       ['Salida', (f.salida === 'tiro' ? 'Al tiro' : 'Por el hoyo ' + (f.hoyoInicio || 1)) + ' · ' + (f.hora || '')],
-      ['Formato', f.formato === 'stableford' ? 'Stableford' : 'Stroke Play (puntos F1)']
+      ['Formato', f.formato === 'suma' ? 'Suma de resultados' + (f.regla === 'mejores' ? ' · ' + Math.min(f.cuentan, f.jornadas) + ' mejores de ' + f.jornadas : (f.regla === 'peor' ? ' · se quita la peor' : '')) : (f.formato === 'stableford' ? 'Stableford' : 'Stroke Play (puntos F1)')]
     ];
     return '<div class="lgp-res"><div class="lgp-res-t"><b>' + esc(f.nombre || 'Tu liga') + '</b></div>'
       + filas.map(function(r){ return '<div class="lgp-res-f"><span>' + r[0] + '</span><b>' + esc(r[1]) + '</b></div>'; }).join('') + '</div>';
@@ -68,6 +68,8 @@
     // insignias «Recomendado»
     var bs = body.querySelector('[data-formato="stroke"]'); if(bs) bs.insertAdjacentHTML('beforeend', '<i class="lgp-rec">Recomendado</i>');
     var bt = body.querySelector('[data-regla="todas"]'); if(bt) bt.insertAdjacentHTML('beforeend', '<i class="lgp-rec">Recomendado</i>');
+    var bn = body.querySelector('[data-formato="suma"]'); if(bn) bn.insertAdjacentHTML('beforeend', '<i class="lgp-rec">Nuevo</i>');
+    avisosPaso1(body, f);
     if(acciones){ acciones.classList.add('lgp-oculto'); body.appendChild(acciones); }
     var pie = document.createElement('div'); pie.className = 'lgp-pie';
     pie.innerHTML = '<button type="button" class="lgp-atras" id="lgpAtras">‹ ' + (paso === 1 ? 'Cancelar' : 'Atrás') + '</button>'
@@ -89,6 +91,31 @@
     var cr = document.getElementById('lgpCrear');
     if(cr) cr.addEventListener('click', function(){ document.getElementById('lgCrear').click(); });
     var tit = document.getElementById('ligaTitulo'); if(tit) tit.textContent = 'Crear liga';
+  }
+  // Paso 1: cómo quedan los grupos y quién no tiene cuenta (sin cuenta se juega, pero no se puntúa). Sin ningún número fijo de jugadores.
+  function avisosPaso1(body, f){
+    var d1 = body.querySelector('.lgp-p[data-p="1"]'), lista = d1 && d1.querySelector('.lg-jugs');
+    if(!d1 || !lista || !f) return;
+    var viejo = d1.querySelectorAll('.lgp-av'); for(var i = 0; i < viejo.length; i++) viejo[i].remove();
+    var h = '';
+    if((f.jugadores || []).length > 4){
+      h += '<div class="lgp-av grupos">Grupos de 4 jugadores (si sobran, de 3). ' + (f.salida === 'tiro' ? 'Salen todos a la vez, cada grupo por un hoyo distinto.' : 'Salidas cada 10 minutos desde la primera hora.') + '</div>';
+    }
+    var sin = typeof ligaSinCuenta === 'function' ? ligaSinCuenta(f.jugadores) : null;
+    if(sin && sin.length){
+      h += '<div class="lgp-av cuenta"><b>⚠ ' + sin.length + (sin.length === 1 ? ' jugador no tiene cuenta' : ' jugadores no tienen cuenta') + '</b>'
+        + (sin.length === 1 ? 'Juega, pero NO puntúa en la clasificación. Pídele que se haga la cuenta antes de la primera jornada:' : 'Juegan, pero NO puntúan en la clasificación. Pídeles que se hagan la cuenta antes de la primera jornada:')
+        + '<ul>' + sin.map(function(n){ return '<li>' + esc(n) + '</li>'; }).join('') + '</ul></div>';
+      var btns = lista.querySelectorAll('.lg-jug');
+      for(var k = 0; k < btns.length; k++){
+        if(sin.indexOf(btns[k].dataset.n) < 0) continue;
+        var sp = btns[k].querySelector('span'); if(sp && !sp.querySelector('.lgp-sc')) sp.insertAdjacentHTML('beforeend', '<em class="lgp-sc">SIN CUENTA</em>');
+      }
+    }
+    if(h) lista.insertAdjacentHTML('beforebegin', h);
+    if(typeof ligaConCuentaCargar === 'function' && typeof ligaConCuentaSet === 'function' && ligaConCuentaSet() === undefined){
+      ligaConCuentaCargar().then(function(){ if(document.body.contains(lista) && ligaConCuentaSet()) avisosPaso1(body, f); });
+    }
   }
   function irA(){
     var n = document.getElementById('lgNombre'); if(n && typeof ligaForm !== 'undefined' && ligaForm) ligaForm.nombre = n.value;
@@ -144,7 +171,7 @@
       return '<div class="' + cl + '"><i>' + (pos === '–' ? '' : pos + '.º') + '</i><div><b>' + esc(nom) + '</b><small>' + (yoC && nom === yoC ? '<em>Tú</em> · ' : '') + pr + (pr === '1' ? ' jugada' : ' jugadas') + '</small></div><strong>' + pts + '</strong></div>';
     });
     var N = 5, caja = document.createElement('div'); caja.className = 'lgv-cla';
-    caja.innerHTML = '<div class="lgv-cab"><span>Jugador</span><span>Puntos</span></div>' + lis.map(function(h, i){ return i < N ? h : h.replace('lgv-fila', 'lgv-fila mas'); }).join('')
+    caja.innerHTML = '<div class="lgv-cab"><span>Jugador</span><span>' + (l && l.formato === 'suma' ? 'Golpes' : 'Puntos') + '</span></div>' + lis.map(function(h, i){ return i < N ? h : h.replace('lgv-fila', 'lgv-fila mas'); }).join('')
       + (lis.length > N ? '<button type="button" class="lgv-mas" id="lgvMas">Ver los ' + lis.length + ' jugadores <b>›</b></button>' : '');
     var tw = body.querySelector('.lg-tabla-w');
     if(tw){
