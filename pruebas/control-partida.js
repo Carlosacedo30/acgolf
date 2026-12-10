@@ -10,7 +10,7 @@
   const nombre = n => String(n || '').trim().replace(/\s+/g, ' ');
   const pantallaInicio = () => document.querySelector('.screen.active[data-screen="0"]');
   let lista = [];                 // partidas con marcadores del grupo, recientes
-  let ov = null, vista = { t: 'lista' }, datos = null, msg = '', hoyoSel = null;
+  let ov = null, vista = { t: 'lista' }, datos = null, msg = '', hoyoSel = null, resumen = {};
 
   // ---------- datos ----------
   const total = r => (/-9v?$/.test(String(r && r.course_id || '')) ? 9 : 18);
@@ -20,7 +20,7 @@
       if(!window.miPerfilId || !esAdmin()) return;
       const { data, error } = await sb().from('rounds').select('code,round_name,course_id,course_name,match_groups,updated_at').order('updated_at', { ascending: false }).limit(8);
       if(error || !Array.isArray(data)) return;
-      const limite = Date.now() - 4 * 86400000, out = [];
+      const limite = Date.now() - 2 * 86400000, out = [];   // Carlos 10-dic: salen las partidas de los últimos 2 días y se quitan solas (ya estarán cerradas)
       for(const r of data){
         if(!r.course_id || new Date(r.updated_at).getTime() < limite || !grupos(r).length) continue;
         if(window.acgolfModoMarcador){ await window.acgolfModoMarcador.cargar(r.code); if(!window.acgolfModoMarcador.con(r.code)) continue; }
@@ -34,11 +34,31 @@
     let a = document.getElementById('cpAviso'); if(!a){ a = document.createElement('div'); a.id = 'cpAviso'; document.body.appendChild(a); }
     a.textContent = t; a.classList.add('on'); clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove('on'), 4500);
   }
+  const quien = r => grupos(r).reduce((t, x) => t + x.g.players.length, 0);
+  async function resumenes(){
+    resumen = {};
+    try {
+      const codes = lista.map(r => r.code);
+      const [va, en] = await Promise.all([sb().from('tarjetas_validadas').select('round_code,grupo,jugador_idx').in('round_code', codes), sb().from('entregas').select('round_code,grupo,jugador_idx').in('round_code', codes)]);
+      const set = {}; [].concat(va.data || [], en.data || []).forEach(x => { (set[x.round_code] = set[x.round_code] || new Set()).add(x.grupo + ':' + x.jugador_idx); });
+      lista.forEach(r => { const ok = new Set(); grupos(r).forEach(({ g, i }) => g.players.forEach((_, k) => { if(set[r.code] && set[r.code].has(i + ':' + k)) ok.add(i + ':' + k); })); resumen[r.code] = ok.size; });
+    } catch(e){}
+  }
+  const diaTxt = f => { const d = new Date(f), h = new Date(), ayer = new Date(Date.now() - 86400000); const m = x => x.getFullYear() * 400 + x.getMonth() * 32 + x.getDate(); return m(d) === m(h) ? 'Hoy' : m(d) === m(ayer) ? 'Ayer' : ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][d.getDay()]; };
+  function pintarPartidas(){
+    asegurar(); vista = { t: 'partidas' };
+    ov.innerHTML = cabecera('Volver') + '<h1>CONTROL DE PARTIDA</h1><p class="cp-sub">Las partidas de los últimos 2 días. Después se quitan solas.</p>'
+      + lista.map((r, i) => { const n = quien(r), c = resumen[r.code] || 0, fin = n > 0 && c >= n;
+        return '<button type="button" class="cp-card" data-cp="partida" data-i="' + i + '"><div class="cp-gr"><b>' + esc(r.round_name || 'Partida') + '</b><span class="cp-tag' + (fin ? ' cp-fin' : '') + '">' + (fin ? 'TERMINADA' : diaTxt(r.updated_at).toUpperCase()) + '</span></div>'
+          + '<small>' + (r.course_name ? esc(r.course_name) + ' · ' : '') + grupos(r).length + (grupos(r).length === 1 ? ' grupo' : ' grupos') + ' · ' + n + (n === 1 ? ' jugador' : ' jugadores') + '</small>'
+          + '<small>' + (fin ? 'Todas las tarjetas cerradas' : c + ' de ' + n + ' tarjetas cerradas') + '</small></button>'; }).join('');
+    ov.hidden = false;
+  }
   async function entrar(){
     if(!esAdmin()) return;
     await cargarLista();
-    if(!lista.length) return aviso('Ahora no hay ninguna partida con marcadores de los últimos 4 días.');
-    abrir(lista[0].code);
+    if(!lista.length) return aviso('Ahora no hay ninguna partida con marcadores de los últimos 2 días.');
+    await resumenes(); datos = null; pintarPartidas();
   }
   async function cargarPartida(code){
     const q = (t, cols) => sb().from(t).select(cols).eq('round_code', code);
@@ -106,9 +126,15 @@
 
   // ---------- acciones ----------
   document.addEventListener('click', async ev => {
-    const b = ev.target.closest && ev.target.closest('#cpOv [data-cp]'); if(!b || !datos) return;
+    const b = ev.target.closest && ev.target.closest('#cpOv [data-cp]'); if(!b) return;
+    if(vista.t === 'partidas'){
+      if(b.dataset.cp === 'atras'){ ov.hidden = true; vista = { t: 'lista' }; return; }
+      if(b.dataset.cp === 'partida'){ const r = lista[+b.dataset.i]; if(r) await abrir(r.code); }
+      return;
+    }
+    if(!datos) return;
     const a = b.dataset.cp, code = datos.r.code; msg = '';
-    if(a === 'atras'){ hoyoSel = null; vista = vista.t === 'tarjeta' ? { t: 'grupo', g: vista.g } : vista.t === 'grupo' ? { t: 'lista' } : null; if(!vista){ ov.hidden = true; vista = { t: 'lista' }; cargarLista(); return; } return pintar(); }
+    if(a === 'atras'){ hoyoSel = null; vista = vista.t === 'tarjeta' ? { t: 'grupo', g: vista.g } : vista.t === 'grupo' ? { t: 'lista' } : null; if(!vista){ if(lista.length){ await resumenes(); datos = null; return pintarPartidas(); } ov.hidden = true; vista = { t: 'lista' }; cargarLista(); return; } return pintar(); }
     if(a === 'grupo'){ vista = { t: 'grupo', g: +b.dataset.g }; return pintar(); }
     if(a === 'tarjeta'){ if(ev.target.closest('[data-cp="retirar"]')) return; hoyoSel = null; vista = { t: 'tarjeta', g: vista.g, i: +b.dataset.i }; return pintar(); }
     if(a === 'hoyo'){ hoyoSel = +b.dataset.h === hoyoSel ? null : +b.dataset.h; return pintar(); }

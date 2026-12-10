@@ -37,3 +37,7 @@
 
 #cpAviso{ position:fixed; left:16px; right:16px; bottom:110px; z-index:2147483000; padding:14px 16px; border-radius:16px; background:#111B33; border:1.5px solid #D9BE7A; color:#F4F1E8; font:700 16px/1.25 Barlow,system-ui,Arial,sans-serif; text-align:center; opacity:0; pointer-events:none; transition:opacity .2s; }
 #cpAviso.on{ opacity:1; }
+
+#cpOv .cp-tag.cp-fin{ padding:3px 9px; border-radius:999px; background:linear-gradient(180deg,#E9CF8C,#C9A54A); color:#111316; border-color:transparent; }
+#cpOv .cp-card small{ display:block; }
+#cpOv .cp-card small + small{ margin-top:2px; }

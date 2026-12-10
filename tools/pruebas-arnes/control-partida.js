@@ -13,11 +13,12 @@ const PUERTO = process.argv[2] || '8836', CAP = process.argv[3];
     window.__rpc = [];
     const nom = ['Pedro Ruiz','Luis Gómez','Ana Torres','Jorge Díaz','Marta León','Raúl Mena','Sofía Vega','Íñigo Paz','Acedo Carlos','Elena Rey','Pablo Soto','Rosa Gil'];
     const mg = [0,1,2].map(i => ({ time: ['08:40','08:48','08:56'][i], players: nom.slice(i*4, i*4+4), handicaps: [10,12,14,16], scores: i === 2 ? { 0:{1:'5',2:'4',3:'6',4:'4',5:'5',6:'5',7:'4'}, 1:{1:'4',2:'4',3:'5',4:'3',5:'4',6:'4',7:'5'}, 2:{1:'5',2:'4',3:'6',4:'3',5:'5'}, 3:{1:'6',2:'5',3:'5',4:'4',5:'6',6:'5',7:'6'} } : {} }));
+    const otras = [{ code: 'AYER01', round_name: 'Liga mié 9 dic', course_id: 'hato-verde-9', course_name: 'Club Hato Verde (9 hoyos)', match_groups: [{ time: '09:00', players: ['Ana Torres','Jorge Díaz'], handicaps: [10,12], scores: {} }], updated_at: new Date(Date.now() - 30*3600000).toISOString() }];
     const db = { rounds: [{ code: 'DEMO28', round_name: 'PRUEBA liga', course_id: 'hato-verde', course_name: 'Club Hato Verde', match_groups: mg, updated_at: new Date().toISOString() }],
       marcas: [], marcadores: [0,1,2].flatMap(g => [0,1,2,3].map(i => ({ grupo: g, jugador_idx: i, marcador_idx: (i+1)%4 }))), tarjetas_validadas: [{ grupo: 2, jugador_idx: 3 }], entregas: [] };
-    window.__db = db;
-    const q = t => { const f = {}; const o = { select: () => o, order: () => o, limit: () => o, eq: (k, v) => { f[k] = v; return o; }, maybeSingle: () => Promise.resolve({ data: t === 'rounds' ? db.rounds[0] : null, error: null }),
-      then: (ok) => ok({ data: t === 'rounds' ? db.rounds : db[t], error: null }) }; return o; };
+    window.__db = db; window.__otras = otras;
+    const q = t => { const f = {}; const o = { select: () => o, order: () => o, limit: () => o, eq: (k, v) => { f[k] = v; return o; }, in: () => o, maybeSingle: () => Promise.resolve({ data: t === 'rounds' ? db.rounds[0] : null, error: null }),
+      then: (ok) => ok({ data: t === 'rounds' ? db.rounds.concat(otras) : db[t], error: null }) }; return o; };
     window.initSupabase = () => ({ from: q, rpc: async (fn, a) => {
       window.__rpc.push([fn, a]);
       const g = db.rounds[0].match_groups[a.p_grupo];
@@ -35,6 +36,10 @@ const PUERTO = process.argv[2] || '8836', CAP = process.argv[3];
   chk('fila «Control de partida» en Cuenta → Administrador', await p.evaluate(() => { const f = document.querySelector('.mo-admin [data-cp]'); return !!f && !f.hidden && !document.querySelector('.mo-admin').hidden; }));
   chk('ya no sale en el Inicio', await p.evaluate(() => !document.querySelector('#cpInicio')));
   await p.evaluate(() => { document.querySelector('.mo-admin [data-cp]').click(); }); await p.waitForTimeout(900);
+  if(CAP){ await p.evaluate(() => { window.__db.tarjetas_validadas.push({ round_code: 'AYER01', grupo: 0, jugador_idx: 0 }, { round_code: 'AYER01', grupo: 0, jugador_idx: 1 }); window.acgolfControlPartida.entrar(); }); await p.waitForTimeout(700); await limpia(); await p.screenshot({ path: '/tmp/cp0.png' }); await p.evaluate(() => { window.__db.tarjetas_validadas.splice(-2, 2); window.acgolfControlPartida.entrar(); }); await p.waitForTimeout(700); }
+  chk('sale la lista de partidas (2)', await p.evaluate(() => document.querySelectorAll('#cpOv [data-cp="partida"]').length === 2));
+  chk('cada partida dice grupos y jugadores', await p.evaluate(() => /jugadores/.test(document.querySelector('#cpOv [data-cp="partida"]').textContent) && /grupos/.test(document.querySelector('#cpOv [data-cp="partida"]').textContent)));
+  await p.click('#cpOv [data-cp="partida"][data-i="0"]'); await p.waitForTimeout(600);
   if(CAP){ await limpia(); await p.screenshot({ path: '/tmp/cp1.png' }); }
   chk('lista de 3 grupos', await p.evaluate(() => document.querySelectorAll('#cpOv .cp-card').length === 3));
   await p.click('#cpOv [data-cp="grupo"][data-g="2"]'); await p.waitForTimeout(300);
@@ -70,7 +75,7 @@ const PUERTO = process.argv[2] || '8836', CAP = process.argv[3];
   await p.waitForTimeout(1200);
   chk('un jugador normal no ve la fila', await p.evaluate(() => { const f = document.querySelector('.mo-admin [data-cp]'); return !f || f.hidden || document.querySelector('.mo-admin').hidden; }));
   // sin partidas recientes: sale un aviso y no se abre nada
-  await p.evaluate(() => { window.miPerfil = { player_name: 'Acedo Carlos', es_admin: true, grupo_tipo: 'liga' }; window.__db.rounds[0].updated_at = '2020-01-01T00:00:00Z'; document.getElementById('cpOv').hidden = true; });
+  await p.evaluate(() => { window.miPerfil = { player_name: 'Acedo Carlos', es_admin: true, grupo_tipo: 'liga' }; window.__db.rounds[0].updated_at = '2020-01-01T00:00:00Z'; window.__otras[0].updated_at = '2020-01-01T00:00:00Z'; document.getElementById('cpOv').hidden = true; });
   await p.waitForTimeout(1200); await p.evaluate(() => { const f = document.querySelector('.mo-admin [data-cp]'); f.click(); }); await p.waitForTimeout(700);
   chk('sin partidas: sale el aviso', await p.evaluate(() => { const a = document.getElementById('cpAviso'); return !!a && a.classList.contains('on') && /no hay ninguna partida/i.test(a.textContent) && document.getElementById('cpOv').hidden; }));
   console.log('BIEN:', ok.length, ok.join(' | ')); console.log('MAL:', mal.length, mal.join(' | ')); console.log('Errores de la página:', errs.length, errs.slice(0, 3).join(' | '));
