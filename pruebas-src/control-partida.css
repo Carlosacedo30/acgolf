@@ -1,9 +1,4 @@
 /* Control de partida del administrador (dibujo aprobado por Carlos, 10-dic-2026). Estilo azul/oro de las pantallas que no son de marcar. */
-#cpInicio{ margin:10px 16px 0; }
-#cpInicio .cp-entrada{ display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; text-align:left; border-radius:20px; padding:14px 16px; margin:0 0 8px;
-  background:linear-gradient(160deg,#17233D,#0F1626); border:1px solid rgba(217,190,122,.45); color:#F4F1E8; font:800 17px Archivo,system-ui,Arial,sans-serif; letter-spacing:.03em; }
-#cpInicio .cp-entrada small{ display:block; color:#9AA3B0; font:600 14px Barlow,system-ui,Arial,sans-serif; letter-spacing:0; margin-top:2px; }
-#cpInicio .cp-entrada i{ color:#D9BE7A; font-style:normal; font-size:22px; }
 #cpOv{ position:fixed; inset:0; z-index:9000; background:#0A0C10; color:#F4F1E8; overflow:auto; -webkit-overflow-scrolling:touch;
   padding:calc(env(safe-area-inset-top,0px) + 14px) 16px calc(env(safe-area-inset-bottom,0px) + 40px); font-family:Barlow,system-ui,Arial,sans-serif; }
 #cpOv[hidden]{ display:none; }
@@ -39,3 +34,6 @@
 #cpOv .cp-teclas button{ background:#121620; border:1px solid rgba(217,190,122,.45); border-radius:14px; color:#F4F1E8; padding:14px 0; font:900 24px Archivo,system-ui,Arial,sans-serif; }
 #cpOv .cp-teclas button.quitar{ grid-column:span 5; font:800 15px Archivo,system-ui,Arial,sans-serif; color:#F4B9BD; border-color:#B3262E; padding:12px 0; }
 #cpOv .cp-msg{ margin-top:12px; color:#F4B9BD; font:700 15px Barlow,system-ui,Arial,sans-serif; }
+
+#cpAviso{ position:fixed; left:16px; right:16px; bottom:110px; z-index:2147483000; padding:14px 16px; border-radius:16px; background:#111B33; border:1.5px solid #D9BE7A; color:#F4F1E8; font:700 16px/1.25 Barlow,system-ui,Arial,sans-serif; text-align:center; opacity:0; pointer-events:none; transition:opacity .2s; }
+#cpAviso.on{ opacity:1; }

@@ -23,7 +23,7 @@
       + fila('data-mo-go', 'ayuda', 'Ayuda', 'Soporte, manual y reglas') + fila('data-mo-go', 'redes', 'Síguenos', 'Redes y reseña');
     const admin = document.createElement('div'); admin.className = 'lm-card mo-admin'; admin.hidden = true;
     admin.innerHTML = '<div class="mo-adm-cab"><span class="mo-adm-esc" aria-hidden="true">🛡</span><div><b>ADMINISTRADOR</b><span>Esto solo lo ven los administradores del grupo</span></div></div>'
-      + fila('data-de', 'miembros', 'Miembros', 'Quién está en el grupo') + fila('data-de', 'portada', 'Portada', 'Escudo, colores y campo')
+      + fila('data-cp', 'entrar', 'Control de partida', 'Retirar jugadores y corregir tarjetas') + fila('data-de', 'miembros', 'Miembros', 'Quién está en el grupo') + fila('data-de', 'portada', 'Portada', 'Escudo, colores y campo')
       + fila('data-de', 'ayudajug', 'Ayuda con un jugador', '') + fila('data-ir', 'ligas', 'Ligas', 'Crear y gestionar ligas') + fila('data-ir', 'normas', 'Normas de la liga', '');
     const dueno = document.createElement('div'); dueno.className = 'lm-card mo-dueno'; dueno.hidden = true;
     dueno.innerHTML = '<div class="lm-k">Solo el dueño de la app</div>' + fila('data-ir', 'super', 'Panel general', '');
@@ -62,6 +62,7 @@
     bloque.addEventListener('click', e => {
       const g = e.target.closest('[data-mo-go]'); if(g){ ir(g.dataset.moGo); return; }
       if(e.target.closest('[data-mo-salir]')){ const s = origDe('salir'); if(s) s.click(); return; }
+      if(e.target.closest('[data-cp]')){ if(window.acgolfControlPartida) window.acgolfControlPartida.entrar(); return; }
       const r = e.target.closest('[data-ir]'); if(r){ const o = bloque.querySelector('[data-lm="' + r.dataset.ir + '"]') || document.querySelector('[data-lm="' + r.dataset.ir + '"]'); if(o) o.click(); }
     });
 
@@ -73,11 +74,12 @@
       let hay = false;
       filas.forEach(f => {
         let ok;
-        if(f.dataset.de) ok = visible(origDe(f.dataset.de)) || !!(p.es_admin && origDe(f.dataset.de) && f.dataset.de === 'ayudajug' && false);
+        if(f.hasAttribute('data-cp')) ok = !!(p.es_admin || p.es_super) && !!window.acgolfControlPartida;
+        else if(f.dataset.de) ok = visible(origDe(f.dataset.de)) || !!(p.es_admin && origDe(f.dataset.de) && f.dataset.de === 'ayudajug' && false);
         else { const o = document.querySelector('[data-lm="' + f.dataset.ir + '"]'); ok = !!p.es_admin && !!o && !o.hidden && !(o.closest('[hidden]')); }
         f.hidden = !ok; if(ok) hay = true;
       });
-      admin.hidden = !(p.es_admin && hay);
+      admin.hidden = !((p.es_admin || p.es_super) && hay);
       const s = bloque.querySelector('[data-lm="super"]'); dueno.hidden = !(s && !s.hidden);
       // «Mi perfil»: si no hay nada que enseñar, la fila sobra
     }

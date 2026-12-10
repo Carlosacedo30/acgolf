@@ -26,14 +26,15 @@ const PUERTO = process.argv[2] || '8836', CAP = process.argv[3];
       if(fn === 'cerrar_tarjeta_admin'){ db.tarjetas_validadas.push({ grupo: a.p_grupo, jugador_idx: a.p_idx }); return { data: true, error: null }; }
       if(fn === 'apuntar_golpe_admin'){ g.scores[a.p_idx] = g.scores[a.p_idx] || {}; if(a.p_golpes == null) delete g.scores[a.p_idx][a.p_hoyo]; else g.scores[a.p_idx][a.p_hoyo] = String(a.p_golpes); return { data: true, error: null }; }
       return { data: null, error: null }; } });
-    window.miPerfil = { player_name: 'Acedo Carlos', es_admin: true }; window.miPerfilId = 'x';
+    window.miPerfil = { player_name: 'Acedo Carlos', es_admin: true, grupo_tipo: 'liga' }; window.miPerfilId = 'x';
     window.acgolfModoMarcador = { cargar: async () => {}, con: () => true };
   });
   const ok = [], mal = []; const limpia = () => p.evaluate(() => ['gpCartel','gpAro'].forEach(i => { const e = document.getElementById(i); if(e) e.remove(); }));
   const chk = (n, v) => (v ? ok : mal).push(n);
-  await p.evaluate(() => window.acgolfControlPartida.recargar()); await p.waitForTimeout(600);
-  chk('entrada en el Inicio', await p.evaluate(() => !!document.querySelector('#cpInicio .cp-entrada')));
-  await p.evaluate(() => window.acgolfControlPartida.abrir('DEMO28')); await p.waitForTimeout(500);
+  await p.evaluate(() => { const t = [...document.querySelectorAll('button,a,[role=tab]')].find(e => /cuenta/i.test(e.textContent) && e.offsetParent); if(t) t.click(); }); await p.waitForTimeout(1800);
+  chk('fila «Control de partida» en Cuenta → Administrador', await p.evaluate(() => { const f = document.querySelector('.mo-admin [data-cp]'); return !!f && !f.hidden && !document.querySelector('.mo-admin').hidden; }));
+  chk('ya no sale en el Inicio', await p.evaluate(() => !document.querySelector('#cpInicio')));
+  await p.evaluate(() => { document.querySelector('.mo-admin [data-cp]').click(); }); await p.waitForTimeout(900);
   if(CAP){ await limpia(); await p.screenshot({ path: '/tmp/cp1.png' }); }
   chk('lista de 3 grupos', await p.evaluate(() => document.querySelectorAll('#cpOv .cp-card').length === 3));
   await p.click('#cpOv [data-cp="grupo"][data-g="2"]'); await p.waitForTimeout(300);
@@ -66,7 +67,12 @@ const PUERTO = process.argv[2] || '8836', CAP = process.argv[3];
   // quien no es administrador no ve nada
   await p.evaluate(() => { window.miPerfil = { player_name: 'Luis', es_admin: false }; document.getElementById('cpOv').hidden = true; window.acgolfControlPartida.recargar(); });
   await p.waitForTimeout(500);
-  chk('un jugador normal no ve la entrada', await p.evaluate(() => !document.querySelector('#cpInicio')));
+  await p.waitForTimeout(1200);
+  chk('un jugador normal no ve la fila', await p.evaluate(() => { const f = document.querySelector('.mo-admin [data-cp]'); return !f || f.hidden || document.querySelector('.mo-admin').hidden; }));
+  // sin partidas recientes: sale un aviso y no se abre nada
+  await p.evaluate(() => { window.miPerfil = { player_name: 'Acedo Carlos', es_admin: true, grupo_tipo: 'liga' }; window.__db.rounds[0].updated_at = '2020-01-01T00:00:00Z'; document.getElementById('cpOv').hidden = true; });
+  await p.waitForTimeout(1200); await p.evaluate(() => { const f = document.querySelector('.mo-admin [data-cp]'); f.click(); }); await p.waitForTimeout(700);
+  chk('sin partidas: sale el aviso', await p.evaluate(() => { const a = document.getElementById('cpAviso'); return !!a && a.classList.contains('on') && /no hay ninguna partida/i.test(a.textContent) && document.getElementById('cpOv').hidden; }));
   console.log('BIEN:', ok.length, ok.join(' | ')); console.log('MAL:', mal.length, mal.join(' | ')); console.log('Errores de la página:', errs.length, errs.slice(0, 3).join(' | '));
   await b.close(); process.exit(mal.length || errs.length ? 1 : 0);
 })();

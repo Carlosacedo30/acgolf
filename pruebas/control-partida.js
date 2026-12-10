@@ -17,7 +17,7 @@
   const grupos = r => (Array.isArray(r && r.match_groups) ? r.match_groups : []).map((g, i) => ({ g, i })).filter(x => x.g && Array.isArray(x.g.players) && x.g.players.length);
   async function cargarLista(){
     try {
-      if(!window.miPerfilId || !esAdmin() || !pantallaInicio()) return pintarEntrada();
+      if(!window.miPerfilId || !esAdmin()) return;
       const { data, error } = await sb().from('rounds').select('code,round_name,course_id,course_name,match_groups,updated_at').order('updated_at', { ascending: false }).limit(8);
       if(error || !Array.isArray(data)) return;
       const limite = Date.now() - 4 * 86400000, out = [];
@@ -26,16 +26,19 @@
         if(window.acgolfModoMarcador){ await window.acgolfModoMarcador.cargar(r.code); if(!window.acgolfModoMarcador.con(r.code)) continue; }
         out.push(r);
       }
-      lista = out; pintarEntrada();
+      lista = out;
     } catch(e){}
   }
-  function pintarEntrada(){
-    const home = pantallaInicio();
-    let c = document.getElementById('cpInicio');
-    if(!home || !lista.length || !esAdmin()){ if(c) c.remove(); return; }
-    if(!c){ c = document.createElement('div'); c.id = 'cpInicio'; const ref = document.getElementById('tfAdmin') || document.getElementById('tfInicio'); if(ref && ref.parentNode === home) home.insertBefore(c, ref.nextSibling); else home.insertBefore(c, home.firstChild); }
-    c.innerHTML = lista.map((r, i) => '<button type="button" class="cp-entrada" data-i="' + i + '"><span>CONTROL DE PARTIDA<small>' + esc(r.round_name || 'Partida') + ' · ' + grupos(r).length + (grupos(r).length === 1 ? ' grupo' : ' grupos') + '</small></span><i>›</i></button>').join('');
-    c.querySelectorAll('.cp-entrada').forEach(b => b.onclick = () => abrir(lista[+b.dataset.i].code));
+  // Entrada desde Cuenta → Administrador (Carlos, 10-dic-2026 19:16): busca la partida de liga más reciente y abre su control
+  function aviso(t){
+    let a = document.getElementById('cpAviso'); if(!a){ a = document.createElement('div'); a.id = 'cpAviso'; document.body.appendChild(a); }
+    a.textContent = t; a.classList.add('on'); clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove('on'), 4500);
+  }
+  async function entrar(){
+    if(!esAdmin()) return;
+    await cargarLista();
+    if(!lista.length) return aviso('Ahora no hay ninguna partida con marcadores de los últimos 4 días.');
+    abrir(lista[0].code);
   }
   async function cargarPartida(code){
     const q = (t, cols) => sb().from(t).select(cols).eq('round_code', code);
@@ -140,7 +143,6 @@
       return refrescar();
     }
   });
-  window.acgolfControlPartida = { abrir, recargar: cargarLista, _estado: () => ({ lista, vista }) };
-  setInterval(() => { if(document.visibilityState === 'visible' && (!ov || ov.hidden)) cargarLista(); }, 60000);
+  window.acgolfControlPartida = { abrir, entrar, recargar: cargarLista, _estado: () => ({ lista, vista }) };
   setTimeout(cargarLista, 4200);
 })();
