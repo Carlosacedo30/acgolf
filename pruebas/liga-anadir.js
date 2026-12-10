@@ -16,14 +16,16 @@
       + (libres.length
         ? '<p class="la-t">¿Quién entra en «' + esc(l.nombre) + '»?</p><div class="la-lista">'
           + libres.map(n => '<button type="button" class="la-j" data-n="' + esc(n) + '"><b>' + esc(n) + '</b><span>hándicap ' + esc(String(ligaHcp(n) == null ? '–' : ligaHcp(n)).replace('.', ',')) + '</span></button>').join('') + '</div>'
-          + '<p class="la-nota">Entra con 0 puntos y suma desde su primera ronda. Las rondas ya jugadas no cambian.</p>'
+          + '<p class="la-nota">' + (l.formato === 'suma' ? 'Entra con las mismas reglas que los demás. Las rondas ya jugadas no cambian.' : 'Entra con 0 puntos y suma desde su primera ronda. Las rondas ya jugadas no cambian.') + '</p>'
         : '<p class="la-t">Todos los jugadores del grupo ya están en la liga.</p>')
       + '<button type="button" class="cd-mapa" id="laCerrar">' + (libres.length ? 'Cancelar' : 'Cerrar') + '</button></div>';
     ov.hidden = false;
     ov.querySelector('#laCerrar').onclick = cerrar;
     ov.querySelectorAll('.la-j').forEach(b => b.onclick = async () => {
       const n = b.dataset.n;
-      if(!await acgolfConfirmar('¿Añadir a ' + n + ' a la liga «' + l.nombre + '»?\nEntra con 0 puntos y suma desde su primera ronda.')) return;
+      // Que quepan en los grupos de la partida (sin decir ningún número: solo se avisa si no caben)
+      if(typeof MAX_GROUPS !== 'undefined' && Math.ceil((l.jugadores.length + 1) / 4) > MAX_GROUPS){ alert('No caben más jugadores en la partida de la liga.'); return; }
+      if(!await acgolfConfirmar('¿Añadir a ' + n + ' a la liga «' + l.nombre + '»?\n' + (l.formato === 'suma' ? 'Entra con las mismas reglas que los demás.' : 'Entra con 0 puntos y suma desde su primera ronda.'))) return;
       b.disabled = true;
       const client = typeof initSupabase === 'function' ? initSupabase() : null;
       if(!client){ alert('No hay conexión.'); b.disabled = false; return; }

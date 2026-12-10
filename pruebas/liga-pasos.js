@@ -15,7 +15,7 @@
     var nG = Math.ceil((f.jugadores || []).length / 4);
     var dia = f.dia === 0 ? 'Domingos' : 'Sábados';
     var campo = typeof ligaCampoCorto === 'function' ? ligaCampoCorto(f.campo) : '';
-    var fecha = ''; try { fecha = ligaFechaLarga(f.inicio); } catch(e){}
+    var fecha = ''; try { fecha = ligaFechaLarga(f.inicio).replace(/^[^,]+,\s*/, ''); } catch(e){}   // «12 de diciembre» (el día de la semana ya va delante)
     var filas = [
       ['Jugadores', (f.jugadores || []).length + (nG ? ' · ' + nG + (nG === 1 ? ' grupo' : ' grupos') : '')],
       ['Rondas', f.jornadas + ' · ' + dia.toLowerCase() + (fecha ? ' desde el ' + fecha : '')],
