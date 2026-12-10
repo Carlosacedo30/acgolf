@@ -440,7 +440,7 @@ function ligaPintarForm(){
         + '<input type="date" class="lg-cal-in" data-slot="' + j.slot + '" value="' + j.date + '" aria-label="Fecha de la jornada ' + j.n + '"></label>').join('') + '</div>'
     + (Object.keys(f.fechas).length ? '<button type="button" class="conv-link" id="lgFechasAuto">Volver a las fechas automáticas</button>' : '')
     + (f.jugadores.length ? '<div class="lg-aviso">Cada ronda es una partida con todos: ' + nGrupos + (nGrupos === 1 ? ' grupo' : ' grupos') + '. Los grupos se sortean en cada ronda.</div>' : '')
-    + (nGrupos > MAX_GROUPS ? '<div class="lg-aviso lg-mal">Sois más de ' + (MAX_GROUPS * 4) + ': una partida de la app admite ' + MAX_GROUPS + ' grupos de 4. Quita jugadores.</div>' : '')
+    + (nGrupos > MAX_GROUPS ? '<div class="lg-aviso lg-mal">No caben tantos jugadores en una partida de la app. Quita jugadores.</div>' : '')
     + '<div class="conv-actions"><button type="button" class="conv-btn primary" id="lgCrear">Crear la liga</button>'
     + '<button type="button" class="conv-link" id="lgCancelar">Cancelar</button></div>';
 
@@ -503,7 +503,7 @@ async function ligaCrear(){
   f.hora = document.getElementById('lgHora').value || '08:40';
   if(!f.nombre){ alert('Ponle un nombre a la liga.'); document.getElementById('lgNombre').focus(); return; }
   if(f.jugadores.length < 2){ alert('Elige al menos 2 jugadores.'); return; }
-  if(f.jugadores.length > MAX_GROUPS * 4){ alert('Sois más de ' + (MAX_GROUPS * 4) + ': una partida de la app admite ' + MAX_GROUPS + ' grupos de 4.'); return; }
+  if(f.jugadores.length > MAX_GROUPS * 4){ alert('No caben tantos jugadores en una partida de la app.'); return; }
   if(!f.inicio || f.inicio < ligaHoy()){ alert('La primera jornada tiene que ser hoy o más adelante.'); return; }
   const cal = ligaCalendario(f.inicio, f.jornadas, f.campo, f.cada, f.fechas, f.salida);
   if(cal.some(j => j.date < ligaHoy())){ alert('Hay alguna jornada con fecha pasada. Revisa el calendario.'); return; }

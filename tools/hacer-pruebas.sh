@@ -50,8 +50,8 @@ grep -q qjtsjcfalettgvrlwwnr pruebas/js/rondas-compartidas.js || { echo "ERROR: 
 if grep -rq svnkgmbfanwftncopqjg pruebas/js/rondas-compartidas.js; then echo "ERROR: pruebas apunta a la base REAL"; exit 1; fi
 
 # Partidas de hasta 8 grupos de 4 (32 jugadores) en la versión de pruebas
-sed -i "s#const MAX_GROUPS = 4;#const MAX_GROUPS = 8;#" pruebas/js/players.js
-grep -q "const MAX_GROUPS = 8;" pruebas/js/players.js || { echo "ERROR: no se cambió el número de grupos"; exit 1; }
+sed -i "s#const MAX_GROUPS = 4;#const MAX_GROUPS = 13;#" pruebas/js/players.js
+grep -q "const MAX_GROUPS = 13;" pruebas/js/players.js || { echo "ERROR: no se cambió el número de grupos"; exit 1; }
 
 # Enlaces de convocatoria apuntando a la versión de pruebas
 sed -i "s#https://carlosacedo30.github.io/acgolf/'#https://carlosacedo30.github.io/acgolf/pruebas/'#" pruebas/js/convocatoria.js
@@ -1435,6 +1435,8 @@ rep("'<td class=\"lg-pts\">' + c.puntos + '</td><td>' + c.validas + '</td><td>' 
 rep("'<s>R' + x.n + ' · ' + x.v + (l.formato === 'stableford' ? '' : ' pts') + '</s>'", "'<s>R' + x.n + ' · ' + (l.formato === 'suma' ? ligaSigno(-x.v) : x.v) + (l.formato === 'stableford' || l.formato === 'suma' ? '' : ' pts') + '</s>'")
 rep("'<div class=\"lg-aviso\">PR = rondas válidas. Mejor, Promedio y Dif. hcp en puntos Stableford (36 = jugar a tu hándicap). A igual puntuación gana el hándicap más bajo.'", "'<div class=\"lg-aviso\">' + (l.formato === 'suma' ? 'PR = rondas válidas. Golpes netos sobre el par: gana el total más bajo. A igual total gana el hándicap más bajo.' : 'PR = rondas válidas. Mejor, Promedio y Dif. hcp en puntos Stableford (36 = jugar a tu hándicap). A igual puntuación gana el hándicap más bajo.')")
 rep("window.acgolfLigaComp = { nombre: l.nombre, stb: l.formato === 'stableford',", "window.acgolfLigaComp = { nombre: l.nombre, stb: l.formato === 'stableford', suma: l.formato === 'suma',")
+rep("'<div class=\"lg-aviso lg-mal\">Sois más de ' + (MAX_GROUPS * 4) + ': una partida de la app admite ' + MAX_GROUPS + ' grupos de 4. Quita jugadores.</div>'", "'<div class=\"lg-aviso lg-mal\">No caben tantos jugadores en una partida de la app. Quita jugadores.</div>'")
+rep("alert('Sois más de ' + (MAX_GROUPS * 4) + ': una partida de la app admite ' + MAX_GROUPS + ' grupos de 4.');", "alert('No caben tantos jugadores en una partida de la app.');")
 open(p, 'w', encoding='utf-8').write(s)
 
 p = 'pruebas/index.html'

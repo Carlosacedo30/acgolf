@@ -115,14 +115,12 @@
 
   // ---------- Vistas ----------
   function vClasif(D){
-    // Con más de 8 jugadores (liga grande) salen de 8 en 8 y cambian solos cada 8 s: «Puestos 9 a 16 de 30» (norma de Carlos, 10-dic-2026)
-    const MAXF = 8, total = D.t.length, paginas = Math.max(1, Math.ceil(total / MAXF)), pag = paginas > 1 ? Math.floor(Date.now() / 8000) % paginas : 0, desde = pag * MAXF;
-    const lista = D.t.slice(desde, desde + MAXF), chica = !D.final && lista.length <= 4;
+    const MAXF = 8, lista = D.t.slice(0, MAXF), chica = !D.final && lista.length <= 4;
     const filas = lista.map((x, i) => {
-      const p = D.puesto[desde + i], m = D.esPtos ? x.pts : signo(x.neto);
-      return '<div class="tv-f' + (desde + i === 0 ? ' uno' : '') + '"><i>' + (p.emp ? 'T' : '') + p.pos + '</i><em>' + esc(largo(x.n)) + '' + (chica ? '<small>' + (x.pos >= (x.g && x.g.nueve ? 9 : 18) ? 'terminado' : 'hoyo ' + etq(x.ultimo)) + '</small>' : '') + '</em><b>' + m + '</b></div>';
+      const p = D.puesto[i], m = D.esPtos ? x.pts : signo(x.neto);
+      return '<div class="tv-f' + (i === 0 ? ' uno' : '') + '"><i>' + (p.emp ? 'T' : '') + p.pos + '</i><em>' + esc(largo(x.n)) + '' + (chica ? '<small>' + (x.pos >= (x.g && x.g.nueve ? 9 : 18) ? 'terminado' : 'hoyo ' + etq(x.ultimo)) + '</small>' : '') + '</em><b>' + m + '</b></div>';
     }).join('');
-    return '<div class="tv-card tv-clas n' + Math.max(1, lista.length) + '"' + (paginas > 1 ? ' data-paginas="' + paginas + '"' : '') + '><h4><span>' + (D.final ? 'RESULTADO FINAL' : 'CLASIFICACIÓN') + '</span><span>' + (paginas > 1 ? 'PUESTOS ' + (desde + 1) + ' A ' + (desde + lista.length) + ' DE ' + total : (D.fase === 'final' ? 'RECTA FINAL' : (D.esPtos ? 'PUNTOS' : 'NETO'))) + '</span></h4>' + (filas || '<p class="tv-vacio">Esperando los primeros golpes…</p>') + '</div>';
+    return '<div class="tv-card tv-clas n' + Math.max(1, lista.length) + '"><h4><span>' + (D.final ? 'RESULTADO FINAL' : 'CLASIFICACIÓN') + '</span><span>' + (D.fase === 'final' ? 'RECTA FINAL' : (D.esPtos ? 'PUNTOS' : 'NETO')) + '</span></h4>' + (filas || '<p class="tv-vacio">Esperando los primeros golpes…</p>') + '</div>';
   }
   function vHoyo(D){
     const gs = D.grupos; if(!gs.length) return vClasif(D);
@@ -137,8 +135,10 @@
       + '<div class="tv-q"><small>' + quien + (G.salida !== 1 ? ' · salió por el ' + etq(G.salida) : '') + '</small><i>' + (G.fin ? 'terminado' : 'lleva ' + G.hechos + ' de ' + G.n) + '</i></div>' + nombres + '</div></div>';
   }
   function vGrupos(D){
-    const filas = D.grupos.map(G => { const p = Math.round(100 * G.hechos / G.n); return '<div class="tv-gr"><div><b>' + (G.time ? 'Salida ' + esc(G.time) : 'Grupo ' + (G.gi + 1)) + '</b><small>sale por el ' + etq(G.salida) + '</small></div><div class="tv-bar"><u style="width:' + p + '%"></u></div><span>' + (G.fin ? 'FIN' : 'hoyo ' + etq(G.hoyo)) + '</span></div>'; }).join('');
-    return '<div class="tv-card tv-grupos"><h4><span>EL CAMPO</span><span>' + D.grupos.length + (D.grupos.length === 1 ? ' GRUPO' : ' GRUPOS') + '</span></h4>' + filas + '</div>';
+    // Con muchos grupos (liga grande) salen de 6 en 6 y cambian solos cada 8 s
+    const MAXG = 6, totalG = D.grupos.length, pagsG = Math.max(1, Math.ceil(totalG / MAXG)), pagG = pagsG > 1 ? Math.floor(Date.now() / 8000) % pagsG : 0, desdeG = pagG * MAXG;
+    const filas = D.grupos.slice(desdeG, desdeG + MAXG).map(G => { const p = Math.round(100 * G.hechos / G.n); return '<div class="tv-gr"><div><b>' + (G.time ? 'Salida ' + esc(G.time) : 'Grupo ' + (G.gi + 1)) + '</b><small>sale por el ' + etq(G.salida) + '</small></div><div class="tv-bar"><u style="width:' + p + '%"></u></div><span>' + (G.fin ? 'FIN' : 'hoyo ' + etq(G.hoyo)) + '</span></div>'; }).join('');
+    return '<div class="tv-card tv-grupos"' + (pagsG > 1 ? ' data-paginas="' + pagsG + '"' : '') + '><h4><span>EL CAMPO</span><span>' + (pagsG > 1 ? 'GRUPOS ' + (desdeG + 1) + ' A ' + Math.min(desdeG + MAXG, totalG) + ' DE ' + totalG : totalG + (totalG === 1 ? ' GRUPO' : ' GRUPOS')) + '</span></h4>' + filas + '</div>';
   }
   function vPodio(D){
     const t = D.t.slice(0, 3), med = ['1', '2', '3'];
@@ -161,10 +161,11 @@
     if(vieja){ vieja.classList.remove('on'); setTimeout(() => vieja.remove(), 700); }
     cap.dataset.vista = vista % lista.length;
   }
-  // Clasificación de más de 8 jugadores: pasa de página sola cada 8 s mientras está a la vista
+  // Norma de Carlos (10-dic-2026): la clasificación de la tele enseña SOLO los 8 primeros, sean los que sean.
+  // Solo «El campo» (grupos) pasa de página solo cuando hay más de 6 grupos (liga grande)
   setInterval(() => {
-    const v = document.querySelector('#vvOverlay .tv-v.on .tv-clas[data-paginas]');
-    if(v && ronda){ vistaForzada = vClasif; pinta(); }
+    const v = document.querySelector('#vvOverlay .tv-v.on .tv-grupos[data-paginas]');
+    if(v && ronda){ vistaForzada = vGrupos; pinta(); }
   }, 8000);
   // Los marcadores (grupo y salida) van derechos encima del dibujo inclinado
   function colocarPins(v){

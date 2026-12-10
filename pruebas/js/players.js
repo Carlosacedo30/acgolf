@@ -127,7 +127,7 @@
 
   // Hasta 4 grupos de 4 jugadores jugando la misma ronda, cada uno con su propia tarjeta
   // (la versión de pruebas sube a 8 grupos: 32 jugadores)
-  const MAX_GROUPS = 8;
+  const MAX_GROUPS = 13;
   const GRUPOS_EN_PESTANAS = 4; // con más grupos, en vez de pestañas sale «‹ Grupo 3 de 7 ›»
   let matchGroups = Array.from({ length: MAX_GROUPS }, () => ({ players: [], handicaps: [], scores: {} }));
   let configGroup = 0; // qué grupo se está rellenando en "Configurar partida"
