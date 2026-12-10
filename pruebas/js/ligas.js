@@ -572,7 +572,7 @@ async function ligaVer(code){
   // datos para la imagen de WhatsApp (nombre completo, solo quien entra en la clasificación)
   (() => { const jug = l.jornadas.filter(j => (res[j.n] || []).length), ult = jug[jug.length - 1];
     let pos = 0; const filas = hayPuntos ? clasif.filter(c => c.entra).map(c => ({ n: c.jugador, p: c.puntos })) : [];
-    window.acgolfLigaComp = { nombre: l.nombre, stb: l.formato === 'stableford', filas,
+    window.acgolfLigaComp = { nombre: l.nombre, stb: l.formato === 'stableford', suma: l.formato === 'suma', filas,
       linea: jug.length + (jug.length === 1 ? ' ronda jugada' : ' rondas jugadas') + ' de ' + l.jornadas.length + (ult ? ' · ' + ligaCampoCorto(ult.courseId) : '') + (l.hoyos === 9 ? ' · 9 hoyos (' + (l.mitad === 'vuelta' ? 'vuelta' : 'ida') + ')' : ''),
       jornada: ult ? { n: ult.n, fecha: ligaFechaCortaJ(ult.date), filas: (res[ult.n] || []).map(f => ({ n: f.jugador, p: f.puntos, neto: f.neto })) } : null }; })();
   const fmt = (v, d) => v == null ? '–' : (d ? v.toFixed(d) : String(v)).replace('.', ',');

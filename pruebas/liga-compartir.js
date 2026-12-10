@@ -20,14 +20,14 @@
     c.fillStyle = ORO_T; c.font = 'italic 600 32px "Playfair Display", Georgia, serif'; c.fillText(D.nombre, W / 2, 158, W - 80);
     c.fillStyle = '#4A5568'; c.font = '600 23px ' + B; c.fillText(J ? 'Jornada ' + J.n + ' · ' + J.fecha : D.linea, W / 2, 196, W - 80);
     c.fillStyle = ORO; c.fillRect(W / 2 - 40, 218, 80, 3);
-    c.fillStyle = AZ; c.font = '800 21px ' + F; c.fillText((J ? 'CLASIFICACIÓN DE LA JORNADA ' + J.n : 'CLASIFICACIÓN GENERAL') + ' · ' + (D.stb ? 'PUNTOS' : 'PUNTOS F1'), W / 2, 264, W - 60);
+    c.fillStyle = AZ; c.font = '800 21px ' + F; c.fillText((J ? 'CLASIFICACIÓN DE LA JORNADA ' + J.n : 'CLASIFICACIÓN GENERAL') + ' · ' + (D.suma ? 'GOLPES SOBRE EL PAR' : D.stb ? 'PUNTOS' : 'PUNTOS F1'), W / 2, 264, W - 60);
     filas.forEach((x, i) => {
-      const y = 290 + i * fila, h = fila - 10, p = x.p + ' pts';
+      const y = 290 + i * fila, h = fila - 10, p = D.suma && typeof ligaSigno === 'function' ? ligaSigno(-x.p) : x.p + ' pts';
       if(i === 0){ const g = c.createLinearGradient(0, y, W, y + h); g.addColorStop(0, '#17233D'); g.addColorStop(1, '#0F1626'); c.fillStyle = g; rr(34, y, W - 68, h, 18); c.fill(); c.strokeStyle = ORO; c.lineWidth = 2; c.stroke(); }
       else { c.fillStyle = '#F2F4F6'; rr(34, y, W - 68, h, 18); c.fill(); c.strokeStyle = '#DADFE3'; c.lineWidth = 1.5; c.stroke(); }
       c.textAlign = 'left'; c.fillStyle = i === 0 ? '#E9CF8C' : ORO_T; c.font = '900 28px ' + F; c.fillText(String(i + 1), 58, y + 38);
-      c.fillStyle = i === 0 ? '#FFFFFF' : AZ; c.font = '800 27px ' + F; c.fillText(x.n, 108, y + 38, J && !D.stb && x.neto != null ? W - 400 : W - 300);
-      if(J && !D.stb && x.neto != null){ c.textAlign = 'right'; c.font = '700 21px ' + B; c.fillStyle = i === 0 ? '#C9D1DE' : '#4A5568'; c.fillText(x.neto + ' netos', W - 190, y + 38); }
+      c.fillStyle = i === 0 ? '#FFFFFF' : AZ; c.font = '800 27px ' + F; c.fillText(x.n, 108, y + 38, J && !D.stb && !D.suma && x.neto != null ? W - 400 : W - 300);
+      if(J && !D.stb && !D.suma && x.neto != null){ c.textAlign = 'right'; c.font = '700 21px ' + B; c.fillStyle = i === 0 ? '#C9D1DE' : '#4A5568'; c.fillText(x.neto + ' netos', W - 190, y + 38); }
       c.textAlign = 'right'; c.font = '900 30px ' + F; c.fillStyle = i === 0 ? '#E9CF8C' : AZ; c.fillText(p, W - 58, y + 39);
     });
     c.textAlign = 'center'; c.fillStyle = AZ; c.font = '900 28px ' + F; c.fillText('acgolf.es', W / 2, H - 38);

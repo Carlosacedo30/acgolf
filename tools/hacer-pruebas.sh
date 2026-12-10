@@ -1409,6 +1409,7 @@ rep("'<td class=\"lg-pts\">' + c.puntos + '</td><td>' + c.validas + '</td><td>' 
     "'<td class=\"lg-pts\">' + (l.formato === 'suma' ? ligaSigno(-c.puntos) : c.puntos) + '</td><td>' + c.validas + '</td><td>' + (l.formato === 'suma' ? '–' : fmt(c.mejor)) + '</td><td>' + (l.formato === 'suma' ? '–' : fmt(c.media, 1)) + '</td><td>' + (c.dif == null || l.formato === 'suma' ? '–' :")
 rep("'<s>R' + x.n + ' · ' + x.v + (l.formato === 'stableford' ? '' : ' pts') + '</s>'", "'<s>R' + x.n + ' · ' + (l.formato === 'suma' ? ligaSigno(-x.v) : x.v) + (l.formato === 'stableford' || l.formato === 'suma' ? '' : ' pts') + '</s>'")
 rep("'<div class=\"lg-aviso\">PR = rondas válidas. Mejor, Promedio y Dif. hcp en puntos Stableford (36 = jugar a tu hándicap). A igual puntuación gana el hándicap más bajo.'", "'<div class=\"lg-aviso\">' + (l.formato === 'suma' ? 'PR = rondas válidas. Golpes netos sobre el par: gana el total más bajo. A igual total gana el hándicap más bajo.' : 'PR = rondas válidas. Mejor, Promedio y Dif. hcp en puntos Stableford (36 = jugar a tu hándicap). A igual puntuación gana el hándicap más bajo.')")
+rep("window.acgolfLigaComp = { nombre: l.nombre, stb: l.formato === 'stableford',", "window.acgolfLigaComp = { nombre: l.nombre, stb: l.formato === 'stableford', suma: l.formato === 'suma',")
 open(p, 'w', encoding='utf-8').write(s)
 
 p = 'pruebas/index.html'
@@ -1417,7 +1418,7 @@ assert s.count('</head>') == 1 and s.count('<script src="clasif-liga.js?v=3"></s
 s = s.replace('</head>', '<link rel="stylesheet" href="liga-suma.css?v=1">\n<link rel="stylesheet" href="marcador-lado.css?v=1">\n</head>', 1)
 s = s.replace('<script src="clasif-liga.js?v=3"></script>', '<script src="liga-suma.js?v=1"></script>\n<script src="clasif-liga.js?v=3"></script>', 1)
 import re
-for nom in ['clasif-liga.js', 'clasif-liga.css', 'liga-pasos.js', 'ligas.js']:
+for nom in ['clasif-liga.js', 'clasif-liga.css', 'liga-pasos.js', 'ligas.js', 'liga-compartir.js']:
     s = re.sub(re.escape(nom) + r'\?v=(\d+)', lambda m, n=nom: n + '?v=' + str(int(m.group(1)) + 20), s)
 open(p, 'w', encoding='utf-8').write(s)
 PYEOF
