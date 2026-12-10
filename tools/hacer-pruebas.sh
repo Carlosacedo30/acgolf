@@ -1476,3 +1476,13 @@ for nom in ['americana.js', 'como-jugue.js', 'limpio-nuevo.js', 'ultima-partida.
     s = re.sub(re.escape(nom) + r'\?v=(\d+)', lambda m, n=nom: n + '?v=' + str(int(m.group(1)) + 30), s)
 open(p, 'w', encoding='utf-8').write(s)
 PYEOF
+
+# --- Navidad en el Inicio y en las tarjetas (navidad-reyes.*, navidad-tarjetas.*): copiado de acgolf.es el 10-dic-2026 a petición de Carlos, para que pruebas lo enseñe igual que la real. Se apaga solo después del 6 de enero. ---
+python3 - <<'PYEOF'
+p = 'pruebas/index.html'
+s = open(p, encoding='utf-8').read()
+assert s.count('</head>') == 1 and s.count('</body>') == 1 and 'navidad-reyes' not in s
+s = s.replace('</head>', '<link rel="stylesheet" href="navidad-reyes.css?v=2">\n<link rel="stylesheet" href="navidad-tarjetas.css?v=1">\n</head>', 1)
+s = s.replace('</body>', '<script src="navidad-reyes.js?v=2"></script>\n<script src="navidad-tarjetas.js?v=1"></script>\n</body>', 1)
+open(p, 'w', encoding='utf-8').write(s)
+PYEOF
