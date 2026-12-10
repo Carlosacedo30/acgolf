@@ -19,6 +19,8 @@
     [/^¿Salir sin guardar|sin guardar/, 'Salir sin guardar', 'Seguir aquí', true],
     [/^¿Seguro que quieres finalizar/, 'Finalizar', 'Todavía no', false],
     [/^¿Reabrir/, 'Reabrir', 'No', false],
+    [/^¿Retirar a/, 'Retirar', 'No retirar', true],
+    [/^¿Abrir la tarjeta/, 'Abrir tarjeta', 'No', false],
     [/^¿Entregas/, 'Entregar', 'Todavía no', false],
     [/^¿Cerrar la tarjeta/, 'Cerrar la tarjeta', 'No', false],
     [/^¿Crear la partida/, 'Crear la partida', 'Ahora no', false],

@@ -1449,3 +1449,16 @@ for nom in ['clasif-liga.js', 'clasif-liga.css', 'liga-pasos.js', 'ligas.js', 'l
     s = re.sub(re.escape(nom) + r'\?v=(\d+)', lambda m, n=nom: n + '?v=' + str(int(m.group(1)) + 20), s)
 open(p, 'w', encoding='utf-8').write(s)
 PYEOF
+
+# --- Control de partida del administrador (control-partida.js/.css, norma de Carlos 10-dic-2026) + botones nuevos del confirmador ---
+python3 - <<'PYEOF'
+import re
+p = 'pruebas/index.html'
+s = open(p, encoding='utf-8').read()
+assert s.count('</head>') == 1 and s.count('<script src="liga-suma.js?v=') == 1
+s = s.replace('</head>', '<link rel="stylesheet" href="control-partida.css?v=1">\n</head>', 1)
+s = s.replace('<script src="liga-suma.js?v=', '<script src="control-partida.js?v=1"></script>\n<script src="liga-suma.js?v=', 1)
+for nom in ['confirmar-nuevo.js', 'grupos-solo-admin.js']:
+    s = re.sub(re.escape(nom) + r'\?v=(\d+)', lambda m, n=nom: n + '?v=' + str(int(m.group(1)) + 20), s)
+open(p, 'w', encoding='utf-8').write(s)
+PYEOF

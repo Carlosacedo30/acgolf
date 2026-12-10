@@ -4,7 +4,11 @@
 (function(){
   'use strict';
   function esAdmin(){
-    try { return typeof isAdminDevice === 'function' ? !!isAdminDevice() : !!(typeof getAdminKey === 'function' && getAdminKey()); } catch(e){ return false; }
+    try {
+      const pf = window.miPerfil || {};
+      if(pf.es_admin || pf.es_super) return true;   // administrador del grupo (o super administrador) por su cuenta
+      return typeof isAdminDevice === 'function' ? !!isAdminDevice() : !!(typeof getAdminKey === 'function' && getAdminKey());
+    } catch(e){ return false; }
   }
   function tieneMiGrupo(){
     try {
