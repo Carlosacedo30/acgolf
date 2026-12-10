@@ -1462,3 +1462,17 @@ for nom in ['confirmar-nuevo.js', 'grupos-solo-admin.js', 'mi-cuenta-orden.js']:
     s = re.sub(re.escape(nom) + r'\?v=(\d+)', lambda m, n=nom: n + '?v=' + str(int(m.group(1)) + 20), s)
 open(p, 'w', encoding='utf-8').write(s)
 PYEOF
+
+# --- Piezas recuperadas el 9-dic-2026 (Hoyo 19 con campeón del día, «Tu partida», «¿Cómo jugué?», Americana por el hoyo 10, tarjeta del Inicio) ---
+# Son las mismas que lleva acgolf.es (acgolf-app commit 7bb70a6); copiadas a pruebas-src/ el 10-dic-2026 para que pruebas y real sean iguales en esto.
+python3 - <<'PYEOF'
+import re
+p = 'pruebas/index.html'
+s = open(p, encoding='utf-8').read()
+assert s.count('</head>') == 1 and 'reglas-de-estilo.css' not in s
+s = s.replace('</head>', '<link rel="stylesheet" href="reglas-de-estilo.css?v=1">\n</head>', 1)
+for nom in ['americana.js', 'como-jugue.js', 'limpio-nuevo.js', 'ultima-partida.js']:
+    assert nom in s, nom
+    s = re.sub(re.escape(nom) + r'\?v=(\d+)', lambda m, n=nom: n + '?v=' + str(int(m.group(1)) + 30), s)
+open(p, 'w', encoding='utf-8').write(s)
+PYEOF

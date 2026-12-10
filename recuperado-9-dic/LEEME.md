@@ -12,7 +12,7 @@ Contenido (sacado del código bueno de acgolf-app, commit 27daaeb del 8-dic 16:4
 - americana.js: Americana con salida por el hoyo 10
 - reglas-de-estilo.css: 39 reglas de estilo que faltaban (.up-tc, .lm-camp, etc.)
 
-Son el código ya montado (sin comentarios). Pendiente: pasarlos a pruebas-src/ y a
-hacer-pruebas.sh / hacer-acgolf-es.sh para que vuelvan a entrar solos en cada montaje.
-Mientras tanto, NO montar acgolf.es desde pruebas-src sin estas piezas.
+Son el código ya montado (sin comentarios). HECHO el 10-dic-2026 (con permiso de Carlos): copiados a pruebas-src/ y enlazados en hacer-pruebas.sh;
+pruebas y acgolf.es llevan ahora lo mismo en estas pantallas (comprobado módulo a módulo).
+Aun así, NO montar acgolf.es entero desde pruebas: la real lleva Navidad y marcador-lado.css que pruebas no tiene.
 Prueba automática: tools/pruebas-arnes/hoyo19-en-la-real.js
