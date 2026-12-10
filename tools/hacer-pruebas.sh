@@ -1443,7 +1443,7 @@ p = 'pruebas/index.html'
 s = open(p, encoding='utf-8').read()
 assert s.count('</head>') == 1 and s.count('<script src="clasif-liga.js?v=3"></script>') == 1
 s = s.replace('</head>', '<link rel="stylesheet" href="liga-suma.css?v=1">\n<link rel="stylesheet" href="marcador-lado.css?v=1">\n</head>', 1)
-s = s.replace('<script src="clasif-liga.js?v=3"></script>', '<script src="liga-suma.js?v=1"></script>\n<script src="clasif-liga.js?v=3"></script>', 1)
+s = s.replace('<script src="clasif-liga.js?v=3"></script>', '<script src="liga-suma.js?v=1"></script>\n<script src="grupos-solo-admin.js?v=1"></script>\n<script src="clasif-liga.js?v=3"></script>', 1)
 import re
 for nom in ['clasif-liga.js', 'clasif-liga.css', 'liga-pasos.js', 'ligas.js', 'liga-compartir.js', 'tele-vistas.js', 'tele-vistas.css', 'liga-suma.css', 'liga-suma.js']:
     s = re.sub(re.escape(nom) + r'\?v=(\d+)', lambda m, n=nom: n + '?v=' + str(int(m.group(1)) + 20), s)
