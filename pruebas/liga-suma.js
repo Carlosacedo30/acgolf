@@ -24,9 +24,9 @@
     if(!l || l.formato !== 'suma') return filas;
     const pend = window.ligaSumaPendientes(l, res), min = l.minimo || 0;
     filas.forEach(f => {
-      const nuevo = !!(l.nuevos && l.nuevos[f.jugador]);
+      // Quien entra con la liga empezada (Carlos, 10-dic-2026) tiene las mismas reglas que los demás: no hay excepción para los nuevos
       f.pendientes = pend;
-      f.entra = nuevo || (f.jugadas > 0 && f.jugadas + pend >= min);
+      f.entra = f.jugadas > 0 && f.jugadas + pend >= min;
       f.sinPuesto = !f.entra && f.jugadas > 0;
     });
     filas.sort((a, b) => (b.entra - a.entra) || b.puntos - a.puntos || (a.hcp == null ? 99 : a.hcp) - (b.hcp == null ? 99 : b.hcp));

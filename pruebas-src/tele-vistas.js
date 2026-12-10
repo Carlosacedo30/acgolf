@@ -62,6 +62,7 @@
   }
   const geoDe = (cid, h) => (geo[String(cid || '').replace(/-9v?$/, '')] || {})[h] || null;
   window.acgolfTeleGeo = g => { geo = g || {}; };   // para pruebas
+  window.acgolfTeleClasifPrueba = D => vClasif(D);   // para pruebas
 
   function silueta(gh, sem){
     if(!gh || !gh.tee || !gh.green) return null;
@@ -114,12 +115,14 @@
 
   // ---------- Vistas ----------
   function vClasif(D){
-    const MAXF = 8, lista = D.t.slice(0, MAXF), chica = !D.final && lista.length <= 4;
+    // Con más de 8 jugadores (liga grande) salen de 8 en 8 y cambian solos cada 8 s: «Puestos 9 a 16 de 30» (norma de Carlos, 10-dic-2026)
+    const MAXF = 8, total = D.t.length, paginas = Math.max(1, Math.ceil(total / MAXF)), pag = paginas > 1 ? Math.floor(Date.now() / 8000) % paginas : 0, desde = pag * MAXF;
+    const lista = D.t.slice(desde, desde + MAXF), chica = !D.final && lista.length <= 4;
     const filas = lista.map((x, i) => {
-      const p = D.puesto[i], m = D.esPtos ? x.pts : signo(x.neto);
-      return '<div class="tv-f' + (i === 0 ? ' uno' : '') + '"><i>' + (p.emp ? 'T' : '') + p.pos + '</i><em>' + esc(largo(x.n)) + '' + (chica ? '<small>' + (x.pos >= (x.g && x.g.nueve ? 9 : 18) ? 'terminado' : 'hoyo ' + etq(x.ultimo)) + '</small>' : '') + '</em><b>' + m + '</b></div>';
+      const p = D.puesto[desde + i], m = D.esPtos ? x.pts : signo(x.neto);
+      return '<div class="tv-f' + (desde + i === 0 ? ' uno' : '') + '"><i>' + (p.emp ? 'T' : '') + p.pos + '</i><em>' + esc(largo(x.n)) + '' + (chica ? '<small>' + (x.pos >= (x.g && x.g.nueve ? 9 : 18) ? 'terminado' : 'hoyo ' + etq(x.ultimo)) + '</small>' : '') + '</em><b>' + m + '</b></div>';
     }).join('');
-    return '<div class="tv-card tv-clas n' + Math.max(1, lista.length) + '"><h4><span>' + (D.final ? 'RESULTADO FINAL' : 'CLASIFICACIÓN') + '</span><span>' + (D.fase === 'final' ? 'RECTA FINAL' : (D.esPtos ? 'PUNTOS' : 'NETO')) + '</span></h4>' + (filas || '<p class="tv-vacio">Esperando los primeros golpes…</p>') + '</div>';
+    return '<div class="tv-card tv-clas n' + Math.max(1, lista.length) + '"' + (paginas > 1 ? ' data-paginas="' + paginas + '"' : '') + '><h4><span>' + (D.final ? 'RESULTADO FINAL' : 'CLASIFICACIÓN') + '</span><span>' + (paginas > 1 ? 'PUESTOS ' + (desde + 1) + ' A ' + (desde + lista.length) + ' DE ' + total : (D.fase === 'final' ? 'RECTA FINAL' : (D.esPtos ? 'PUNTOS' : 'NETO'))) + '</span></h4>' + (filas || '<p class="tv-vacio">Esperando los primeros golpes…</p>') + '</div>';
   }
   function vHoyo(D){
     const gs = D.grupos; if(!gs.length) return vClasif(D);
@@ -158,6 +161,11 @@
     if(vieja){ vieja.classList.remove('on'); setTimeout(() => vieja.remove(), 700); }
     cap.dataset.vista = vista % lista.length;
   }
+  // Clasificación de más de 8 jugadores: pasa de página sola cada 8 s mientras está a la vista
+  setInterval(() => {
+    const v = document.querySelector('#vvOverlay .tv-v.on .tv-clas[data-paginas]');
+    if(v && ronda){ vistaForzada = vClasif; pinta(); }
+  }, 8000);
   // Los marcadores (grupo y salida) van derechos encima del dibujo inclinado
   function colocarPins(v){
     const w = v.querySelector('.tv-hw'); if(!w || w.classList.contains('tv-sin')) return;

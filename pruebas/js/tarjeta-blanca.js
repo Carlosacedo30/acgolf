@@ -79,8 +79,17 @@
     window.tbPaganCervezas = jugados.slice(jugados.length - pagan).map(s => s.name);
     // Con 5 o más jugadores, de entrada solo se ven los de tu grupo (con su puesto entre todos)
     // Todos los grupos de la partida juntos en una sola clasificación (G1, G2... al lado del nombre)
-    const ver = lista;
+    // Con más de 8 jugadores: los primeros, «···» y tu fila en dorado (norma «puesto propio», Carlos 10-dic-2026)
+    const esMia = s => { const n = String((window.miPerfil && window.miPerfil.player_name) || '').trim().toLowerCase(); return !!n && String(s.name || '').trim().toLowerCase() === n; };
+    let ver = lista, grande = lista.length > 8;
+    if(grande){
+      let ym = lista.findIndex(esMia); if(ym < 0) ym = lista.findIndex(s => s.group === activeGroup && (s.pIndexes ? s.pIndexes.includes(tbDe) : s.pIndex === tbDe));
+      if(ym >= 0 && ym < 8) ver = lista.slice(0, 8).concat([null]);
+      else if(ym >= 8) ver = lista.slice(0, 5).concat([null, lista[ym]]);
+      else ver = lista.slice(0, 8).concat([null]);
+    }
     const filas = ver.map((s) => {
+      if(s === null) return '<div class="tb-cl-mas" aria-hidden="true">···</div>';
       const k = lista.indexOf(s);
       const jugado = s.holesFilled > 0;
       const birra = pagaCerveza(s);
@@ -90,7 +99,7 @@
       const elegible = s.group === activeGroup;
       const on = elegible && (s.pIndexes ? s.pIndexes.includes(tbDe) : s.pIndex === tbDe);
       const color = !jugado ? '' : sf ? '' : (s.scoreDiff < 0 ? ' bajo' : s.scoreDiff === 0 ? ' par' : '');
-      return '<button type="button" class="tb-cl-fila' + (on ? ' on' : '') + (birra ? ' paga' : '') + (k === 0 && jugado ? ' lider' : '') + '"' + (elegible ? ' data-p="' + s.pIndex + '"' : ' disabled') + '>'
+      return '<button type="button" class="tb-cl-fila' + (on ? ' on' : '') + (grande && esMia(s) ? ' yo' : '') + (birra ? ' paga' : '') + (k === 0 && jugado ? ' lider' : '') + '"' + (elegible ? ' data-p="' + s.pIndex + '"' : ' disabled') + '>'
         + '<span class="tb-cl-pos">' + pos + '</span>'
         + '<span class="tb-cl-n"><b>' + (birra ? '<em class="tb-birra" aria-label="Paga cerveza">🍺</em>' : '') + esc(nombre(s)) + (hcp ? ' <small class="tb-cl-hcp">' + hcp.replace('HCP ', '') + '</small>' : '') + (variosGrupos ? ' <small>G' + (s.group + 1) + '</small>' : '') + '</b></span>'
         + '<span class="tb-cl-g">' + (jugado ? s.total : '—') + '</span>'

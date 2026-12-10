@@ -1382,6 +1382,31 @@ open(p, 'w', encoding='utf-8').write(s)
 PYEOF
 
 
+# --- 10-dic-2026: clasificación del marcador con muchos jugadores: los primeros, «···» y tu fila en dorado (norma «puesto propio», Carlos) ---
+python3 - <<'PYEOF'
+p = 'pruebas/js/tarjeta-blanca.js'
+s = open(p, encoding='utf-8').read()
+def rep(a, b):
+    global s
+    assert s.count(a) == 1, (a[:70], s.count(a))
+    s = s.replace(a, b)
+rep("    const ver = lista;\n    const filas = ver.map((s) => {\n      const k = lista.indexOf(s);",
+"""    // Con más de 8 jugadores: los primeros, «···» y tu fila en dorado (norma «puesto propio», Carlos 10-dic-2026)
+    const esMia = s => { const n = String((window.miPerfil && window.miPerfil.player_name) || '').trim().toLowerCase(); return !!n && String(s.name || '').trim().toLowerCase() === n; };
+    let ver = lista, grande = lista.length > 8;
+    if(grande){
+      let ym = lista.findIndex(esMia); if(ym < 0) ym = lista.findIndex(s => s.group === activeGroup && (s.pIndexes ? s.pIndexes.includes(tbDe) : s.pIndex === tbDe));
+      if(ym >= 0 && ym < 8) ver = lista.slice(0, 8).concat([null]);
+      else if(ym >= 8) ver = lista.slice(0, 5).concat([null, lista[ym]]);
+      else ver = lista.slice(0, 8).concat([null]);
+    }
+    const filas = ver.map((s) => {
+      if(s === null) return '<div class="tb-cl-mas" aria-hidden="true">···</div>';
+      const k = lista.indexOf(s);""")
+rep("'<button type=\"button\" class=\"tb-cl-fila' + (on ? ' on' : '')", "'<button type=\"button\" class=\"tb-cl-fila' + (on ? ' on' : '') + (grande && esMia(s) ? ' yo' : '')")
+open(p, 'w', encoding='utf-8').write(s)
+PYEOF
+
 # --- 10-dic-2026: ligas grandes y modalidad «Suma de resultados» (solo pruebas) ---
 python3 - <<'PYEOF'
 p = 'pruebas/js/ligas.js'
@@ -1418,7 +1443,7 @@ assert s.count('</head>') == 1 and s.count('<script src="clasif-liga.js?v=3"></s
 s = s.replace('</head>', '<link rel="stylesheet" href="liga-suma.css?v=1">\n<link rel="stylesheet" href="marcador-lado.css?v=1">\n</head>', 1)
 s = s.replace('<script src="clasif-liga.js?v=3"></script>', '<script src="liga-suma.js?v=1"></script>\n<script src="clasif-liga.js?v=3"></script>', 1)
 import re
-for nom in ['clasif-liga.js', 'clasif-liga.css', 'liga-pasos.js', 'ligas.js', 'liga-compartir.js']:
+for nom in ['clasif-liga.js', 'clasif-liga.css', 'liga-pasos.js', 'ligas.js', 'liga-compartir.js', 'tele-vistas.js', 'tele-vistas.css', 'liga-suma.css', 'liga-suma.js']:
     s = re.sub(re.escape(nom) + r'\?v=(\d+)', lambda m, n=nom: n + '?v=' + str(int(m.group(1)) + 20), s)
 open(p, 'w', encoding='utf-8').write(s)
 PYEOF

@@ -20,3 +20,8 @@
 .cl-sinpuesto .cl-sp-f{ display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-top:1px solid #D9DCE1; font:700 17px/1.3 Barlow, system-ui, sans-serif; color:#33383E; }
 .cl-sinpuesto .cl-sp-f span:last-child{ font-weight:600; color:#6B7280; white-space:nowrap; }
 .cl2-f small.cl-jug, .cl2-pc small.cl-jug{ display:block; font:600 13px/1.2 Barlow, system-ui, sans-serif; color:#9AA3AB; letter-spacing:0; text-transform:none; margin-top:1px; }
+
+/* Clasificación del marcador con muchos jugadores: «···» y tu fila en dorado */
+.tb-cl .tb-cl-mas{ text-align:center; font:900 22px/1 Archivo, system-ui, sans-serif; letter-spacing:.3em; color:#8A6A1F; padding:6px 0 8px; }
+.tb-cl .tb-cl-fila.yo{ background:#FFF4D6 !important; box-shadow:inset 0 0 0 2px #C9A54A !important; border-radius:12px; }
+.tb-cl .tb-cl-fila.yo .tb-cl-n b{ color:#6B4F10 !important; }
