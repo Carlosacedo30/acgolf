@@ -45,10 +45,8 @@ s = s.replace('<title>App de Golf · PRUEBAS</title>\n<meta name="robots" conten
 s = s.replace('<body>', '<body>\n<noscript><p><a href="app-golf.html">acgolf: app de golf gratis para jugar con amigos</a></p></noscript>', 1)
 s = s.replace('<div class="pr-banda">Pruebas</div>\n', '', 1)  # en acgolf.es no sale el cartel de PRUEBAS
 import re
-# El inglés todavía no sale en acgolf.es (Carlos quiere el paquete completo antes: voces y vídeo)
-s = re.sub(r'<script src="idioma[^"]*"></script>\n', '', s)
-s = re.sub(r'<link rel="stylesheet" href="idioma\.css[^"]*">\n', '', s)
-assert 'idioma' not in s
+# Idiomas (inglés y francés) ENCENDIDOS también en acgolf.es (Carlos, 11-dic-2026 19:59, «publica en real»). Volver atrás: revertir el commit de acgolf-app.
+assert 'idioma.js' in s
 s = s.replace('<meta name="apple-mobile-web-app-title" content="App Golf">', '<meta name="apple-mobile-web-app-title" content="acgolf">', 1)
 s = s.replace('<meta name="theme-color" content="#0E1F3D">', '<meta name="theme-color" content="#111316">', 1)
 s = s.replace('<link rel="apple-touch-icon" href="icon-180.png">', '<link rel="apple-touch-icon" href="icon-180.png?v=4">\n<link rel="icon" href="icon-192.png?v=4" type="image/png">', 1)
