@@ -37,3 +37,7 @@ html.lm-on .lm-camp .lm-oro{margin-top:10px}
 .up-tc .up-t2{margin-top:6px}
 .up-tc .up-t2+.up-t2{margin-top:14px;border-top:1px solid rgba(255,255,255,.14);padding-top:6px}
 .up-tc .up-t2 th.l{color:#e9cf8c}
+html[lang=en].nv-on #inNombre:after{content:"Happy Holidays"}
+html[lang=fr].nv-on #inNombre:after{content:"Joyeuses F\ea tes"}
+html[lang=en].es-invitado :is(#homeLigaSemana,#homeRecientes):after{content:"\1f512  Save your account to see it"}
+html[lang=fr].es-invitado :is(#homeLigaSemana,#homeRecientes):after{content:"\1f512  Enregistre ton compte pour le voir"}
