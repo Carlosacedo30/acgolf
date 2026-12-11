@@ -1,0 +1,8 @@
+,mias:null,error:!1,rival:	como-jugue.js
+H170 V	arbol-navidad.js
+H204 L196	arbol-navidad.js
+L170,	arbol-navidad.js
+M170,	arbol-navidad.js
+Q170,	arbol-navidad.js
+ame-op ame-op-no	americana.js
+ame-op ame-op-si	americana.js
