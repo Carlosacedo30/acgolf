@@ -1,0 +1,84 @@
+/* Reforma del marcador: pantalla de marcar en BLANCO (norma de Carlos). */
+html.tb-on .hole-nav-btn{ width:84px !important; height:84px !important; border-radius:22px !important; flex-direction:column; background:#111316 !important; color:#C6F24E !important; font:900 44px/0.9 Archivo,Arial,sans-serif !important; border:0 !important; box-shadow:none !important; }
+html.tb-on .hole-nav-btn small{ font:800 10px Archivo,Arial,sans-serif; color:#fff; letter-spacing:.06em; margin-top:4px; }
+html.tb-on .hole-nav-btn.mk-off{ background:#E6EAEE !important; color:#B3BBC2 !important; }
+html.tb-on .hole-nav-btn.mk-off small{ color:#B3BBC2; }
+html.tb-on .hole-nav-btn.mk-go{ background:#C6F24E !important; color:#111316 !important; box-shadow:0 0 0 5px rgba(46,125,50,.25) !important; }
+html.tb-on .hole-nav-btn.mk-go small{ color:#111316; }
+.mk-cartel{ background:#EAF7C9; border:1px solid #2E7D32; border-radius:999px; padding:8px 14px; font:800 13px Archivo,Arial,sans-serif; color:#111316; margin:0 0 10px; text-align:center; }
+.mk-rol{ display:inline-block; white-space:nowrap; font:800 10px Archivo,Arial,sans-serif; border-radius:999px; padding:2px 9px; background:#DADFE3; color:#111316; margin-bottom:3px; }
+.mk-rol.yo{ background:#C6F24E; }
+.mk-aviso{ border-radius:16px; padding:10px 12px; margin:10px 0; font:800 13px Archivo,Arial,sans-serif; text-align:center; }
+.mk-aviso.ok{ background:#E3F6E5; border:1.5px solid #2E7D32; color:#1B5E20; }
+.mk-aviso.espera{ background:#FFF4D6; border:1.5px solid #F5B83D; color:#6B4700; }
+.mk-barra{ height:8px; border-radius:4px; background:#C9E7CC; margin-top:8px; overflow:hidden; }
+.mk-barra i{ display:block; height:100%; width:0; background:#2E7D32; animation:mkb 1.5s linear forwards; }
+@keyframes mkb{ to{ width:100%; } }
+.mk-aviso button{ display:block; width:100%; margin-top:8px; border-radius:999px; border:1.5px solid #2E7D32; padding:10px; font:800 12px Archivo,Arial,sans-serif; color:#2E7D32; background:#fff; }
+/* Hoja de golpes */
+/* Marcador completo: filas «Recibes» y «Puntos» de la tarjeta + totales */
+.tb-r-rc{ font:700 13px/22px 'Barlow Condensed','Barlow',sans-serif; color:#2E7D32; border-top:1px solid #DADFE3; }
+.tb-r-rc .tb-lbl, .tb-r-pt .tb-lbl{ font:800 12px 'Barlow',sans-serif; color:#2A3036; }
+.mc-rec{ letter-spacing:-1px; font-size:11px; }
+.tb-r-pt{ font:800 16px/28px 'Barlow Condensed','Barlow',sans-serif; color:#111316; padding-bottom:4px; }
+.tb-r-pt .tb-tot.b{ color:#2E7D32; font-size:19px; }
+.mc-total{ display:flex; gap:8px; margin:0 0 8px; }
+.mc-total span{ flex:1; background:#F2F4F6; border:1px solid #DADFE3; border-radius:14px; padding:8px 4px; text-align:center; font:800 12px 'Barlow',sans-serif; color:#5C6670; }
+.mc-total b{ display:block; font:900 20px 'Archivo',sans-serif; color:#111316; }
+/* «No coincide»: los dos números y dos botones */
+.mk-mal-card{ border-radius:16px; }
+.mk-mal-fila{ margin:8px 0; } .mk-mal-fila p{ margin:0 0 6px; font:700 14px/1.3 'Barlow',sans-serif; color:#111316; }
+.mk-mal-bot{ display:flex; gap:8px; flex-wrap:wrap; }
+.mk-mal-bot button{ flex:1 1 140px; min-height:46px; border-radius:999px; font:800 14px 'Archivo',sans-serif; cursor:pointer; touch-action:manipulation; }
+.mk-mal-bot button:active{ transform:scale(.97); }
+.mk-mal-cambia{ background:#fff; color:#111316; border:1.5px solid rgba(46,125,50,.6); }
+.mk-mal-deja{ background:#C6F24E; color:#111316; border:0; }
+/* «No coincide» en blanco (norma de Carlos): fondo rosa claro, letra oscura, botones en pastilla */
+html .tf-mal.mk-mal-card{ background:#FFE5E5 !important; border:1.5px solid #E5484D !important; color:#111316 !important; text-align:left !important; padding:12px 14px !important; }
+html .tf-mal.mk-mal-card > b{ display:block; font:900 16px 'Archivo',sans-serif !important; color:#B3261E !important; text-align:left !important; }
+html .tf-mal.mk-mal-card .mk-mal-fila p{ color:#111316 !important; font:700 14px/1.3 'Barlow',sans-serif !important; text-align:left !important; }
+html .tf-mal.mk-mal-card .mk-mal-fila p b{ font:900 18px 'Archivo',sans-serif !important; }
+html .tf-mal.mk-mal-card > span{ display:block; font:600 12.5px/1.35 'Barlow',sans-serif !important; color:#6B1F1A !important; text-align:left !important; margin-top:6px; }
+html .tf-mal.mk-mal-card .mk-mal-cambia{ background:#fff !important; color:#111316 !important; border:1.5px solid rgba(46,125,50,.6) !important; }
+html .tf-mal.mk-mal-card .mk-mal-deja{ background:#C6F24E !important; color:#111316 !important; border:0 !important; }
+/* Sin cobertura: aviso fijo abajo */
+.mk-cola{ position:fixed; left:12px; right:12px; bottom:12px; z-index:9999; background:#FFF4D6; border:1.5px solid #F5B83D; color:#6B4700; border-radius:999px; padding:10px 14px; text-align:center; font:800 13px 'Archivo',sans-serif; box-shadow:0 6px 20px rgba(0,0,0,.15); }
+/* Pantalla de ENTREGAR TARJETA: también en BLANCO (norma de Carlos, partes de marcación) */
+html .tf-fondo{ background:#fff !important; }
+html .tf-fondo .tf-caja{ color:#111316 !important; font-family:'Barlow',system-ui,sans-serif; }
+html .tf-fondo .tf-t{ font:900 34px/1.1 'Archivo',sans-serif !important; color:#111316; }
+html .tf-fondo .tf-ic.ok + .tf-t{ color:#2E7D32; }
+html .tf-fondo .tf-sub{ color:#5A636B !important; font:600 17px 'Barlow',sans-serif !important; }
+html .tf-fondo .tf-fila{ background:#F2F4F6 !important; border:1px solid #DADFE3; color:#111316 !important; }
+html .tf-fondo .tf-fila b{ color:#2E7D32 !important; }
+html .tf-fondo .tf-fila b.mal{ color:#B3261E !important; }
+html .tf-fondo .tf-bien{ background:#E3F6E5 !important; border:2px solid #2E7D32 !important; color:#1B5E20 !important; font:700 17px 'Barlow',sans-serif !important; }
+html .tf-fondo .tf-btn{ background:#C6F24E !important; color:#111316 !important; font:900 24px 'Archivo',sans-serif !important; }
+html .tf-fondo .tf-btn.gris{ background:#E6EAEE !important; }
+html .tf-fondo .tf-btn.naranja{ background:#F5B83D !important; }
+html .tf-fondo .tf-btn.wa{ background:#25D366 !important; color:#06200f !important; }
+html .tf-fondo .tf-btn:active{ transform:scale(.97); }
+html .tf-fondo .tf-p{ color:#5A636B !important; }
+html .tf-fondo .tf-link{ color:#5A636B !important; }
+html .tf-fondo .tf-aviso{ color:#B3261E !important; }
+/* Pestañas de GRUPO en la pantalla blanca: se leen todas (la otra casi no se veía: letra clara sobre blanco) */
+html.tb-on #groupSwitchToggle .tab{ background:#fff !important; color:#111316 !important; border:2px solid #8A939B !important; font:800 15px 'Archivo',sans-serif !important; border-radius:999px; }
+html.tb-on #groupSwitchToggle .tab.active{ background:#C6F24E !important; color:#111316 !important; border-color:#2E7D32 !important; }
+html.tb-on #groupSwitchToggle .tab:active{ transform:scale(.97); }
+html.tb-on .grp-flecha{ background:#fff !important; color:#111316 !important; border:2px solid #8A939B !important; }
+html.tb-on .grp-centro b{ color:#111316 !important; font-family:'Archivo',sans-serif; }
+html.tb-on .grp-centro b small, html.tb-on .grp-centro span{ color:#5A636B !important; }
+html.tb-on .grp-centro b em{ color:#2E7D32 !important; font-weight:900; }
+html.tb-on .grp-mio{ background:#fff !important; color:#2E7D32 !important; border:2px solid #2E7D32 !important; }
+
+/* Teclado de golpes: números MUY grandes (norma de Carlos: muchos jugadores mayores de 55 con vista cansada) */
+#numPadOverlay .np-sheet{ padding-top:12px; padding-bottom:calc(env(safe-area-inset-bottom,0px) + 12px); }
+#numPadOverlay .np-title{ font-size:34px; }
+#numPadOverlay .np-sub{ font:800 24px/1.2 'Archivo',sans-serif; color:#111316; margin-top:2px; }
+#numPadOverlay .np-sub b{ color:#2E7D32; }
+#numPadOverlay .np-lbl{ margin:4px 0 8px; }
+#numPadOverlay #npGrid{ gap:8px; }
+#numPadOverlay #npGrid .np-key{ height:clamp(78px, calc((100dvh - 330px) / 3), 132px); font:900 clamp(52px, 11vw, 68px)/1 'Archivo',sans-serif; border-radius:18px; color:#111316; }
+#numPadOverlay #npGrid .np-key small{ font:800 15px 'Archivo',sans-serif; text-transform:none; letter-spacing:0; }
+#numPadOverlay #npGrid .np-key.is-par{ background:#C6F24E; border-color:#2E7D32; }
+#numPadOverlay #npGrid .np-key.is-cur{ box-shadow:0 0 0 4px #2E7D32; }

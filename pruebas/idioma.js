@@ -149,6 +149,7 @@
 
   // ---------- Cronómetro para Carlos (solo en esta copia) ----------
   function cronometro(){
+    if(!/[?&]cronometro/.test(location.search)) return; // solo se ve si se abre con ?cronometro=1 (Carlos, 11-dic 20:05: no quiere verlo)
     if(document.getElementById('idCrono')) return;
     const b = document.createElement('div'); b.id = 'idCrono'; b.setAttribute('data-no-traducir', '');
     b.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top,0px) + 2px);right:4px;z-index:2147483000;background:rgba(0,0,0,.78);color:#fff;font:600 11px/1.25 -apple-system,Arial,sans-serif;padding:4px 7px;border-radius:8px;max-width:62vw;text-align:left';

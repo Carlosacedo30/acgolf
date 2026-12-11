@@ -1,0 +1,220 @@
+/* © 2026 Carlos Acedo Domínguez. «Seguir en vivo»: la partida como en la tele (solo mirar) */
+.vv-btn{ background:#E5484D !important; color:#fff !important; }
+.vv-dot{ display:inline-block; width:10px; height:10px; border-radius:50%; background:#E5484D; margin-right:6px; animation:vv-lat 1.2s infinite; }
+@keyframes vv-lat{ 50%{ opacity:.25; } }
+body.vv-abierto{ overflow:hidden; }
+.vv{ position:fixed; inset:0; z-index:9600; background:#0B0D10; color:#F2F4F5; overflow-y:auto; font-family:'Barlow', system-ui, sans-serif;
+  padding:calc(env(safe-area-inset-top, 0px) + 12px) 0 calc(env(safe-area-inset-bottom, 0px) + 20px); }
+.vv[hidden]{ display:none; }
+.vv-top{ display:flex; align-items:center; gap:10px; padding:0 14px 10px; }
+.vv-live{ background:#E5484D; color:#fff; font:800 13px 'Barlow', sans-serif; letter-spacing:.1em; padding:6px 10px; border-radius:7px; display:flex; align-items:center; gap:6px; white-space:nowrap; }
+.vv-live i{ width:8px; height:8px; border-radius:50%; background:#fff; animation:vv-lat 1.2s infinite; }
+.vv-tit{ flex:1; min-width:0; text-align:right; font:700 14px 'Barlow', sans-serif; color:#B8C0C7; }
+.vv-tit b{ display:block; color:#fff; font-size:17px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.vv-x{ width:44px; height:44px; border-radius:50%; border:0; background:#1B1E22; color:#fff; font-size:20px; cursor:pointer; flex:0 0 auto; }
+.vv-tab{ margin:8px 12px; background:linear-gradient(#14301F, #0E2216); border:2px solid #2E7D32; border-radius:16px; padding:12px 10px; pointer-events:none; user-select:none; }
+.vv-vacia{ font:700 17px 'Barlow', sans-serif; text-align:center; color:#B8C0C7; }
+.vv-hoyo{ display:flex; justify-content:space-between; font:800 15px 'Barlow', sans-serif; color:#C6F24E; margin-bottom:6px; letter-spacing:.03em; }
+.vv-hoyo span{ color:#B8C0C7; }
+.vv table{ width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+.vv th{ font:700 12px 'Barlow', sans-serif; color:#8FA59A; padding:2px 0; }
+.vv td{ text-align:center; font:400 23px 'Anton', 'Barlow', sans-serif; padding:5px 0; color:#E9EFEA; transition:background .3s; }
+.vv td.nom{ text-align:left; font:800 18px 'Barlow', sans-serif; width:84px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.vv td.tot{ font:400 24px 'Anton', sans-serif; color:#C6F24E; width:46px; }
+.vv td.bajo{ color:#4ADE80; } .vv td.alto{ color:#FF6B6B; } .vv td.vacio{ color:#3D4A42; }
+.vv td.ahora:not(.vacio){ background:#C6F24E; color:#0B0D10; border-radius:7px; }
+.vv-ult{ margin:4px 12px 0; min-height:8px; opacity:0; transform:translateY(10px); transition:opacity .35s, transform .35s; }
+.vv-ult.ver{ opacity:1; transform:none; }
+.vv-com{ display:flex; align-items:flex-end; gap:8px; }
+.vv-com .cu-foto{ width:82px; height:84px; flex:0 0 auto; }
+.vv-com .cu-foto img{ width:100%; height:100%; object-fit:contain; }
+.vv-com .cu-brillo{ display:none; }
+.vv-bur{ flex:1; background:#fff; color:#14231A; border:3px solid #2E7D32; border-radius:16px; padding:8px 12px; margin-bottom:10px; }
+.vv-com.lola .vv-bur{ border-color:#D6457A; }
+.vv-bur b{ display:block; font:800 11px 'Barlow', sans-serif; letter-spacing:.1em; text-transform:uppercase; color:#2E7D32; }
+.vv-com.lola .vv-bur b{ color:#D6457A; }
+.vv-bur p{ margin:2px 0 0; font:800 16px/1.25 'Barlow', sans-serif; }
+.vv-bur .cu-para{ font-style:normal; }
+.vv-car{ display:flex; gap:10px; overflow-x:auto; scroll-snap-type:x mandatory; padding:10px 12px 4px; -webkit-overflow-scrolling:touch; }
+.vv-card{ flex:0 0 82%; scroll-snap-align:center; background:#1B1E22; border:1.5px solid #2A2E33; border-radius:16px; padding:14px; position:relative; max-height:230px; overflow:hidden; }
+.vv-card h4{ margin:0 0 6px; font:800 13px 'Barlow', sans-serif; letter-spacing:.07em; text-transform:uppercase; color:#C6F24E; }
+.vv-card p{ margin:0; font:600 16px/1.35 'Barlow', sans-serif; color:#E3ECE6; }
+.vv-card a{ display:inline-block; margin-top:10px; background:#C6F24E; color:#0B0D10; border-radius:10px; padding:8px 14px; font:800 15px 'Barlow', sans-serif; text-decoration:none; }
+.vv-clas{ font-size:15px; pointer-events:none; }
+.vv-pie{ text-align:center; color:#6B7680; font:600 13px 'Barlow', sans-serif; margin:10px 0 0; }
+html.es-invitado #homeVivoBtn{ position:relative; opacity:.8; }
+html.es-invitado #homeVivoBtn::after{ content:' 🔒'; }
+/* Arriba, fija: la clasificación neta */
+.vv-asi{ position:sticky; top:calc(-1 * (env(safe-area-inset-top, 0px) + 12px)); z-index:3; background:#0B0D10; padding:6px 12px 8px; border-bottom:1px solid #1F2428; }
+.vv-asi-t{ font:800 11px 'Barlow', sans-serif; letter-spacing:.12em; text-transform:uppercase; color:#C6F24E; margin-bottom:5px; }
+.vv-asi-v{ font:700 14px 'Barlow', sans-serif; color:#8A949C; }
+.vv-asi-l{ list-style:none; margin:0; padding:0; display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; }
+.vv-asi-l::-webkit-scrollbar{ display:none; }
+.vv-asi-l li{ flex:0 0 auto; display:flex; align-items:baseline; gap:5px; background:#1B1E22; border-radius:10px; padding:5px 9px; font:800 14px 'Barlow', sans-serif; }
+.vv-asi-l li i{ font-style:normal; color:#8A949C; }
+.vv-asi-l li span{ font:400 17px 'Anton', sans-serif; color:#C6F24E; }
+.vv-asi-l li small{ font:600 11px 'Barlow', sans-serif; color:#6B7680; }
+.vv-asi-l li.lider{ background:#C6F24E; color:#0B0D10; }
+.vv-asi-l li.lider i, .vv-asi-l li.lider span, .vv-asi-l li.lider small{ color:#0B0D10; }
+.vv-live.vv-fin{ background:#2F5BD3; } .vv-live.vv-fin i{ animation:none; }
+/* «Así va la partida» al entrar */
+.vv-entra{ margin:10px 12px 0; background:#14181C; border:2px solid #C6F24E; border-radius:18px; padding:10px 10px 12px; transition:opacity .35s, transform .35s; }
+.vv-entra.fuera{ opacity:0; transform:translateY(-8px); }
+.vv-entra .vv-bur p{ font-size:15px; }
+.vv-entra-ok{ display:block; width:100%; margin-top:4px; border:0; border-radius:12px; background:#C6F24E; color:#0B0D10; font:800 16px 'Barlow', sans-serif; padding:11px; cursor:pointer; }
+/* Franja fija del patrocinador */
+.vv-patro{ position:sticky; bottom:calc(-1 * (env(safe-area-inset-bottom, 0px) + 20px)); display:flex; flex-wrap:wrap; align-items:baseline; justify-content:center; gap:4px 8px; margin:12px 0 0; padding:10px 14px calc(env(safe-area-inset-bottom, 0px) + 10px); background:#C6F24E; color:#0B0D10; text-decoration:none; font:600 14px 'Barlow', sans-serif; text-align:center; z-index:3; }
+.vv-patro small{ font:700 11px 'Barlow', sans-serif; letter-spacing:.1em; text-transform:uppercase; }
+.vv-patro b{ font:800 16px 'Barlow', sans-serif; }
+.vv-patro span{ flex-basis:100%; }
+/* El plató de acgolf (resumen al terminar) */
+.vv-plato{ position:relative; margin:10px 12px 0; aspect-ratio:9/13; max-height:72vh; border-radius:18px; overflow:hidden; background:#0E1A2C; }
+.vv-pv{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center top; }
+.vv-pbug{ position:absolute; left:10px; top:10px; background:rgba(8,22,40,.85); border:2px solid #C6F24E; border-radius:999px; padding:5px 12px; font:400 14px 'Anton', sans-serif; letter-spacing:.04em; color:#fff; }
+.vv-pbug b{ font-weight:400; color:#C6F24E; }
+.vv-pplay{ position:absolute; inset:auto 12px 14px; border:0; border-radius:16px; background:#E5484D; color:#fff; font:400 30px 'Anton', sans-serif; padding:12px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:10px; }
+.vv-pplay span{ font:800 16px 'Barlow', sans-serif; }
+.vv-pctl{ position:absolute; right:10px; top:10px; display:flex; gap:6px; }
+.vv-pctl[hidden], .vv-pplay[hidden]{ display:none; }
+.vv-pctl button{ border:0; border-radius:999px; background:rgba(8,22,40,.85); color:#fff; font:800 14px 'Barlow', sans-serif; padding:8px 12px; cursor:pointer; }
+.vv-prot{ position:absolute; left:8px; right:8px; bottom:10px; opacity:0; transform:translateY(14px); transition:opacity .3s, transform .3s; }
+.vv-prot.ver{ opacity:1; transform:none; }
+.vv-r{ background:linear-gradient(160deg, rgba(10,30,56,.96), rgba(6,18,34,.96)); border:2px solid rgba(198,242,78,.9); border-left:8px solid #C6F24E; border-radius:16px; padding:10px 14px 12px; color:#fff; }
+.vv-r small{ display:block; font:800 11px 'Barlow', sans-serif; letter-spacing:.14em; text-transform:uppercase; color:#C6F24E; }
+.vv-r h3{ margin:2px 0 0; font:400 34px/1.05 'Anton', sans-serif; text-transform:uppercase; }
+.vv-r p{ margin:4px 0 0; font:600 14px/1.3 'Barlow', sans-serif; color:#C9D6E6; }
+.vv-rchips{ display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+.vv-rchips span{ background:#fff; color:#0A1E38; border-radius:999px; padding:3px 12px; font:800 17px 'Barlow', sans-serif; }
+.vv-rnom{ font:400 26px 'Anton', sans-serif; text-transform:uppercase; margin-top:2px; }
+.vv-rnom i{ font:600 14px 'Barlow', sans-serif; font-style:normal; color:#C9D6E6; text-transform:none; }
+.vv-rres{ display:flex; align-items:center; gap:12px; }
+.vv-rres b{ font:400 44px/1 'Anton', sans-serif; text-transform:uppercase; }
+.vv-rres span{ font:800 13px/1.1 'Barlow', sans-serif; color:#C9D6E6; } .vv-rres big{ display:block; font:400 24px 'Anton', sans-serif; color:#fff; }
+.vv-rres b.ag{ color:#F2C230; } .vv-rres b.bi{ color:#2FA35A; } .vv-rres b.p{ color:#5B8CFF; } .vv-rres b.bo{ color:#E07A2E; } .vv-rres b.mal{ color:#E5484D; }
+.vv-rtira{ display:flex; gap:3px; margin-top:7px; } .vv-rtira div{ flex:1; text-align:center; }
+.vv-rtira em{ display:block; font:800 9px 'Barlow', sans-serif; font-style:normal; color:#8FA3BC; }
+.vv-rtira b{ display:block; margin-top:2px; height:24px; line-height:24px; border-radius:6px; font:400 15px 'Anton', sans-serif; background:rgba(255,255,255,.08); color:#5E7189; }
+.vv-rtira b.p{ background:#2F5BD3; color:#fff; } .vv-rtira b.bo{ background:#E07A2E; color:#fff; } .vv-rtira b.mal{ background:#C7363B; color:#fff; } .vv-rtira b.bi{ background:#2FA35A; color:#fff; } .vv-rtira b.ag{ background:#F2C230; color:#1A1A1A; }
+.vv-rtira div.now b{ outline:2px solid #C6F24E; outline-offset:1px; }
+.vv-rk{ list-style:none; margin:4px 0 0; padding:0; }
+.vv-rk li{ display:flex; align-items:center; gap:8px; padding:4px 0; border-bottom:1px solid rgba(255,255,255,.1); font:800 16px 'Barlow', sans-serif; }
+.vv-rk li:last-child{ border:0; } .vv-rk i{ font:400 17px 'Anton', sans-serif; font-style:normal; color:#C6F24E; width:16px; }
+.vv-rk span{ flex:1; } .vv-rk em{ font:600 12px 'Barlow', sans-serif; font-style:normal; color:#8FA3BC; } .vv-rk b{ font:400 19px 'Anton', sans-serif; min-width:28px; text-align:right; }
+.vv-rk li.win, .vv-rk li.win i{ color:#F2C230; }
+.vv-rsus{ font-size:48px !important; color:#C6F24E; } .vv-rwin{ color:#F2C230; }
+.vv-rcta{ text-align:center; } .vv-rcta h3 b{ font-weight:400; color:#C6F24E; }
+.vv-home-res .home-marcha-t{ color:#C6F24E; }
+html.es-invitado .vv-res-btn::after, html.es-invitado .vv-vivo-btn::after{ content:' 🔒'; }
+.vv-bur p strong{ font-weight:800; color:#2E7D32; } .vv-com.lola .vv-bur p strong{ color:#D6457A; }
+#vvExtras .home-marcha{ margin-top:10px; }
+
+/* Lo último: avisos de birdie, águila y racha */
+.vv-dest h5{ margin:14px 14px 6px; font:800 13px 'Archivo','Barlow',sans-serif; letter-spacing:.08em; color:#9AA3AB; text-transform:uppercase; }
+.vv-dst{ margin:8px 12px; display:flex; gap:12px; align-items:center; background:#2F3A1C; border:2px solid #C6F24E; border-radius:18px; padding:10px 12px; }
+.vv-dst img{ width:64px; height:64px; border-radius:50%; object-fit:cover; border:2px solid #C6F24E; flex:0 0 auto; }
+.vv-dst b{ display:block; font:900 14px 'Archivo',sans-serif; color:#C6F24E; letter-spacing:.06em; }
+.vv-dst strong{ display:block; font:800 22px/1.15 'Archivo',sans-serif; color:#F2F4F5; margin:2px 0; }
+.vv-dst span{ font:600 16px/1.3 'Barlow',sans-serif; color:#E3ECE6; }
+.vv-dst.viej{ background:#1B1E22; border-color:#4A5058; }
+.vv-dst.viej b{ color:#9AA3AB; }
+
+/* Marcador de hoyos con la notación de golf y por dónde sale cada grupo */
+.vv-sale{ font:600 13px 'Barlow',sans-serif; color:#B8C0C7; margin:-2px 0 6px; }
+.vv td .nt{ display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; font:900 20px 'Archivo','Barlow',sans-serif; line-height:1; color:#F2F4F5; }
+.vv td .nt.ag{ background:#F5B83D; color:#111316; border-radius:50%; }
+.vv td .nt.bi{ background:#E5484D; color:#fff; border-radius:50%; }
+.vv td .nt.pa{ border:2px solid #8A939B; border-radius:50%; width:30px; height:30px; }
+.vv td .nt.bo{ background:#8DB8FF; color:#111316; border-radius:6px; }
+.vv td .nt.db{ background:#2F5BD3; color:#fff; border-radius:6px; }
+.vv td.ahora:not(.vacio){ background:rgba(198,242,78,.18); color:inherit; }
+
+.vv td.nom{ line-height:1.05; } .vv td.nom .hc{ display:block; font:600 11px 'Barlow',sans-serif; color:#8FA59A; }
+.vv td.tot{ width:54px; }
+
+/* Con la tele en pantalla, la clasificación va en su tira que se mueve: no se repite la de arriba */
+.vv:has(.vt) .vv-asi{ display:none; }
+/* Una línea de 9 hoyos: círculos algo más pequeños para que quepan */
+.vv .vv-tab{ padding:10px 6px; }
+.vv td .nt{ width:25px; height:25px; font-size:15px; }
+.vv td .nt.pa{ width:23px; height:23px; border-width:2px; }
+.vv td.nom{ width:64px; font-size:15px; }
+.vv td.nom .hc{ font-size:10px; }
+.vv td.tot{ width:40px; font-size:20px; }
+.vv th{ font-size:11px; }
+
+/* Dos bloques de 9 hoyos que se alternan cada 5 segundos */
+.vv table.vv-bl.oculta{ display:none; }
+.vv table.vv-bl caption{ caption-side:top; text-align:left; font:800 12px 'Archivo','Barlow',sans-serif; letter-spacing:.06em; color:#C6F24E; text-transform:uppercase; padding:2px 0 4px; }
+
+/* Resumen final de un vistazo */
+.vv-gan{ margin:10px 12px 0; background:linear-gradient(160deg,#2F3A1C,#1B1E22); border:2px solid #C6F24E; border-radius:20px; padding:16px; text-align:center; }
+.vv-gan .c{ font-size:34px; } .vv-gan h2{ margin:4px 0 0; font:900 30px 'Archivo','Barlow',sans-serif; color:#F2F4F5; }
+.vv-gan p{ margin:4px 0 0; font:700 19px 'Barlow',sans-serif; color:#C6F24E; } .vv-gan small{ display:block; margin-top:4px; color:#B8C0C7; font:600 14px 'Barlow',sans-serif; }
+.vv-final h5{ margin:16px 14px 6px; font:800 13px 'Archivo','Barlow',sans-serif; letter-spacing:.08em; color:#9AA3AB; text-transform:uppercase; }
+.vv-fcl{ margin:0 12px; background:#1B1E22; border-radius:16px; overflow:hidden; }
+.vv-fcl div{ display:flex; align-items:center; padding:10px 12px; border-bottom:1px solid #33383E; font:700 18px 'Barlow',sans-serif; color:#F2F4F5; }
+.vv-fcl div:last-child{ border:0; } .vv-fcl i{ font:900 18px 'Archivo',sans-serif; font-style:normal; width:28px; color:#C6F24E; }
+.vv-fcl span{ flex:1; } .vv-fcl small{ display:block; font:600 12px 'Barlow',sans-serif; color:#8FA59A; } .vv-fcl b{ font:900 21px 'Archivo',sans-serif; color:#C6F24E; }
+.vv-fm{ margin:6px 12px; display:flex; gap:12px; align-items:center; background:#1B1E22; border:1.5px solid #33383E; border-radius:16px; padding:10px 12px; }
+.vv-fm img{ width:54px; height:54px; border-radius:50%; object-fit:cover; border:2px solid #C6F24E; flex:0 0 auto; }
+.vv-fm b{ display:block; font:900 13px 'Archivo',sans-serif; color:#C6F24E; letter-spacing:.06em; } .vv-fm.o b{ color:#9AA3AB; }
+.vv-fm strong{ display:block; font:800 18px/1.2 'Archivo',sans-serif; color:#F2F4F5; } .vv-fm span{ font:600 15px 'Barlow',sans-serif; color:#E3ECE6; }
+.vv-fg{ margin:0 12px; background:#1B1E22; border-radius:16px; padding:10px 12px; font:600 16px/1.5 'Barlow',sans-serif; color:#E3ECE6; } .vv-fg b{ color:#C6F24E; }
+
+/* Números de hoyo reforzados: fichas con el número grande y el par debajo; el hoyo en juego en lima */
+.vv th.hh{ background:#0B2417; border-radius:7px; padding:3px 0 2px; }
+.vv th.hh b{ display:block; font:900 16px/1.1 'Archivo','Barlow',sans-serif; color:#F2F4F5; }
+.vv th.hh small{ display:block; font:700 9.5px/1.2 'Barlow',sans-serif; color:#8FA59A; }
+.vv th.hh.ahora{ background:#C6F24E; }
+.vv th.hh.ahora b, .vv th.hh.ahora small{ color:#111316; }
+.vv table.vv-bl{ border-collapse:separate; border-spacing:2px 0; }
+
+.vv-birra{ font-style:normal; margin-right:6px; }
+.vv-fbir{ margin:8px 12px 0; background:#2F3A1C; border:1.5px solid rgba(198,242,78,.55); border-radius:14px; padding:10px 12px; font:600 16px/1.4 'Barlow',sans-serif; color:#E3ECE6; }
+.vv-fbir b{ color:#C6F24E; }
+
+/* Flecha «Ver resultados»: sale abajo mientras el espectador está arriba, en la tele, y avisa de que hay más debajo */
+.vv-mas{ position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom, 0px) + 76px); transform:translate(-50%, 10px); z-index:9700; display:flex; flex-direction:column; align-items:center; gap:0; padding:7px 22px 4px; box-shadow:0 4px 18px rgba(0,0,0,.55); border-radius:999px; border:1.5px solid rgba(198,242,78,.55); background:#2F3A1C; color:#F2F4F5; font:900 17px Archivo, sans-serif; letter-spacing:.02em; cursor:pointer; opacity:0; pointer-events:none; transition:opacity .25s, transform .25s; }
+.vv-mas.ver{ opacity:1; pointer-events:auto; transform:translate(-50%, 0); }
+.vv-mas:active{ transform:translate(-50%, 0) scale(.97); }
+.vv-mas span{ color:#C6F24E; }
+.vv-mas i{ font-style:normal; font-size:30px; line-height:.7; color:#C6F24E; animation:vv-mas-bota 1.4s ease-in-out infinite; }
+@keyframes vv-mas-bota{ 0%,100%{ transform:translateY(-3px); } 50%{ transform:translateY(4px); } }
+@media (prefers-reduced-motion:reduce){ .vv-mas i{ animation:none; } }
+
+/* Parejas (mejor bola) y Match Play */
+.vv-par{ display:flex; align-items:center; gap:10px; background:#24282D; border:1px solid #33383E; border-radius:14px; padding:10px 12px; margin-top:8px; }
+.vv-par.lider{ background:#2F3A1C; border-color:#C6F24E; }
+.vv-par>i{ font:900 18px 'Archivo',sans-serif; font-style:normal; color:#C6F24E; min-width:20px; text-align:center; }
+.vv-par .n{ flex:1; min-width:0; } .vv-par .n b{ display:block; font:800 16px 'Archivo',sans-serif; color:#F2F4F5; }
+.vv-par .n small, .vv-par .p small{ display:block; font:600 12px 'Barlow',sans-serif; color:#9AA3AB; }
+.vv-par .p{ text-align:right; } .vv-par .p b{ font:900 24px 'Archivo',sans-serif; color:#C6F24E; }
+.vv-mp-vs{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:10px; }
+.vv-mp-vs b{ flex:1; font:800 16px 'Archivo',sans-serif; color:#F2F4F5; } .vv-mp-vs b:last-child{ text-align:right; } .vv-mp-vs b.g{ color:#C6F24E; }
+.vv-mp-vs em{ font:600 12px 'Barlow',sans-serif; font-style:normal; color:#9AA3AB; }
+.vv-mp-est{ margin:10px 0 4px; text-align:center; font:900 30px 'Archivo',sans-serif; color:#C6F24E; }
+.vv-mp-det{ text-align:center; font:600 13px 'Barlow',sans-serif; color:#9AA3AB; margin-bottom:10px; }
+.vv-tira, .vt-tira{ display:flex; flex-wrap:wrap; gap:4px; justify-content:center; }
+.vv-tira span, .vt-tira span{ min-width:26px; height:26px; border-radius:999px; display:flex; align-items:center; justify-content:center; font:800 12px 'Archivo',sans-serif; background:#1B1E22; color:#9AA3AB; border:1px solid #33383E; }
+.vv-tira span.a, .vt-tira span.a{ background:#C6F24E; color:#111316; border-color:#C6F24E; }
+.vv-tira span.b, .vt-tira span.b{ background:#F2F4F5; color:#111316; border-color:#F2F4F5; }
+.vv-tira span.e, .vt-tira span.e{ background:#4A5058; color:#F2F4F5; border-color:#4A5058; }
+.vv-ley{ display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:10px; font:600 12px 'Barlow',sans-serif; color:#9AA3AB; }
+.vv-ley i{ display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; background:#1B1E22; border:1px solid #33383E; }
+.vv-ley i.a{ background:#C6F24E; } .vv-ley i.b{ background:#F2F4F5; } .vv-ley i.e{ background:#4A5058; }
+.vv-ley-n{ text-align:center; font:500 11px 'Barlow',sans-serif; color:#6B7680; margin-top:6px; }
+
+/* Compartir acgolf TV por WhatsApp (Carlos, 29-nov-2026) */
+.vv-wa{ display:block; margin:12px 16px 4px; padding:13px 16px; border-radius:999px; background:#1F9D55; color:#fff !important; text-align:center; font:800 16px 'Archivo','Barlow',sans-serif; text-decoration:none; min-height:44px; box-sizing:border-box; }
+.vv-wa:active{ transform:scale(.97); }
+/* Quien recibe el enlace ve solo la tele: sin clasificación, tarjetas ni patrocinador debajo */
+body.vv-comp .vv > *:not(.vv-top):not(.vv-plato-sitio):not(.vt-sitio){ display:none !important; }
+body.vv-comp .vv-x{ display:none; }
+/* Enlace compartido: fondo azul oscuro y la tele centrada, para que no quede un hueco blanco debajo */
+body.vv-comp .vv{ background:#0E1B3D !important; display:flex; flex-direction:column; justify-content:center; }
+body.vv-comp .vv-top{ flex:0 0 auto; }
+body.vv-comp .vv-tit, body.vv-comp .vv-tit b{ color:#fff !important; }
+body.vv-comp .vv-plato-sitio, body.vv-comp .vt-sitio{ flex:0 0 auto; }
+
+/* Enlace de la tele por WhatsApp (#tv=CÓDIGO): sin pantalla de entrada ni avisos encima, para quien no tiene cuenta */
+body.vv-comp #cuentaGate, body.vv-comp .cg, body.vv-comp .ins-aviso, body.vv-comp #messageToast { display: none !important; }
