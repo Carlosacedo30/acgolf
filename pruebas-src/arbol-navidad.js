@@ -6,6 +6,7 @@
 // · La bola es del color del jugador y lleva su foto o avatar si lo tiene (tabla avatares); si no, su inicial.
 // · El árbol empieza con 10 huecos y, si se llenan, le sale una fila nueva abajo.
 // · El 24 de diciembre se enciende la estrella con el nombre del ganador (el que más bolas tiene).
+// 12-dic: un solo árbol para Los Iscariotes y Los Domingueros (los birdies de los dos grupos cuelgan juntos; función arbol_birdies).
 // Solo LEE (marcas, rounds, avatares). No guarda nada y no toca ninguna otra pantalla.
 (function(){
   'use strict';
@@ -25,7 +26,7 @@
   // ---------- Datos ----------
   // Un jugador: { nombre, aguilas, birdies, bolas, ultima:{fecha,hoyo}, avatar:{tipo,valor}|null, hcp }
   let jugadores = [];
-  let cargadoEn = 0, cargando = false;
+  let cargadoEn = 0, cargando = false, unido = false;   // unido = árbol único de Los Iscariotes y Los Domingueros
 
   const hashColor = n => { let h = 0; for(const ch of norm(n)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h = (h ^ (h >>> 13)) >>> 0; return h; };
   function colorPara(lista){
@@ -68,20 +69,34 @@
         if(Number(x.dif) <= -2){ j.aguilas++; j.bolas += 2; } else { j.birdies++; j.bolas += 1; }
         if(!j.ultima || x.cuando > j.ultima.cuando) j.ultima = { cuando: x.cuando, hoyo: x.hoyo };
       });
-      // Fotos y avatares (los mismos que ve la app en las clasificaciones)
+      // Fotos, avatares y hándicap de los jugadores de los dos grupos (la función ve los dos grupos; si falla, se leen los del propio grupo)
+      let listo = false;
       try {
-        const a = await client.from('avatares').select('player_name, tipo, valor');
-        if(!a.error) (a.data || []).forEach(av => { Object.keys(por).forEach(k => { if(mismaPersona(por[k].nombre, av.player_name)) por[k].avatar = { tipo: av.tipo, valor: av.valor }; }); });
-      } catch(e){}
-      // Hándicap, solo para desempatar el 24 (gana el de hándicap más alto)
-      try {
-        const p = await client.from('perfiles').select('user_id, player_name').eq('grupo_id', gid);
-        const h = await client.from('hcp_global').select('user_id, hcp');
-        if(!p.error && !h.error){
-          const hc = {}; (h.data || []).forEach(x => { hc[x.user_id] = Number(x.hcp); });
-          (p.data || []).forEach(pf => Object.keys(por).forEach(k => { if(mismaPersona(por[k].nombre, pf.player_name) && hc[pf.user_id] != null) por[k].hcp = hc[pf.user_id]; }));
+        const a = await client.rpc('arbol_jugadores');
+        if(!a.error){
+          listo = true;
+          (a.data || []).forEach(av => Object.keys(por).forEach(k => {
+            if(!mismaPersona(por[k].nombre, av.nombre)) return;
+            if(av.tipo && av.valor) por[k].avatar = { tipo: av.tipo, valor: av.valor };
+            if(av.hcp != null) por[k].hcp = Number(av.hcp);
+          }));
         }
       } catch(e){}
+      try { const u = await client.rpc('arbol_es_unido'); unido = !u.error && u.data === true; } catch(e){ unido = false; }
+      if(!listo){
+        try {
+          const a = await client.from('avatares').select('player_name, tipo, valor');
+          if(!a.error) (a.data || []).forEach(av => { Object.keys(por).forEach(k => { if(mismaPersona(por[k].nombre, av.player_name)) por[k].avatar = { tipo: av.tipo, valor: av.valor }; }); });
+        } catch(e){}
+        try {
+          const p = await client.from('perfiles').select('user_id, player_name').eq('grupo_id', gid);
+          const h = await client.from('hcp_global').select('user_id, hcp');
+          if(!p.error && !h.error){
+            const hc = {}; (h.data || []).forEach(x => { hc[x.user_id] = Number(x.hcp); });
+            (p.data || []).forEach(pf => Object.keys(por).forEach(k => { if(mismaPersona(por[k].nombre, pf.player_name) && hc[pf.user_id] != null) por[k].hcp = hc[pf.user_id]; }));
+          }
+        } catch(e){}
+      }
       jugadores = Object.keys(por).map(k => por[k]);
       cargadoEn = Date.now();
     } catch(e){ console.error('Árbol de Navidad: no se pudieron leer los birdies', e); }
@@ -219,7 +234,7 @@
     const cuenta = antes ? 'Empieza el 1 de diciembre' : termino ? 'Terminado' : dias === 0 ? 'Hoy es el día' : 'Quedan <b>' + dias + '</b> ' + (dias === 1 ? 'día' : 'días');
     const R = filasNecesarias(total), cupo = R * (R + 1) / 2, libres = Math.max(cupo - total, 0);
     const lider = orden.length && orden[0].bolas > 0 ? orden[0] : null;
-    let h = '<div class="an-cab"><div><div class="an-eti">Liga de Navidad</div><h2 class="an-tit">Árbol de los birdies</h2><p class="an-sub">Del 1 al 24 de diciembre</p></div><div class="an-dias">' + cuenta + '</div></div>';
+    let h = '<div class="an-cab"><div><div class="an-eti">Liga de Navidad</div><h2 class="an-tit">Árbol de los birdies</h2><p class="an-sub">Del 1 al 24 de diciembre</p>' + (unido ? '<p class="an-sub an-uno">Los Iscariotes y Los Domingueros, en un solo árbol</p>' : '') + '</div><div class="an-dias">' + cuenta + '</div></div>';
     h += '<div class="an-arbol">' + svgArbol(orden, colores, total, esFin && !!lider) + '</div>';
     if(esFin && lider) h += '<div class="an-gana"><span>Ganador</span><b>' + esc(lider.nombre) + '</b></div>';
     h += '<div class="an-nums"><div><b>' + total + '</b> ' + (total === 1 ? 'bola' : 'bolas') + '</div><i></i><div><b>' + libres + '</b> ' + (libres === 1 ? 'hueco libre' : 'huecos libres') + '</div></div>';
@@ -240,7 +255,7 @@
     if(s.hidden) s.hidden = false;
   }
 
-  window.acgolfArbol = { pintar, recargar: () => { cargadoEn = 0; return cargar(); }, ponerDatos: lista => { jugadores = lista || []; cargadoEn = Date.now() + 3600000; pintar(); } };
+  window.acgolfArbol = { pintar, recargar: () => { cargadoEn = 0; return cargar(); }, ponerDatos: (lista, esUnido) => { jugadores = lista || []; if(esUnido !== undefined) unido = !!esUnido; cargadoEn = Date.now() + 3600000; pintar(); } };
 
   // Se lee al abrir la pestaña Liga y se repasa cada minuto mientras se ve
   setInterval(() => {
