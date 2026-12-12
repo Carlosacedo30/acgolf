@@ -26,7 +26,7 @@
   // ---------- Datos ----------
   // Un jugador: { nombre, aguilas, birdies, bolas, ultima:{fecha,hoyo}, avatar:{tipo,valor}|null, hcp }
   let jugadores = [];
-  let cargadoEn = 0, cargando = false, unido = false;   // unido = árbol único de Los Iscariotes y Los Domingueros
+  let cargadoEn = 0, cargando = false, unido = false, estado = null;   // unido = árbol único de Los Iscariotes y Los Domingueros
 
   const hashColor = n => { let h = 0; for(const ch of norm(n)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h = (h ^ (h >>> 13)) >>> 0; return h; };
   function colorPara(lista){
@@ -250,12 +250,161 @@
       const ult = orden.filter(j => j.ultima).sort((a, b) => String(b.ultima.cuando).localeCompare(String(a.ultima.cuando)))[0];
       if(ult) h += '<div class="an-ult">' + bolita(ult, colores, 'an-peq') + '<span><em>Última bola colgada</em><b>' + esc(ult.nombre) + '</b> · hoyo ' + esc(ult.ultima.hoyo) + ' · ' + esc(fechaCorta(ult.ultima.cuando)) + '</span></div>';
     }
+    estado = { orden, colores, total, libres, R, lider, esFin, antes, termino, dias, unido };
+    if(total) h += '<button type="button" class="an-wa" data-an-wa="1">Compartir por WhatsApp</button><p class="an-wa-msg" id="anWaMsg" role="status"></p>';
     h += '<p class="an-reglas">Un birdie es 1 bola. Un águila son 2 bolas. El 24 de diciembre se enciende la estrella para quien más bolas tenga. Si hay empate, gana el de hándicap más alto.</p>';
     if(s.dataset.html !== h){ s.innerHTML = h; s.dataset.html = h; }
     if(s.hidden) s.hidden = false;
   }
 
-  window.acgolfArbol = { pintar, recargar: () => { cargadoEn = 0; return cargar(); }, ponerDatos: (lista, esUnido) => { jugadores = lista || []; if(esUnido !== undefined) unido = !!esUnido; cargadoEn = Date.now() + 3600000; pintar(); } };
+  // ---------- Imagen para mandar por WhatsApp ----------
+  // Dibuja el árbol y la lista en una imagen (la misma que se ve en la app) y abre el menú de compartir del móvil.
+  const cargarImg = src => new Promise((ok, ko) => { const im = new Image(); im.onload = () => ok(im); im.onerror = ko; im.src = src; });
+  function rr(c, x, y, w, h, r){ c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  function lineas(c, texto, ancho, max){
+    const pal = String(texto).split(' '), out = []; let cur = '';
+    pal.forEach(w => { const t = cur ? cur + ' ' + w : w; if(c.measureText(t).width <= ancho || !cur) cur = t; else { out.push(cur); cur = w; } });
+    if(cur) out.push(cur);
+    return out.slice(0, max || 3);
+  }
+  async function dibujarImagen(){
+    const e = estado; if(!e) throw new Error('sin datos');
+    try { if(document.fonts && document.fonts.ready) await document.fonts.ready; } catch(x){}
+    const S = 3, W = 390, P = 16;
+    const FA = 'Archivo, system-ui, Arial, sans-serif', FB = 'Barlow, system-ui, Arial, sans-serif', FP = "'Playfair Display', Georgia, serif";
+    // Árbol como imagen
+    let svg = svgArbol(e.orden, e.colores, e.total, e.esFin && !!e.lider);
+    const vb = (svg.match(/viewBox="([^"]+)"/) || [])[1].split(' ').map(Number);
+    svg = svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="' + vb[2] * 2 + '" height="' + vb[3] * 2 + '" ');
+    svg = svg.replace(/<image href=/g, '<image xlink:href=');
+    const arbolImg = await cargarImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
+    const aw = W - 8, ah = aw * vb[3] / vb[2];
+    // Fotos de la lista
+    const fotos = {};
+    await Promise.all(e.orden.map(async j => { const av = j.avatar; if(av && av.tipo === 'foto' && /^data:image\//.test(av.valor || '')){ try { fotos[norm(j.nombre)] = await cargarImg(av.valor); } catch(x){} } }));
+    const medir = document.createElement('canvas').getContext('2d');
+    medir.font = '700 18px ' + FA;
+    const anchoNom = W - 2 * P - 12 - 12 - 44 - 12 - 48;
+    const filas = e.total ? e.orden.map(j => { const ls = lineas(medir, j.nombre, anchoNom, 3); return { j, ls, h: Math.max(60, 16 + ls.length * 21 + 19) }; }) : [];
+    const hLista = filas.reduce((a, f) => a + f.h, 0);
+    const ult = e.total ? e.orden.filter(j => j.ultima).sort((a, b) => String(b.ultima.cuando).localeCompare(String(a.ultima.cuando)))[0] : null;
+    const textoUlt = ult ? ult.nombre + ' · hoyo ' + ult.ultima.hoyo + ' · ' + fechaCorta(ult.ultima.cuando) : '';
+    medir.font = '600 16px ' + FB;
+    const lUlt = ult ? lineas(medir, textoUlt, W - 2 * P - 24 - 36 - 12, 3) : [];
+    const hUlt = ult ? Math.max(58, 36 + lUlt.length * 21) : 0;
+    const cab = 112 + (e.unido ? 24 : 0);
+    const H = Math.ceil(cab + ah + 70 + (e.R > 4 ? 42 : 0) + (e.total ? 12 + hLista + (ult ? 12 + hUlt : 0) : 0) + 40);
+    const cv = document.createElement('canvas'); cv.width = W * S; cv.height = H * S;
+    const c = cv.getContext('2d'); c.scale(S, S);
+    // Fondo
+    const g = c.createLinearGradient(0, 0, W * .6, H); g.addColorStop(0, '#17233D'); g.addColorStop(1, '#0F1626');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.strokeStyle = 'rgba(217,190,122,.55)'; c.lineWidth = 1.2; rr(c, 6, 6, W - 12, H - 12, 18); c.stroke();
+    // Cabecera
+    c.textBaseline = 'alphabetic'; c.textAlign = 'left';
+    c.fillStyle = '#E9CF8C'; c.font = '700 12px ' + FA; try { c.letterSpacing = '2.6px'; } catch(x){} c.fillText('LIGA DE NAVIDAD', P + 4, 38); try { c.letterSpacing = '0px'; } catch(x){}
+    c.fillStyle = '#F4F1E8'; c.font = '800 25px ' + FA; c.fillText('Árbol de los birdies', P + 4, 68);
+    c.fillStyle = '#E9CF8C'; c.font = 'italic 600 17px ' + FP; c.fillText('Del 1 al 24 de diciembre', P + 4, 94);
+    if(e.unido){ c.font = 'italic 600 14px ' + FP; c.fillText('Los Iscariotes y Los Domingueros, en un solo árbol', P + 4, 116); }
+    // Cuenta atrás
+    const bw = 100, bh = 66, bx = W - P - 4 - bw, by = 24;
+    const gb = c.createLinearGradient(0, by, 0, by + bh); gb.addColorStop(0, '#6E1F2A'); gb.addColorStop(1, '#4A121B');
+    c.fillStyle = gb; rr(c, bx, by, bw, bh, 14); c.fill(); c.strokeStyle = 'rgba(233,207,140,.45)'; c.lineWidth = 1; c.stroke();
+    c.textAlign = 'center'; c.fillStyle = '#F4F1E8';
+    if(e.antes || e.termino || e.dias === 0){ c.font = '700 14px ' + FB; const t = e.antes ? 'Empieza el 1 de diciembre' : e.termino ? 'Terminado' : 'Hoy es el día'; lineas(c, t, bw - 12, 3).forEach((l, i, a) => c.fillText(l, bx + bw / 2, by + bh / 2 + 5 - (a.length - 1) * 9 + i * 18)); }
+    else { c.font = '700 13px ' + FB; c.fillText('Quedan', bx + bw / 2, by + 20); c.fillStyle = '#E9CF8C'; c.font = '800 27px ' + FA; c.fillText(String(e.dias), bx + bw / 2, by + 46); c.fillStyle = '#F4F1E8'; c.font = '700 13px ' + FB; c.fillText(e.dias === 1 ? 'día' : 'días', bx + bw / 2, by + 61); }
+    // Árbol
+    let y = cab + 4;
+    c.drawImage(arbolImg, 4, y, aw, ah); y += ah + 6;
+    // Números
+    c.textAlign = 'left';
+    const l1 = String(e.total), l2 = e.total === 1 ? ' bola' : ' bolas', n2 = String(e.libres), l3 = e.libres === 1 ? ' hueco libre' : ' huecos libres';
+    const medidas = [['800 28px ' + FA, l1], ['600 17px ' + FB, l2], ['800 28px ' + FA, n2], ['600 17px ' + FB, l3]];
+    let tot = 0; medidas.forEach(m => { c.font = m[0]; tot += c.measureText(m[1]).width; }); tot += 33;
+    let xx = (W - tot) / 2;
+    medidas.forEach((m, i) => { c.font = m[0]; c.fillStyle = i % 2 === 0 ? '#E9CF8C' : '#B5BFD0'; c.fillText(m[1], xx, y + 26); xx += c.measureText(m[1]).width; if(i === 1){ c.fillStyle = 'rgba(217,190,122,.35)'; c.fillRect(xx + 16, y + 3, 1, 28); xx += 33; } });
+    y += 44;
+    if(e.R > 4){ c.textAlign = 'center'; c.fillStyle = '#B5BFD0'; c.font = '600 14px ' + FB; c.fillText('El árbol empezó con 10 huecos y, al llenarse,', W / 2, y + 4); c.fillText('le ha salido una fila nueva.', W / 2, y + 23); y += 38; c.textAlign = 'left'; }
+    // Lista
+    if(e.total){
+      y += 10;
+      c.fillStyle = '#121620'; rr(c, P, y, W - 2 * P, hLista, 14); c.fill(); c.strokeStyle = '#242B38'; c.lineWidth = 1; c.stroke();
+      c.save(); rr(c, P, y, W - 2 * P, hLista, 14); c.clip();
+      let fy = y;
+      filas.forEach((f, i) => {
+        const j = f.j, col = e.colores[norm(j.nombre)], lid = i === 0 && e.lider;
+        if(i > 0){ c.fillStyle = 'rgba(217,190,122,.18)'; c.fillRect(P, fy, W - 2 * P, 1); }
+        if(lid){ const go = c.createLinearGradient(P, 0, P + (W - 2 * P) * .8, 0); go.addColorStop(0, 'rgba(233,207,140,.14)'); go.addColorStop(1, 'rgba(233,207,140,0)'); c.fillStyle = go; c.fillRect(P, fy, W - 2 * P, f.h); }
+        const cx = P + 12 + 3 + 19, cy = fy + f.h / 2;
+        // Bola de la persona
+        c.save(); c.beginPath(); c.arc(cx, cy, 19, 0, 7); c.closePath(); c.clip();
+        c.fillStyle = col; c.fillRect(cx - 19, cy - 19, 38, 38);
+        const fo = fotos[norm(j.nombre)], av = j.avatar;
+        if(fo){ const m = Math.min(fo.width, fo.height); c.drawImage(fo, (fo.width - m) / 2, (fo.height - m) / 2, m, m, cx - 19, cy - 19, 38, 38); }
+        else if(av && av.tipo === 'emoji' && av.valor){ c.textAlign = 'center'; c.fillStyle = '#fff'; c.font = '21px ' + FA; c.fillText(av.valor, cx, cy + 8); }
+        else { c.textAlign = 'center'; c.fillStyle = letraSobre(col); c.font = '800 14px ' + FA; c.fillText(inicial(j.nombre), cx, cy + 5); }
+        c.restore();
+        c.strokeStyle = col; c.lineWidth = 3; c.beginPath(); c.arc(cx, cy, 19.5, 0, 7); c.stroke();
+        if(lid){ c.fillStyle = '#E9CF8C'; const kx = P + 14, ky = fy + 2; c.beginPath(); c.moveTo(kx, ky + 14); c.lineTo(kx, ky + 3.5); c.lineTo(kx + 7.5, ky + 8.4); c.lineTo(kx + 15, ky); c.lineTo(kx + 22.5, ky + 8.4); c.lineTo(kx + 30, ky + 3.5); c.lineTo(kx + 30, ky + 14); c.closePath(); c.fill(); }
+        // Nombre y datos
+        const dato = [j.birdies ? j.birdies + (j.birdies === 1 ? ' birdie' : ' birdies') : '', j.aguilas ? j.aguilas + (j.aguilas === 1 ? ' águila' : ' águilas') : ''].filter(Boolean).join(' · ');
+        const tx = P + 12 + 44 + 12 + 2; let ty = cy - (f.ls.length * 21 + 19) / 2 + 16;
+        c.textAlign = 'left'; c.fillStyle = lid ? '#E9CF8C' : '#F4F1E8'; c.font = '700 18px ' + FA;
+        f.ls.forEach((l, k) => c.fillText(l, tx, ty + k * 21));
+        c.fillStyle = '#B5BFD0'; c.font = '600 15px ' + FB; c.fillText(dato, tx, ty + f.ls.length * 21 - 2);
+        c.textAlign = 'right'; c.fillStyle = lid ? '#E9CF8C' : '#F4F1E8'; c.font = '800 26px ' + FA; c.fillText(String(j.bolas), W - P - 14, cy + 9);
+        fy += f.h;
+      });
+      c.restore();
+      y += hLista;
+      if(ult){
+        y += 12;
+        c.fillStyle = 'rgba(233,207,140,.08)'; rr(c, P, y, W - 2 * P, hUlt, 14); c.fill(); c.strokeStyle = 'rgba(217,190,122,.3)'; c.lineWidth = 1; c.stroke();
+        const cx = P + 12 + 15, cy = y + hUlt / 2, col = e.colores[norm(ult.nombre)], fo = fotos[norm(ult.nombre)], av = ult.avatar;
+        c.save(); c.beginPath(); c.arc(cx, cy, 15, 0, 7); c.closePath(); c.clip(); c.fillStyle = col; c.fillRect(cx - 15, cy - 15, 30, 30);
+        if(fo){ const m = Math.min(fo.width, fo.height); c.drawImage(fo, (fo.width - m) / 2, (fo.height - m) / 2, m, m, cx - 15, cy - 15, 30, 30); }
+        else if(av && av.tipo === 'emoji' && av.valor){ c.textAlign = 'center'; c.fillStyle = '#fff'; c.font = '17px ' + FA; c.fillText(av.valor, cx, cy + 6); }
+        else { c.textAlign = 'center'; c.fillStyle = letraSobre(col); c.font = '800 12px ' + FA; c.fillText(inicial(ult.nombre), cx, cy + 4); }
+        c.restore(); c.strokeStyle = col; c.lineWidth = 2.5; c.beginPath(); c.arc(cx, cy, 15.5, 0, 7); c.stroke();
+        const tx = P + 12 + 30 + 12; c.textAlign = 'left'; c.fillStyle = '#E9CF8C'; c.font = '700 12px ' + FA; try { c.letterSpacing = '2px'; } catch(x){} c.fillText('ÚLTIMA BOLA COLGADA', tx, y + 22); try { c.letterSpacing = '0px'; } catch(x){}
+        c.fillStyle = '#F4F1E8'; c.font = '600 16px ' + FB; lUlt.forEach((l, k) => c.fillText(l, tx, y + 42 + k * 21));
+        y += hUlt;
+      }
+    }
+    c.textAlign = 'center'; c.fillStyle = '#E9CF8C'; c.font = '700 14px ' + FA; try { c.letterSpacing = '1.5px'; } catch(x){} c.fillText('acgolf.es', W / 2, H - 24); try { c.letterSpacing = '0px'; } catch(x){}
+    return new Promise((ok, ko) => cv.toBlob(b => b ? ok(b) : ko(new Error('sin imagen')), 'image/png'));
+  }
+
+  function textoWhats(){
+    const e = estado; if(!e) return '';
+    let t = '🎄⛳ ÁRBOL DE LOS BIRDIES' + (e.unido ? '\nIscariotes y Domingueros, en un solo árbol' : '') + '\n\n';
+    e.orden.filter(j => j.bolas > 0).forEach(j => { t += j.nombre + ': ' + j.bolas + (j.bolas === 1 ? ' bola' : ' bolas') + '\n'; });
+    return t + '\nhttps://acgolf.es';
+  }
+
+  async function compartirWhats(btn){
+    const msg = document.getElementById('anWaMsg'); const di = t => { if(msg) msg.textContent = t || ''; };
+    if(!estado || btn.disabled) return;
+    btn.disabled = true; di('Preparando la imagen…');
+    try {
+      const blob = await dibujarImagen();
+      const archivo = new File([blob], 'Arbol-de-los-birdies.png', { type: 'image/png' });
+      if(navigator.canShare && navigator.canShare({ files: [archivo] })){
+        try { await navigator.share({ files: [archivo], text: textoWhats() }); di(''); }
+        catch(x){ if(x && x.name === 'AbortError') di(''); else throw x; }
+      } else {
+        // Sin menú de compartir (ordenador): se baja la imagen y se abre WhatsApp con el texto
+        const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = 'Arbol-de-los-birdies.png'; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 20000);
+        di('La imagen se ha guardado. Adjúntala en el WhatsApp que se abre.');
+        window.open('https://wa.me/?text=' + encodeURIComponent(textoWhats()), '_blank');
+      }
+    } catch(x){ console.error('Árbol: no se pudo preparar la imagen', x); di('No se ha podido preparar la imagen. Inténtalo otra vez.'); }
+    btn.disabled = false;
+  }
+  document.addEventListener('click', ev => { const b = ev.target && ev.target.closest && ev.target.closest('[data-an-wa]'); if(b) compartirWhats(b); });
+
+  window.acgolfArbol = { dibujarImagen, compartirWhats, pintar, recargar: () => { cargadoEn = 0; return cargar(); }, ponerDatos: (lista, esUnido) => { jugadores = lista || []; if(esUnido !== undefined) unido = !!esUnido; cargadoEn = Date.now() + 3600000; pintar(); } };
 
   // Se lee al abrir la pestaña Liga y se repasa cada minuto mientras se ve
   setInterval(() => {
