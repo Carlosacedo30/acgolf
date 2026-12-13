@@ -73,8 +73,21 @@
       clearInterval(tr);
       try { history.replaceState(null, '', location.pathname); } catch(e){}
       const f = await window.acgolfRyder.traer(ryCode);
-      if(f && f.duelos && f.duelos[ryN]){ if(typeof goTo === 'function') goTo(0); window.acgolfRyder.abrirPartido(ryCode, ryN); }
-      else alert('No se ha podido abrir tu partido de la Ryder. Entra en el grupo donde se juega y pulsa «Ryder Cup».');
+      if(f && f.duelos && f.duelos[ryN]){ try { sessionStorage.removeItem('acgolf-ry-cg'); } catch(e){} if(typeof goTo === 'function') goTo(0); window.acgolfRyder.abrirPartido(ryCode, ryN); return; }
+      // Si la Ryder es de otro grupo mío (abro la app en otro), cambio a ese grupo y vuelvo a abrir el enlace (una sola vez)
+      let probado = false; try { probado = sessionStorage.getItem('acgolf-ry-cg') === ryCode; } catch(e){}
+      if(!probado){
+        try {
+          const client = initSupabase();
+          const o = await client.rpc('ryder_partidos_mios');
+          const x = !o.error && Array.isArray(o.data) ? o.data.find(y => String(y.code).toUpperCase() === ryCode) : null;
+          if(x && x.grupo_id && x.grupo_id !== window.miPerfil.grupo_id){
+            const c = await client.rpc('cambiar_grupo', { p_grupo: x.grupo_id });
+            if(!c.error){ try { sessionStorage.setItem('acgolf-ry-cg', ryCode); } catch(e){} location.href = location.pathname + '?ryderpartido=' + encodeURIComponent(ryCode) + '&n=' + ryN; return; }
+          }
+        } catch(e){}
+      }
+      alert('No se ha podido abrir tu partido de la Ryder. Entra en el grupo donde se juega y pulsa «Ryder Cup».');
     }, 500);
     return;
   }

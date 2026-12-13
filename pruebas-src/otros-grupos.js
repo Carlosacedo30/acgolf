@@ -136,7 +136,18 @@
     box.addEventListener('click', async ev => {
       const b = ev.target.closest('.og-card'); if(!b) return;
       if(b._tv){ if(window.acgolfRyderTele) window.acgolfRyderTele.abrir(b._tv.code); return; }
-      if(b._partido){ if(window.acgolfRyder && window.acgolfRyder.abrirPartido) window.acgolfRyder.abrirPartido(b._partido.code, b._partido.i); return; }
+      if(b._partido){
+        const pa = b._partido;
+        if(pa.gid){   // mi partido es de otro grupo: cambio a ese grupo y lo abro (igual que el enlace del correo)
+          b.disabled = true;
+          const { error } = await initSupabase().rpc('cambiar_grupo', { p_grupo: pa.gid });
+          if(error){ b.disabled = false; alert('No se pudo cambiar de grupo. Revisa la conexión e inténtalo otra vez.'); return; }
+          location.href = location.pathname + '?ryderpartido=' + encodeURIComponent(pa.code) + '&n=' + (pa.i || 0);
+          return;
+        }
+        if(window.acgolfRyder && window.acgolfRyder.abrirPartido) window.acgolfRyder.abrirPartido(pa.code, pa.i);
+        return;
+      }
       if(b._ryder){ if(window.acgolfRyderIns && window.acgolfRyderIns.abrirCodigo) window.acgolfRyderIns.abrirCodigo(b._ryder.code); return; }
       const a = b._aviso; if(!a) return;
       if(a.f.tipo === 'ryder' && window.acgolfRyderIns && window.acgolfRyderIns.abrirCodigo){ window.acgolfRyderIns.abrirCodigo(a.f.code); return; }
@@ -152,9 +163,10 @@
   const MODO = { foursome: 'Foursome', fourball: 'Fourball', individual: 'Individual' };
   function pintarPartidos(filas){
     ryderCreadas = (filas || []).map(f => { const m = metaDe(Array.isArray(f.match_groups) ? f.match_groups : []); return (m.nombreA && m.nombreB && (Array.isArray(f.match_groups) ? f.match_groups : []).some(g => g && g.duelo)) ? parEq(m.nombreA, m.nombreB) : ''; }).filter(Boolean);
-    const yo = norm(window.miPerfil && window.miPerfil.player_name);
+    const yoG = norm(window.miPerfil && window.miPerfil.player_name);
     const items = [], cerrados = [], vivos = []; codigosConPartido = new Set();
     (filas || []).forEach(f => {
+      const yo = f._yo ? norm(f._yo) : yoG;   // en otro grupo me llamo como allí
       const mg = Array.isArray(f.match_groups) ? f.match_groups : [], meta = metaDe(mg);
       const dia = meta.date || meta.fecha || ''; if(dia && dia < hoy()) return;
       mg.filter(g => g && g.duelo).forEach((d, i) => {
@@ -175,7 +187,7 @@
         }
         const pt = v => { const n = Math.floor(v); return (n || v < .5 ? n : '') + (v - n >= .5 ? '½' : ''); };
         const marcador = R ? '<span class="og-ry-mar"><b><i style="background:' + esc(meta.colorA || '#2E7D32') + '"></i>' + esc(String(meta.nombreA || 'Equipo 1').toUpperCase()) + ' ' + pt(R.p.A) + '</b><em>–</em><b><i style="background:' + esc(meta.colorB || '#1F4E9C') + '"></i>' + esc(String(meta.nombreB || 'Equipo 2').toUpperCase()) + ' ' + pt(R.p.B) + '</b></span>' : '';
-        items.push({ marcador, va, code: f.code, i, fecha: dia, titulo: (meta.titulo || 'Ryder Cup') + ' · ' + (MODO[d.tipo] || 'Partido'),
+        items.push({ marcador, va, code: f.code, gid: f.grupo_id || '', i, fecha: dia, titulo: (meta.titulo || 'Ryder Cup') + ' · ' + (MODO[d.tipo] || 'Partido'),
           lineas: '<b>Tú' + (con.length ? ' y ' + con.map(esc).join(' y ') : '') + '</b> contra <b>' + rival.map(esc).join(' y ') + '</b>',
           sub: (dia ? fecha(dia) + ' ' + new Date(dia + 'T12:00:00').toLocaleDateString('es-ES', { month: 'long' }) : 'Fecha por confirmar') + (campo ? ' · ' + campo.name : '') });
       });
@@ -187,10 +199,12 @@
       const txt = !e ? 'Partido finalizado' : !e.lider ? 'Empatasteis' : e.lider === lado ? 'Ganasteis ' + String(e.grande) : 'Perdisteis ' + String(e.grande);
       const m = R ? esc(String(c.meta.nombreA || 'Equipo 1')) + ' ' + pt0(R.p.A) + ' – ' + pt0(R.p.B) + ' ' + esc(String(c.meta.nombreB || 'Equipo 2')) : '';
       const n = nodo('<button type="button" class="og-card og-juego og-partido og-resul"><span class="og-etq">Tu partido de hoy · Ryder</span><span class="og-tu">' + txt + '</span><span class="og-sub">' + m + ' · partido finalizado</span><span class="og-ir">VER EL RESULTADO</span></button>', c.dia);
-      n._partido = { code: c.f.code, i: c.i }; return n;
+      n._partido = { code: c.f.code, i: c.i, gid: c.f.grupo_id || '' }; return n;
     });
     // «En directo»: mientras queda algún partido sin finalizar, tarjeta con el marcador de los equipos que abre la tele de la Ryder
     (filas || []).forEach(f => {
+      if(f.grupo_id) return;   // la tele solo se abre desde el grupo de la Ryder
+      const yo = yoG;
       const mg = Array.isArray(f.match_groups) ? f.match_groups : [], meta = metaDe(mg), dia = meta.date || meta.fecha || '';
       if(dia !== hoy()) return;
       const ds = mg.filter(g => g && g.duelo); if(!ds.length || ds.every(d => d.cerrado)) return;
@@ -212,7 +226,19 @@
   async function cargar(){
     if(document.documentElement.classList.contains('es-invitado')) return;
     const client = initSupabase();
-    try { const r = await client.from('rounds').select('code, match_groups').eq('round_name', 'Ryder Cup').order('created_at', { ascending: false }).limit(5); if(!r.error) pintarPartidos(r.data || []); } catch(e){}
+    try {
+      const r = await client.from('rounds').select('code, match_groups').eq('round_name', 'Ryder Cup').order('created_at', { ascending: false }).limit(5);
+      if(!r.error){
+        const filas = (r.data || []).slice();
+        // Mis partidos de la Ryder en OTROS grupos míos (la app los lee con ryder_partidos_mios)
+        try {
+          const o = await client.rpc('ryder_partidos_mios');
+          const act = window.miPerfil && window.miPerfil.grupo_id, ya = new Set(filas.map(f => f.code));
+          if(!o.error && Array.isArray(o.data)) o.data.forEach(x => { if(x.grupo_id !== act && !ya.has(x.code)) filas.push({ code: x.code, match_groups: x.match_groups, grupo_id: x.grupo_id, _yo: x.jugador }); });
+        } catch(e){}
+        pintarPartidos(filas);
+      }
+    } catch(e){}
     try { const r = await client.rpc('avisos_otros_grupos'); if(!r.error) pintar(Array.isArray(r.data) ? r.data : []); } catch(e){}
     try { const r = await client.rpc('ryder_mia'); if(!r.error) pintarRyder(Array.isArray(r.data) ? r.data : []); } catch(e){}
   }
