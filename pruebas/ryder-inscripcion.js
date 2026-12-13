@@ -151,7 +151,11 @@
     }
     const mi = dondeEstoy(r), x = r;
     const idxElegido = elegido ? x.equipos.findIndex(e => norm(e.nombre) === elegido) : -1;
-    let h = '<div class="ri-in">' + cabecera(x) + bandaCapitanes(x) + marcador(x);
+    const todos = x.equipos.reduce((a, e) => a.concat(e.players), []), faltan = todos.filter(n => x.hcpFed[n] == null).length;
+    let h = '<div class="ri-in">' + cabecera(x)
+      + (admin() ? '<div class="ri-tj ri-hcp"><b>Hándicap de federación</b><small>Enviados: <b style="display:inline;font-size:15px;color:#C6F24E">' + (todos.length - faltan) + ' de ' + todos.length + '</b>. Toca «HCP» junto a un nombre para escribirlo o corregirlo.</small>'
+        + '<button type="button" class="ri-btn ri-pri" data-ri="hcpwa">Pedir el hándicap por WhatsApp</button></div>' : '')
+      + bandaCapitanes(x) + marcador(x);
     if(x.cerrada && mi < 0){
       h += '<div class="ri-tj"><b style="font:900 19px Archivo,system-ui,sans-serif">La lista está cerrada</b><div class="ri-dat">Ya no se admiten más jugadores. Habla con el organizador.</div></div>';
     } else if(mi >= 0){
@@ -182,10 +186,7 @@
         + (admin() ? '<span><button type="button" class="ri-mini" data-ri="hcp" data-n="' + esc(n) + '" title="Hándicap de federación">HCP</button> <button type="button" class="ri-mini" data-ri="pasar" data-n="' + esc(n) + '" data-i="' + (1 - k) + '" title="Pasar al otro equipo">↔</button> <button type="button" class="ri-mini" data-ri="quitar" data-n="' + esc(n) + '" title="Quitar">✕</button></span>' : '') + '</div>').join('') : '<div class="vacio">Nadie más todavía</div>')
       + '</div></div>').join('') + '</div>';
     if(admin()){
-      const todos = x.equipos.reduce((a, e) => a.concat(e.players), []), faltan = todos.filter(n => x.hcpFed[n] == null).length;
       h += '<div class="ri-adm"><h3>Solo administrador</h3>'
-        + '<div class="ri-dat">Hándicaps de federación enviados: <b>' + (todos.length - faltan) + ' de ' + todos.length + '</b>. Toca «HCP» junto a un nombre para escribirlo o corregirlo.</div>'
-        + '<button type="button" class="ri-btn ri-sec" data-ri="hcpwa">Pedir el hándicap por WhatsApp</button>'
         + '<button type="button" class="ri-btn ri-pri" data-ri="wa">Mandar al WhatsApp</button>'
         + '<button type="button" class="ri-btn ri-sec" data-ri="watexto">Mandar solo el texto al WhatsApp</button>'
         + '<button type="button" class="ri-btn ri-sec" data-ri="copiar">Copiar el mensaje</button>'

@@ -1072,7 +1072,7 @@ p = 'pruebas/index.html'
 s = open(p, encoding='utf-8').read()
 assert s.count('</head>') == 1 and s.count('<div class="pr-banda">Pruebas</div>') == 1
 s = s.replace('</head>', '<link rel="stylesheet" href="ryder-inscripcion.css?v=3">\n</head>', 1)
-s = s.replace('<div class="pr-banda">Pruebas</div>', '<script src="ryder-inscripcion.js?v=11"></script>\n<div class="pr-banda">Pruebas</div>', 1)
+s = s.replace('<div class="pr-banda">Pruebas</div>', '<script src="ryder-inscripcion.js?v=12"></script>\n<div class="pr-banda">Pruebas</div>', 1)
 s = s.replace('</head>', '<link rel="stylesheet" href="ryder-tele.css?v=3">\n</head>', 1)
 s = s.replace('<div class="pr-banda">Pruebas</div>', '<script src="ryder-tele.js?v=3"></script>\n<div class="pr-banda">Pruebas</div>', 1)
 s = s.replace('</head>', '<link rel="stylesheet" href="liga-inscripcion.css?v=1">\n</head>', 1)
