@@ -549,6 +549,7 @@
     const [E1, E2] = x.equipos;
     borrador = { paso: 2, deLista: true, titulo: x.titulo || ((E1.nombre + ' – ' + E2.nombre)), nombreA: E1.nombre, colorA: E1.color, nombreB: E2.nombre, colorB: E2.color,
       date: x.fecha || hoyIso(), courseId: campo ? campo.id : 'hato-verde', modos: { foursome: true, fourball: true, individual: true }, equipo: {}, duelos: [], sobran: [] };
+    borrador.hcpFed = Object.assign({}, x.hcpFed || {});
     E1.players.forEach(n => { borrador.equipo[n] = 'A'; }); E2.players.forEach(n => { borrador.equipo[n] = 'B'; });
     vista = 'crear'; ryderJugadores = null; cargarJugadoresRyder(); pintar();
   }

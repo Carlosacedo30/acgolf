@@ -61,3 +61,6 @@
 .ri-check{ display:flex; gap:12px; align-items:flex-start; margin-top:18px; background:#1B1E22; border:1px solid #33383E; border-radius:16px; padding:14px; font-size:16px; line-height:1.35; color:#9AA3AB; cursor:pointer; }
 .ri-check input{ width:26px; height:26px; flex:none; accent-color:#C6F24E; margin-top:2px; }
 .ri-check b{ color:#F2F4F5; font:800 17px Archivo,system-ui,sans-serif; }
+.ri-hcp b{ display:block; font:900 19px Archivo,system-ui,sans-serif; color:#F2F4F5; }
+.ri-hcp small{ display:block; margin:6px 0 12px; color:#9AA3AB; font:500 15px Barlow,system-ui,sans-serif; }
+.ri-hc{ color:#C6F24E; font:800 14px Archivo,system-ui,sans-serif; margin-left:4px; }

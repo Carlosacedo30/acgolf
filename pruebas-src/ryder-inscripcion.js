@@ -34,11 +34,11 @@
     const meta = (mg.find(g => g && g.meta) || {}).meta || {};
     const eqs = mg.filter(g => g && g.equipo).slice(0, 2).map((g, i) => ({ nombre: String(g.nombre || ('Equipo ' + (i + 1))), color: g.color || COLORES[i], capitan: String(g.capitan || ''), players: Array.isArray(g.players) ? g.players.slice() : [] }));
     while(eqs.length < 2) eqs.push({ nombre: 'Equipo ' + (eqs.length + 1), color: COLORES[eqs.length], capitan: '', players: [] });
-    return { id: row.id, code: row.code, updatedAt: row.updated_at, titulo: meta.titulo || '', fecha: meta.fecha || '', campo: meta.campo || '', cerrada: !!meta.cerrada, abierta: (meta.abierta === undefined ? undefined : !!meta.abierta), equipos: eqs };
+    return { id: row.id, code: row.code, updatedAt: row.updated_at, hcpFed: (meta.hcp_fed && typeof meta.hcp_fed === 'object') ? meta.hcp_fed : {}, titulo: meta.titulo || '', fecha: meta.fecha || '', campo: meta.campo || '', cerrada: !!meta.cerrada, abierta: (meta.abierta === undefined ? undefined : !!meta.abierta), equipos: eqs };
   }
   function aGrupos(x){
     return x.equipos.map((e, i) => ({ equipo: String(i + 1), nombre: e.nombre, color: e.color, capitan: e.capitan || '', players: e.players, handicaps: [], scores: {} }))
-      .concat([{ players: [], handicaps: [], scores: {}, meta: Object.assign({ titulo: x.titulo, fecha: x.fecha, campo: x.campo, cerrada: !!x.cerrada }, x.abierta === undefined ? {} : { abierta: !!x.abierta }) }]);
+      .concat([{ players: [], handicaps: [], scores: {}, meta: Object.assign({ titulo: x.titulo, fecha: x.fecha, campo: x.campo, cerrada: !!x.cerrada }, x.abierta === undefined ? {} : { abierta: !!x.abierta }, x.hcpFed && Object.keys(x.hcpFed).length ? { hcp_fed: x.hcpFed } : {}) }]);
   }
   const esCap = (x, n) => x.equipos.some(e => e.capitan && norm(e.capitan) === norm(n));
   const tituloDe = x => x.titulo || (x.equipos[0].nombre + ' – ' + x.equipos[1].nombre);
@@ -90,6 +90,25 @@
     r = deFila(data); pintar(); return true;
   }
   const apuntar = i => conmigo(i + 1);
+  const miNombreLista = x => { for(const e of x.equipos){ const n = e.players.find(p => norm(p) === norm(yo())); if(n) return n; } return ''; };
+  const hcpTxt = v => String(v).replace('.', ',');
+  async function enviarHcp(txt){
+    const client = initSupabase(); if(!client || !r) return false;
+    const v = Number(String(txt || '').trim().replace(',', '.'));
+    if(!String(txt || '').trim() || isNaN(v) || v < -10 || v > 54){ alert('Escribe tu hándicap de federación, por ejemplo 14,3'); return false; }
+    if(!confirm('¿Tu hándicap de federación es ' + hcpTxt(Math.round(v * 10) / 10) + '?\nDespués ya no lo podrás cambiar tú.')) return false;
+    const { data, error } = await client.rpc('ryder_hcp_enviar', { p_code: r.code, p_hcp: v });
+    if(error){ alert(error.message || 'No se pudo guardar. Revisa la conexión e inténtalo otra vez.'); const f = await traer(r.code).catch(() => null); if(f){ r = f; pintar(); } return false; }
+    r = deFila(data); pintar(); return true;
+  }
+  async function hcpAdmin(nombre){
+    const ya = r.hcpFed[nombre];
+    const t = prompt('Hándicap de federación de ' + nombre + (ya != null ? ' (ahora ' + hcpTxt(ya) + '). Déjalo vacío para borrarlo' : ''), ya != null ? hcpTxt(ya) : '');
+    if(t === null) return;
+    const v = Number(String(t).trim().replace(',', '.'));
+    if(String(t).trim() && (isNaN(v) || v < -10 || v > 54)){ alert('Número no válido'); return; }
+    await cambiar(x => { x.hcpFed = Object.assign({}, x.hcpFed); if(String(t).trim()) x.hcpFed[nombre] = Math.round(v * 10) / 10; else delete x.hcpFed[nombre]; return null; });
+  }
   async function quitar(nombre){
     await cambiar(x => { if(esCap(x, nombre)) return 'Un capitán no se puede quitar de la lista.'; x.equipos.forEach(e => { e.players = e.players.filter(n => n !== nombre); }); return null; });
   }
@@ -137,6 +156,12 @@
       h += '<div class="ri-tj"><b style="font:900 19px Archivo,system-ui,sans-serif">La lista está cerrada</b><div class="ri-dat">Ya no se admiten más jugadores. Habla con el organizador.</div></div>';
     } else if(mi >= 0){
       h += '<div class="ri-tj ri-ok"><b>¡Estás apuntado con el ' + esc(x.equipos[mi].nombre.toUpperCase()) + '!</b><span>Te avisaremos cuando se cierre la lista.</span></div>';
+      const mio = miNombreLista(x), fed = mio ? x.hcpFed[mio] : undefined;
+      h += fed != null
+        ? '<div class="ri-tj ri-hcp"><b>🔒 Tu hándicap de federación: ' + esc(hcpTxt(fed)) + '</b><small>Ya está enviado. Si hay un error, díselo al organizador.</small></div>'
+        : '<div class="ri-tj ri-hcp"><b>Tu hándicap de federación</b><small>Escríbelo tal como sale en tu app de la Federación. Solo puedes enviarlo una vez.</small>'
+          + '<input id="riHcp" class="ri-inp" type="text" inputmode="decimal" maxlength="5" placeholder="Por ejemplo 14,3" autocomplete="off">'
+          + '<button type="button" class="ri-btn ri-pri" data-ri="hcpenviar">Enviar mi hándicap</button></div>';
       if(!x.cerrada) h += '<button type="button" class="ri-btn ri-sec" data-ri="ap" data-i="' + (1 - mi) + '">Cambiarme al ' + esc(x.equipos[1 - mi].nombre.toUpperCase()) + '</button>'
         + '<button type="button" class="ri-link" data-ri="salir">Quitarme de la lista</button>';
     } else {
@@ -153,11 +178,14 @@
     }
     h += '<div class="ri-dos">' + x.equipos.map((e, k) => '<div class="ri-tj"><div class="ri-eq"><span class="ri-pt" style="background:' + esc(e.color) + '"></span><b style="font-size:18px">' + esc(e.nombre.toUpperCase()) + '</b></div>'
       + '<div class="ri-cnt">' + e.players.length + '</div><div class="ri-li">'
-      + (e.players.filter(n => !(e.capitan && norm(n) === norm(e.capitan))).length ? e.players.filter(n => !(e.capitan && norm(n) === norm(e.capitan))).map(n => '<div><span class="' + (norm(n) === norm(yo()) ? 'yo' : '') + '">' + esc(n) + '</span>'
-        + (admin() ? '<span><button type="button" class="ri-mini" data-ri="pasar" data-n="' + esc(n) + '" data-i="' + (1 - k) + '" title="Pasar al otro equipo">↔</button> <button type="button" class="ri-mini" data-ri="quitar" data-n="' + esc(n) + '" title="Quitar">✕</button></span>' : '') + '</div>').join('') : '<div class="vacio">Nadie más todavía</div>')
+      + (e.players.filter(n => !(e.capitan && norm(n) === norm(e.capitan))).length ? e.players.filter(n => !(e.capitan && norm(n) === norm(e.capitan))).map(n => '<div><span class="' + (norm(n) === norm(yo()) ? 'yo' : '') + '">' + esc(n) + (x.hcpFed[n] != null ? ' <small class="ri-hc">' + esc(hcpTxt(x.hcpFed[n])) + '</small>' : '') + '</span>'
+        + (admin() ? '<span><button type="button" class="ri-mini" data-ri="hcp" data-n="' + esc(n) + '" title="Hándicap de federación">HCP</button> <button type="button" class="ri-mini" data-ri="pasar" data-n="' + esc(n) + '" data-i="' + (1 - k) + '" title="Pasar al otro equipo">↔</button> <button type="button" class="ri-mini" data-ri="quitar" data-n="' + esc(n) + '" title="Quitar">✕</button></span>' : '') + '</div>').join('') : '<div class="vacio">Nadie más todavía</div>')
       + '</div></div>').join('') + '</div>';
     if(admin()){
+      const todos = x.equipos.reduce((a, e) => a.concat(e.players), []), faltan = todos.filter(n => x.hcpFed[n] == null).length;
       h += '<div class="ri-adm"><h3>Solo administrador</h3>'
+        + '<div class="ri-dat">Hándicaps de federación enviados: <b>' + (todos.length - faltan) + ' de ' + todos.length + '</b>. Toca «HCP» junto a un nombre para escribirlo o corregirlo.</div>'
+        + '<button type="button" class="ri-btn ri-sec" data-ri="hcpwa">Pedir el hándicap por WhatsApp</button>'
         + '<button type="button" class="ri-btn ri-pri" data-ri="wa">Mandar al WhatsApp</button>'
         + '<button type="button" class="ri-btn ri-sec" data-ri="watexto">Mandar solo el texto al WhatsApp</button>'
         + '<button type="button" class="ri-btn ri-sec" data-ri="copiar">Copiar el mensaje</button>'
@@ -378,6 +406,8 @@
     try {
       if(a === 'ap') await apuntar(i);
       else if(a === 'salir'){ if(confirm('¿Quitarte de la lista?')) await conmigo(0); }
+      else if(a === 'hcpenviar'){ const i2 = document.getElementById('riHcp'); await enviarHcp(i2 ? i2.value : ''); }
+      else if(a === 'hcp') await hcpAdmin(b.dataset.n);
       else if(a === 'quitar'){ if(confirm('¿Quitar a ' + b.dataset.n + ' de la lista?')) await quitar(b.dataset.n); }
       else if(a === 'pasar') await pasar(b.dataset.n, i);
       else if(a === 'preparar'){
@@ -387,6 +417,7 @@
       }
       else if(a === 'cerrarlista') await cambiar(x => { x.cerrada = !x.cerrada; return null; });
       else if(a === 'marcador') mandarWA(mensajeMarcador());
+      else if(a === 'hcpwa') soloTexto('Para la Ryder necesito el hándicap de la FEDERACIÓN de cada uno. Pulsa el enlace, entra con tu cuenta y escríbelo en «Tu hándicap de federación» (solo se puede enviar una vez):\n' + base() + '?ryder=' + r.code + '\n\nLo tienes en tu app de la Federación. Gracias.');
       else if(a === 'wa') mandarWA(mensaje());
       else if(a === 'watexto') soloTexto(mensaje());
       else if(a === 'copiar'){ try { await navigator.clipboard.writeText(mensaje()); b.textContent = '¡Copiado!'; } catch(e){ prompt('Copia este mensaje:', mensaje()); } }
