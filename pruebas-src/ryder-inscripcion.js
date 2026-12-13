@@ -132,7 +132,8 @@
     return '<div class="ri-tj ri-hcp"><b>Normas de la Ryder</b><small>' + (mi >= 0
       ? (x.normas[mi + 1] ? 'Ya has enviado tu elección. La puedes cambiar hasta que se preparen los partidos.' : 'Eres capitán del ' + esc(x.equipos[mi].nombre) + '. Lee las normas y elige.')
       : 'Han elegido ' + hechas + ' de 2 capitanes.') + '</small>'
-      + '<button type="button" class="ri-btn ri-pri" data-ri="normas">' + (mi >= 0 ? (x.normas[mi + 1] ? 'Ver o cambiar mi elección' : 'Leer las normas y elegir') : 'Ver las normas y lo que han elegido') + '</button></div>';
+      + '<button type="button" class="ri-btn ri-pri" data-ri="normas">' + (mi >= 0 ? (x.normas[mi + 1] ? 'Ver o cambiar mi elección' : 'Leer las normas y elegir') : 'Ver las normas y lo que han elegido') + '</button>'
+      + (admin() ? '<button type="button" class="ri-btn ri-sec" data-ri="normaswa">Mandar el enlace de las normas a los capitanes</button>' : '') + '</div>';
   }
   function tablaNormas(x){
     const [A, B] = x.equipos, nA = x.normas[1] || {}, nB = x.normas[2] || {};
@@ -481,6 +482,7 @@
       }
       else if(a === 'cerrarlista') await cambiar(x => { x.cerrada = !x.cerrada; return null; });
       else if(a === 'marcador') mandarWA(mensajeMarcador());
+      else if(a === 'normaswa') soloTexto('Capitanes: aquí están las normas de la Ryder. Pulsa el enlace, entra con tu cuenta, lee las normas, elige y pulsa «Apruebo y envío mi elección»:\n' + base() + '?ryder=' + r.code + '&normas=1\n\nGracias.');
       else if(a === 'hcpwa') soloTexto('Para la Ryder necesito el hándicap de la FEDERACIÓN de cada uno. Pulsa el enlace, entra con tu cuenta y escríbelo en «Tu hándicap de federación» (solo se puede enviar una vez):\n' + base() + '?ryder=' + r.code + '\n\nLo tienes en tu app de la Federación. Gracias.');
       else if(a === 'wa') mandarWA(mensaje());
       else if(a === 'watexto') soloTexto(mensaje());
@@ -495,7 +497,7 @@
     } finally { delete b.dataset.busy; }
   }
 
-  async function abrir(code, equipo, porEnlace){
+  async function abrir(code, equipo, porEnlace, aNormas){
     const o = ventana(); o.hidden = false; document.body.style.overflow = 'hidden'; creando = false; editando = false; verNormas = false;
     if(equipo !== undefined) elegido = norm(equipo);
     o.innerHTML = '<div class="ri-in"><div class="ri-vacio">Cargando…</div></div>';
@@ -506,6 +508,7 @@
     if(!r){ try { const c = initSupabase(); if(c){ const { data } = await c.rpc('ryder_ins_permitido'); noPermitido = (data === false); } } catch(e){} }
     if(r){ vigilar(); try { localStorage.setItem(ULTIMA, r.code); } catch(e){} }
     borrarPend();
+    if(r && aNormas && (admin() || miEquipoCap(r) >= 0)){ const mi = miEquipoCap(r), n = mi >= 0 ? (r.normas[mi + 1] || {}) : {}; selN = { p1: n.p1 || '', p4: n.p4 || '', p6: n.p6 || '' }; verNormas = true; }
     pintar();
   }
   function cerrar(){
@@ -517,7 +520,7 @@
   // Enlace de WhatsApp: ?ryder=CODIGO&equipo=betis. Se recuerda en el móvil (como la invitación del grupo) porque quien
   // no tiene cuenta tiene que registrarse y confirmar su correo, y en esa vuelta el enlace se pierde. Se abre en cuanto hay sesión.
   const qs = new URLSearchParams(location.search), cq = (qs.get('ryder') || '').trim().toUpperCase();
-  if(cq){ try { localStorage.setItem(PEND, JSON.stringify({ c: cq, e: (qs.get('equipo') || ''), t: Date.now() })); } catch(e){} }
+  if(cq){ try { localStorage.setItem(PEND, JSON.stringify({ c: cq, e: (qs.get('equipo') || ''), n: qs.get('normas') === '1', t: Date.now() })); } catch(e){} }
   const pend = leerPend();
   if(pend){
     let n = 0;
@@ -525,7 +528,7 @@
       if(++n > 120){ clearInterval(t); return; }
       if(typeof initSupabase !== 'function' || !(window.miPerfil || esInvitado())) return;
       clearInterval(t);
-      abrir(pend.c, pend.e || '', true);
+      abrir(pend.c, pend.e || '', true, !!pend.n);
     }, 500);
   }
   // Botón en el menú del Inicio, junto a «Ryder Cup» (en la app nueva de pruebas lo cubre la fila de «Jugar»)
