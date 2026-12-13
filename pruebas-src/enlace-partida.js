@@ -62,6 +62,22 @@
       else alert('No se ha podido abrir el resumen.');
     }, 500);
   }
+  // Correo de la Ryder: ?ryderpartido=CODIGO&n=NUMERO abre directamente el partido de ese jugador
+  const ryCode = (qs.get('ryderpartido') || '').trim().toUpperCase();
+  if(ryCode){
+    const ryN = Math.max(0, parseInt(qs.get('n'), 10) || 0);
+    let nr = 0;
+    const tr = setInterval(async ()=>{
+      if(++nr > 120){ clearInterval(tr); return; }
+      if(!window.miPerfil || !window.acgolfRyder) return;
+      clearInterval(tr);
+      try { history.replaceState(null, '', location.pathname); } catch(e){}
+      const f = await window.acgolfRyder.traer(ryCode);
+      if(f && f.duelos && f.duelos[ryN]){ if(typeof goTo === 'function') goTo(0); window.acgolfRyder.abrirPartido(ryCode, ryN); }
+      else alert('No se ha podido abrir tu partido de la Ryder. Entra en el grupo donde se juega y pulsa «Ryder Cup».');
+    }, 500);
+    return;
+  }
   const code = (qs.get('partida') || '').trim().toUpperCase();
   if(!code) return;
   let intentos = 0;

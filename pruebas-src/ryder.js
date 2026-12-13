@@ -353,6 +353,7 @@
     }
     h += '<div class="ry-acc">'
       + (mio >= 0 && !ryder.duelos[mio].cerrado ? '<button type="button" class="ry-btn" id="ryMio">Anotar mi partido</button>' : '')
+      + (admin() && ryder.duelos.length ? '<button type="button" class="ry-btn ghost" id="ryCorreo">Enviar los partidos por correo</button>' : '')
       + (admin() ? '<button type="button" class="ry-btn ghost" id="ryNueva">Crear otra Ryder</button>'
         + '<button type="button" class="ry-btn borrar" id="ryBorrar">Borrar esta Ryder</button>' : '')
       + '<p class="ry-nota">Ganar un partido = 1 punto · Empatarlo = ½ punto para cada equipo. «Previsto» es cómo quedaría si todo acabara como va ahora. Hándicap: individuales al 100 %, fourball al 90 % y foursome la mitad de la suma de la pareja.</p></div>';
@@ -361,6 +362,7 @@
     if($('ryMio')) $('ryMio').onclick = () => abrirDuelo(mio);
     if($('ryNueva')) $('ryNueva').onclick = empezarCrear;
     if($('ryBorrar')) $('ryBorrar').onclick = borrar;
+    if($('ryCorreo')) $('ryCorreo').onclick = enviarPartidos;
     if($('ryInfo')) $('ryInfo').onclick = verInfo;
     ponerHist();
   }
@@ -428,13 +430,43 @@
   }
   async function avisarRyderCreada(code){
     if(window.acgolfAvisosMovil) window.acgolfAvisosMovil.partidaNueva(code).then(n => { if(n) avisoCreacion('📳 Avisados en el móvil ' + n + (n === 1 ? ' compañero' : ' compañeros')); });
-    const client = initSupabase();
-    if(!client || !client.functions) return;
+    // El correo ya no sale solo al crearla: el administrador lo manda con el botón «Enviar los partidos por correo»
+    // (correo propio de la Ryder, con el rival y los golpes de cada jugador). Así no llegan dos correos.
+  }
+
+  // ---------- Correo a cada jugador con SU partido (botón del administrador) ----------
+  async function errorDe(error){
+    try { const c = error && error.context; if(c && typeof c.json === 'function'){ const j = await c.json(); if(j && j.error) return j.error; } } catch(e){}
+    return (error && error.message) || 'No se pudo.';
+  }
+  async function enviarPartidos(ev){
+    if(!ryder || !ryder.duelos.length) return;
+    const btn = ev && ev.currentTarget; if(btn && btn.disabled) return;
+    const client = initSupabase(); if(!client || !client.functions) return;
+    // Golpes que recibe cada uno: se calculan aquí con la misma cuenta del marcador (solo individuales)
+    const numeros = ryder.duelos.map(d => {
+      if(d.tipo !== 'individual') return {};
+      try { const g = golpesRecibidos(ryder, d); return { ja: g.BA[0].juego, jb: g.BB[0].juego, ra: g.BA[0].recibe, rb: g.BB[0].recibe }; } catch(e){ return {}; }
+    });
+    if(btn){ btn.disabled = true; btn.textContent = 'Comprobando…'; }
+    const volver = () => { if(btn){ btn.disabled = false; btn.textContent = 'Enviar los partidos por correo'; } };
     try {
-      const { data, error } = await client.functions.invoke('avisar', { body: { code } });
-      if(error) throw error;
-      if(data && data.enviados) avisoCreacion('✉️ Avisados por correo ' + data.enviados + (data.enviados === 1 ? ' compañero' : ' compañeros'));
-    } catch(e){ console.error('No se pudo avisar por correo de la Ryder', e); }
+      // 1.º se cuenta a quién iría (no se manda nada)
+      const prev = await client.functions.invoke('avisar-ryder', { body: { code: ryder.code, numeros, simular: true } });
+      if(prev.error){ avisoCreacion(await errorDe(prev.error)); return volver(); }
+      const p = prev.data || {}, sin = p.sin || [];
+      if(!p.total){ avisoCreacion('Ningún jugador puede recibir el correo todavía.'); return volver(); }
+      const lista = sin.length ? '\n\nNo lo recibirán (' + sin.length + '):\n' + sin.map(x => '• ' + x.nombre + ' — ' + x.motivo).join('\n') : '';
+      const texto = '¿Enviar los partidos por correo?\n\nSe manda un correo a ' + p.total + (p.total === 1 ? ' jugador' : ' jugadores') + '. Cada uno recibe solo su partido, con su rival y los golpes.' + lista;
+      const si = window.acgolfConfirmar ? await window.acgolfConfirmar(texto) : confirm(texto);
+      if(!si) return volver();
+      if(btn) btn.textContent = 'Enviando…';
+      const r = await client.functions.invoke('avisar-ryder', { body: { code: ryder.code, numeros, simular: false } });
+      if(r.error){ avisoCreacion(await errorDe(r.error)); return volver(); }
+      const d = r.data || {};
+      avisoCreacion('✉️ Enviado a ' + d.enviados + (d.enviados === 1 ? ' jugador' : ' jugadores') + (d.fallos && d.fallos.length ? ' · fallaron: ' + d.fallos.join(', ') : ''));
+      if(btn){ btn.disabled = false; btn.textContent = 'Enviar otra vez'; }
+    } catch(e){ console.error('No se pudo mandar el correo de la Ryder', e); avisoCreacion('No se pudo enviar. Revisa la conexión.'); volver(); }
   }
 
   async function borrar(){
