@@ -28,17 +28,19 @@
   const leerPend = () => { try { const v = JSON.parse(localStorage.getItem(PEND) || 'null'); return v && Date.now() - v.t < 7 * 864e5 ? v : null; } catch(e){ return null; } };
   const borrarPend = () => { try { localStorage.removeItem(PEND); } catch(e){} };
   let ov = null;
+  let verNormas = false;  // pantalla de las normas
+  let selN = { p1: '', p4: '', p6: '' };
 
   function deFila(row){
     const mg = Array.isArray(row.match_groups) ? row.match_groups : [];
     const meta = (mg.find(g => g && g.meta) || {}).meta || {};
     const eqs = mg.filter(g => g && g.equipo).slice(0, 2).map((g, i) => ({ nombre: String(g.nombre || ('Equipo ' + (i + 1))), color: g.color || COLORES[i], capitan: String(g.capitan || ''), players: Array.isArray(g.players) ? g.players.slice() : [] }));
     while(eqs.length < 2) eqs.push({ nombre: 'Equipo ' + (eqs.length + 1), color: COLORES[eqs.length], capitan: '', players: [] });
-    return { id: row.id, code: row.code, updatedAt: row.updated_at, hcpFed: (meta.hcp_fed && typeof meta.hcp_fed === 'object') ? meta.hcp_fed : {}, titulo: meta.titulo || '', fecha: meta.fecha || '', campo: meta.campo || '', cerrada: !!meta.cerrada, abierta: (meta.abierta === undefined ? undefined : !!meta.abierta), equipos: eqs };
+    return { id: row.id, code: row.code, updatedAt: row.updated_at, hcpFed: (meta.hcp_fed && typeof meta.hcp_fed === 'object') ? meta.hcp_fed : {}, normas: (meta.normas && typeof meta.normas === 'object') ? meta.normas : {}, titulo: meta.titulo || '', fecha: meta.fecha || '', campo: meta.campo || '', cerrada: !!meta.cerrada, abierta: (meta.abierta === undefined ? undefined : !!meta.abierta), equipos: eqs };
   }
   function aGrupos(x){
     return x.equipos.map((e, i) => ({ equipo: String(i + 1), nombre: e.nombre, color: e.color, capitan: e.capitan || '', players: e.players, handicaps: [], scores: {} }))
-      .concat([{ players: [], handicaps: [], scores: {}, meta: Object.assign({ titulo: x.titulo, fecha: x.fecha, campo: x.campo, cerrada: !!x.cerrada }, x.abierta === undefined ? {} : { abierta: !!x.abierta }, x.hcpFed && Object.keys(x.hcpFed).length ? { hcp_fed: x.hcpFed } : {}) }]);
+      .concat([{ players: [], handicaps: [], scores: {}, meta: Object.assign({ titulo: x.titulo, fecha: x.fecha, campo: x.campo, cerrada: !!x.cerrada }, x.abierta === undefined ? {} : { abierta: !!x.abierta }, x.hcpFed && Object.keys(x.hcpFed).length ? { hcp_fed: x.hcpFed } : {}, x.normas && Object.keys(x.normas).length ? { normas: x.normas } : {}) }]);
   }
   const esCap = (x, n) => x.equipos.some(e => e.capitan && norm(e.capitan) === norm(n));
   const tituloDe = x => x.titulo || (x.equipos[0].nombre + ' – ' + x.equipos[1].nombre);
@@ -116,6 +118,62 @@
     await cambiar(x => { if(esCap(x, nombre)) return 'Un capitán no se puede pasar de equipo.'; x.equipos.forEach(e => { e.players = e.players.filter(n => n !== nombre); }); x.equipos[i].players.push(nombre); return null; });
   }
 
+
+  // ---------- Normas de la Ryder (las eligen los dos capitanes; las ve el administrador) ----------
+  const OPC = {
+    p1: ['1. Tipo de partidos', [['ind', 'Todos individuales (uno contra uno)'], ['mix', 'Individuales y algunos por parejas']]],
+    p4: ['4. Hándicap con el que se juega', [['fed', 'El de la Federación (cada jugador escribe el suyo en la app, antes de empezar)'], ['app', 'El de la app de golf']]],
+    p6: ['6. Si los dos equipos terminan con los mismos puntos', [['copa', 'La copa se comparte'], ['hoyos', 'Gana quien haya ganado más hoyos en total'], ['desempate', 'Un partido de desempate entre un jugador de cada equipo']]]
+  };
+  const CORTO = { ind: 'Individuales', mix: 'Individuales y parejas', fed: 'Federación', app: 'App de golf', copa: 'Copa compartida', hoyos: 'Más hoyos ganados', desempate: 'Partido de desempate' };
+  const miEquipoCap = x => x.equipos.findIndex(e => e.capitan && norm(e.capitan) === norm(yo()));
+  function tarjetaNormas(x){
+    const mi = miEquipoCap(x), hechas = [1, 2].filter(k => x.normas[k] && x.normas[k].p1).length;
+    return '<div class="ri-tj ri-hcp"><b>Normas de la Ryder</b><small>' + (mi >= 0
+      ? (x.normas[mi + 1] ? 'Ya has enviado tu elección. La puedes cambiar hasta que se preparen los partidos.' : 'Eres capitán del ' + esc(x.equipos[mi].nombre) + '. Lee las normas y elige.')
+      : 'Han elegido ' + hechas + ' de 2 capitanes.') + '</small>'
+      + '<button type="button" class="ri-btn ri-pri" data-ri="normas">' + (mi >= 0 ? (x.normas[mi + 1] ? 'Ver o cambiar mi elección' : 'Leer las normas y elegir') : 'Ver las normas y lo que han elegido') + '</button></div>';
+  }
+  function tablaNormas(x){
+    const [A, B] = x.equipos, nA = x.normas[1] || {}, nB = x.normas[2] || {};
+    const fila = (t, k) => '<span class="rn-t">' + t + '</span><span>' + (nA[k] ? esc(CORTO[nA[k]]) : '<i>Sin elegir</i>') + '</span><span>' + (nB[k] ? esc(CORTO[nB[k]]) : '<i>Sin elegir</i>') + '</span>';
+    const dif = ['p1', 'p4', 'p6'].filter(k => nA[k] && nB[k] && nA[k] !== nB[k]).map(k => OPC[k][0].split('. ')[0]);
+    const listo = ['p1', 'p4', 'p6'].every(k => nA[k] && nB[k] && nA[k] === nB[k]);
+    return '<div class="ri-tj"><b style="font:900 19px Archivo,system-ui,sans-serif">Normas: lo que han elegido</b><div class="rn-tab">'
+      + '<span></span><span class="rn-h" style="color:' + esc(A.color) + '">' + esc(A.nombre) + '</span><span class="rn-h" style="color:' + esc(B.color) + '">' + esc(B.nombre) + '</span>'
+      + fila('1. Partidos', 'p1') + fila('4. Hándicap', 'p4') + fila('6. Empate', 'p6')
+      + '<span class="rn-t">Aprobado</span><span>' + (nA.t ? 'Sí' : '<i>Falta</i>') + '</span><span>' + (nB.t ? 'Sí' : '<i>Falta</i>') + '</span></div>'
+      + (dif.length ? '<div class="rn-av">En el punto ' + dif.join(' y ') + ' no coinciden. Hay que hablarlo.</div>'
+        : listo ? '<div class="rn-av rn-ok">Los dos capitanes están de acuerdo en todo.</div>' : '') + '</div>';
+  }
+  function pintarNormas(o){
+    const x = r, mi = miEquipoCap(x), puede = mi >= 0 && !x.cerrada;
+    const fijo = (t, c) => '<div class="ri-tj rn-n"><b>' + t + '</b> ' + c + '</div>';
+    const grupo = k => '<div class="ri-tj rn-n"><b>' + OPC[k][0] + '</b>' + OPC[k][1].map(([v, t]) => '<button type="button" class="rn-op' + (selN[k] === v ? ' sel' : '') + '"' + (puede ? ' data-ri="nopt" data-k="' + k + '" data-v="' + v + '"' : ' disabled') + '><span class="rn-pt"></span>' + esc(t) + '</button>').join('')
+      + (k === 'p4' ? '<small>En cada partido, quien tiene menos hándicap sale con 0 golpes. El otro recibe la diferencia, en los hoyos más difíciles.</small>' : '') + '</div>';
+    o.innerHTML = '<div class="ri-in">' + cabecera(x).replace('Ryder Cup</div>', 'Normas de la Ryder</div>')
+      + (mi >= 0 ? '<div class="ri-dat">Eres capitán del <b style="color:' + esc(x.equipos[mi].color) + '">' + esc(x.equipos[mi].nombre) + '</b>. Lee las normas y elige.</div>' : '')
+      + (mi < 0 ? tablaNormas(x) : '') + grupo('p1')
+      + fijo('2. Modo de juego: match play.', 'Se juega hoyo a hoyo. No se suman los golpes de toda la vuelta.')
+      + fijo('3. Puntos por partido.', 'Partido ganado: 1 punto para su equipo. Partido empatado: medio punto para cada equipo.')
+      + grupo('p4')
+      + fijo('5. Cómo se puntúa un partido.', 'Gana cada hoyo quien lo hace en menos golpes netos. Si empatan, nadie suma. Gana el partido quien gane más hoyos. Se dice «2 arriba», o «3 y 2» si gana con 3 de ventaja y quedaban 2 hoyos. Si tras el 18 van igualados, es empate.')
+      + grupo('p6')
+      + fijo('7. Cómo se apunta el partido.', 'Cada partido tiene su propia pantalla en la app. Cualquiera de los dos jugadores apunta los golpes de los dos, hoyo a hoyo, y los dos lo comprueban antes de guardar. Al terminar se pulsa «Finalizar partido».')
+      + (puede ? '<button type="button" class="ri-btn ri-pri" data-ri="norenviar">' + (x.normas[mi + 1] ? 'Apruebo y cambio mi elección' : 'Apruebo y envío mi elección') + '</button>' : '')
+      + (mi >= 0 && x.cerrada ? '<div class="ri-dat">La lista está cerrada: ya no se puede cambiar la elección.</div>' : '')
+      + (mi >= 0 ? tablaNormas(x) : '')
+      + '<button type="button" class="ri-link" data-ri="volverNormas">Volver</button></div>';
+  }
+  async function enviarNormas(){
+    const client = initSupabase(); if(!client || !r) return false;
+    const faltan = ['p1', 'p4', 'p6'].filter(k => !selN[k]).map(k => OPC[k][0].split('. ')[0]);
+    if(faltan.length){ alert('Te falta elegir en el punto ' + faltan.join(', ') + '.'); return false; }
+    const { data, error } = await client.rpc('ryder_normas_enviar', { p_code: r.code, p_p1: selN.p1, p_p4: selN.p4, p_p6: selN.p6 });
+    if(error){ alert(error.message || 'No se pudo guardar. Revisa la conexión e inténtalo otra vez.'); return false; }
+    r = deFila(data); alert('¡Hecho! Tu elección está enviada.'); pintar(); return true;
+  }
+
   // ---------- Pantalla ----------
   function ventana(){
     if(ov) return ov;
@@ -132,6 +190,7 @@
     const o = ventana();
     if(creando){ pintarCrear(o); return; }
     if(editando && r){ pintarEditar(o); return; }
+    if(verNormas && r && !esInvitado()){ pintarNormas(o); return; }
     if(esInvitado()){
       o.innerHTML = '<div class="ri-in">' + cabecera(null) + '<div class="ri-tj"><b style="font:900 21px Archivo,system-ui,sans-serif">Para apuntarte necesitas tu cuenta</b>'
         + '<div class="ri-dat" style="color:#F2F4F5">En la Ryder no se admiten invitados. Crea tu cuenta en acgolf (es gratis y lleva un minuto) y vuelve a pulsar tu enlace de WhatsApp. Si ya la has creado y confirmado, te llevaremos a tu equipo.</div></div>'
@@ -155,7 +214,7 @@
     let h = '<div class="ri-in">' + cabecera(x)
       + (admin() ? '<div class="ri-tj ri-hcp"><b>Hándicap de federación</b><small>Enviados: <b style="display:inline;font-size:15px;color:#C6F24E">' + (todos.length - faltan) + ' de ' + todos.length + '</b>. Toca «HCP» junto a un nombre para escribirlo o corregirlo.</small>'
         + '<button type="button" class="ri-btn ri-pri" data-ri="hcpwa">Pedir el hándicap por WhatsApp</button></div>' : '')
-      + bandaCapitanes(x) + marcador(x);
+      + bandaCapitanes(x) + ((admin() || miEquipoCap(x) >= 0) ? tarjetaNormas(x) : '') + marcador(x);
     if(x.cerrada && mi < 0){
       h += '<div class="ri-tj"><b style="font:900 19px Archivo,system-ui,sans-serif">La lista está cerrada</b><div class="ri-dat">Ya no se admiten más jugadores. Habla con el organizador.</div></div>';
     } else if(mi >= 0){
@@ -407,6 +466,10 @@
     try {
       if(a === 'ap') await apuntar(i);
       else if(a === 'salir'){ if(confirm('¿Quitarte de la lista?')) await conmigo(0); }
+      else if(a === 'normas'){ const mi = miEquipoCap(r), n = mi >= 0 ? (r.normas[mi + 1] || {}) : {}; selN = { p1: n.p1 || '', p4: n.p4 || '', p6: n.p6 || '' }; verNormas = true; pintar(); const o = ventana(); o.scrollTop = 0; }
+      else if(a === 'nopt'){ selN[b.dataset.k] = b.dataset.v; const y = ov.scrollTop; pintar(); ov.scrollTop = y; }
+      else if(a === 'norenviar') await enviarNormas();
+      else if(a === 'volverNormas'){ verNormas = false; pintar(); }
       else if(a === 'hcpenviar'){ const i2 = document.getElementById('riHcp'); await enviarHcp(i2 ? i2.value : ''); }
       else if(a === 'hcp') await hcpAdmin(b.dataset.n);
       else if(a === 'quitar'){ if(confirm('¿Quitar a ' + b.dataset.n + ' de la lista?')) await quitar(b.dataset.n); }
@@ -433,7 +496,7 @@
   }
 
   async function abrir(code, equipo, porEnlace){
-    const o = ventana(); o.hidden = false; document.body.style.overflow = 'hidden'; creando = false; editando = false;
+    const o = ventana(); o.hidden = false; document.body.style.overflow = 'hidden'; creando = false; editando = false; verNormas = false;
     if(equipo !== undefined) elegido = norm(equipo);
     o.innerHTML = '<div class="ri-in"><div class="ri-vacio">Cargando…</div></div>';
     pedida = !!code && !!porEnlace;
@@ -480,7 +543,7 @@
   const tb = setInterval(() => { if(ponerBoton() || ++nb > 120) clearInterval(tb); }, 1000);
   // Quien es de otro grupo no recibe avisos en directo: se refresca solo cada 10 segundos mientras está abierta
   setInterval(async () => {
-    if(document.hidden || !r || !ov || ov.hidden || creando || editando) return;
+    if(document.hidden || !r || !ov || ov.hidden || creando || editando || verNormas) return;
     const f = await traer(r.code).catch(() => null);
     if(f && f.updatedAt !== r.updatedAt){ r = f; pintar(); }
   }, 10000);
