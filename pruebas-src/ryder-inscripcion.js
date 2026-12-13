@@ -220,7 +220,7 @@
       + '<div class="ri-nums"><div><small>' + esc(A.nombre.toUpperCase()) + '</small><span>' + a + '</span></div><div style="text-align:right"><small>' + esc(B.nombre.toUpperCase()) + '</small><span>' + b + '</span></div></div>'
       + '<div class="ri-tira"><i style="width:' + (a + b ? a / t * 100 : 50) + '%;background:' + esc(A.color) + '"></i><i style="flex:1;background:' + esc(B.color) + '"></i></div>'
       + '<div class="ri-pica">' + esc(frase(x)) + '</div>'
-      + '<button type="button" class="ri-btn ri-sec" data-ri="marcador" style="margin-top:14px">Mandar el marcador al WhatsApp</button></div>';
+      + (admin() ? '<button type="button" class="ri-btn ri-sec" data-ri="marcador" style="margin-top:14px">Mandar el marcador al WhatsApp</button>' : '') + '</div>';
   }
   function mensajeMarcador(){
     const e = r.equipos;
