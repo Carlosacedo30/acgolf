@@ -455,6 +455,7 @@
       if(!confirm('¿Crear el grupo «' + grupo + '»?\n\nTú serás su administrador. Después podrás invitar a los demás con un enlace.')) return;
       const { error } = await client.rpc('crear_grupo', { p_nombre: grupo, p_player: nombre, p_hcp: hcp, p_version: VERSION_PRIVACIDAD });
       if(error){ msg(traducir(error)); return; }
+      try { if(window.acgolfEvento) await window.acgolfEvento('grupo_creado'); } catch(e){}
       if(yaTengoCuenta) location.reload(); else terminarAlta();
     });
   }
@@ -750,6 +751,7 @@
       if($('cgAcepto') && !$('cgAcepto').checked){ msg('Para seguir tienes que aceptar la política de privacidad.'); return; }
       const { error } = await client.rpc('crear_grupo_con_plan', { p_plan: info.plan, p_nombre: grupo, p_player: nombre, p_hcp: hcp, p_version: VERSION_PRIVACIDAD });
       if(error){ msg(traducir(error)); return; }
+      try { if(window.acgolfEvento) await window.acgolfEvento('grupo_creado'); } catch(e){}
       olvidarCodigoAdmin();
       location.reload();
     });
