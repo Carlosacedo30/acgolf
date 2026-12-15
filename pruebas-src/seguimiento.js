@@ -11,7 +11,7 @@
   const fechaHora = d => d ? new Date(d).toLocaleString('es-ES', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }) : '—';
   const pct = (a, b) => b ? Math.round(a * 100 / b) + ' %' : '—';
   let periodo = '7';
-  let guardado = null, abierta = null, patro = null;
+  let guardado = null, abierta = null, patro = null, marcaje = null;
   // Desde cuándo cuenta cada periodo (igual que en la base de datos)
   function desdePeriodo(){
     if(periodo === 'todo') return 0;
@@ -36,11 +36,12 @@
   async function pintar(caja, client){
     caja.innerHTML = '<p class="sg-carga">Cargando los datos…</p>';
     let res, resP;
-    try { [res, resP] = await Promise.all([client.rpc('sa_seguimiento', { p_dias: 30 }), Promise.resolve().then(() => client.rpc('sa_patrocinio')).catch(() => ({ data: null }))]); }
+    let resM = { data: null };
+    try { [res, resP, resM] = await Promise.all([client.rpc('sa_seguimiento', { p_dias: 30 }), Promise.resolve().then(() => client.rpc('sa_patrocinio')).catch(() => ({ data: null })), Promise.resolve().then(() => client.rpc('sa_marcaje')).catch(() => ({ data: null }))]); }
     catch(e){ caja.innerHTML = '<p class="sg-carga">No se pudieron cargar los datos. Prueba en un rato.</p>'; return; }
     const { data, error } = res;
     if(error){ caja.innerHTML = '<p class="sg-carga">No se pudieron cargar los datos. Prueba en un rato.</p>'; return; }
-    guardado = data; patro = (resP && resP.data) || null;
+    guardado = data; patro = (resP && resP.data) || null; marcaje = (resM && resM.data) || null;
     dibujar(caja);
   }
 
@@ -103,6 +104,27 @@
       + '¡Gracias por patrocinar acgolf! ⛳ acgolf.es';
   }
 
+
+  // ---------- Gente nueva y de dónde viene (marcaje de redes y cortos, 15-dic-2026) ----------
+  const NOMBRE_RED = { instagram:'📸 Instagram', tiktok:'🎵 TikTok', youtube:'▶️ YouTube', facebook:'👍 Facebook', whatsapp:'💬 WhatsApp', qr:'🔳 Código QR', web:'🌐 Web', directo:'🔗 Directo' };
+  function seccionMarcaje(nombreP){
+    const M = marcaje && marcaje.periodos && marcaje.periodos[periodo];
+    if(!M) return '';
+    const pasos = [['👀', M.nuevos, 'Personas nuevas'], ['👆', M.intentan, 'Intentan entrar'], ['📝', M.empiezan, 'Empiezan registro'], ['🙋', M.cuentas, 'Cuentas nuevas'], ['⛳', M.grupos, 'Crean un grupo']];
+    const maxP = Math.max(1, ...pasos.map(p => p[1] || 0));
+    const redes = M.por_red || [], cortos = M.por_corto || [];
+    const fila = (n, o) => '<tr><td>' + n + '</td><td>' + (o.nuevos || 0) + '</td><td>' + (o.intentan || 0) + '</td><td>' + (o.cuentas || 0) + '</td><td>' + (o.grupos ? '<b>' + o.grupos + '</b>' : '0') + '</td></tr>';
+    const cab = n => '<thead><tr><th>' + n + '</th><th>Nuevas</th><th>Intentan</th><th>Cuentas</th><th>Grupos</th></tr></thead>';
+    return '<div class="sg-patro sg-marcaje"><h3 class="sg-h">🎯 Gente nueva <small>' + nombreP + '</small></h3>'
+      + '<p class="sg-nota">Solo cuenta a personas que entran por primera vez. Los que ya juegan no suman. Los móviles marcados como «no contar» no salen.</p>'
+      + '<div class="sg-emb sg-emb-g">' + pasos.map((p, i) => '<div class="sg-emb-f"><span>' + p[0] + ' ' + p[2] + '</span><div class="sg-barra"><i style="width:' + Math.max(2, (p[1] || 0) * 100 / maxP) + '%"></i></div><b>' + (p[1] || 0) + '</b><em>' + (i ? pct(p[1] || 0, pasos[0][1]) : '') + '</em></div>').join('') + '</div>'
+      + '<h4 class="sg-h4">¿De qué red vienen?</h4>'
+      + (redes.length ? '<table class="sg-tabla sg-t4">' + cab('Red') + '<tbody>' + redes.map(o => fila(esc(NOMBRE_RED[o.origen] || o.origen), o)).join('') + '</tbody></table>' : '<p class="sg-vacio">Todavía no hay datos.</p>')
+      + '<h4 class="sg-h4">¿Qué corto trae gente?</h4>'
+      + (cortos.length ? '<table class="sg-tabla sg-t4">' + cab('Corto') + '<tbody>' + cortos.map(o => fila(esc(o.corto), o)).join('') + '</tbody></table>' : '<p class="sg-vacio">Todavía no hay cortos marcados. El enlace lleva <b>?c=nombre-del-corto</b>.</p>')
+      + '<p class="sg-nota">«Intentan» = pulsaron Crear cuenta, Entrar o Instalar. Si instalan la app en iPhone, el origen se puede perder: por eso se mira antes de instalar.</p></div>';
+  }
+
   function dibujar(caja){
     const d = guardado || {}, P = (d.periodos || {})[periodo] || {}, T = d.totales || {};
     const nombreP = { hoy:'hoy', '7':'en los últimos 7 días', '30':'en los últimos 30 días', todo:'desde el principio' }[periodo];
@@ -128,6 +150,7 @@
       '<div class="sg-tot">En total: <b>' + (T.usuarios || 0) + '</b> cuentas · <b>' + (T.grupos || 0) + '</b> grupos · <b>' + (T.partidas || 0) + '</b> partidas'
         + (T.invitados ? ' · <b>' + T.invitados + '</b> probando sin cuenta' : '') + '</div>'
       + '<div class="sg-per">' + [['hoy','Hoy'],['7','7 días'],['30','30 días'],['todo','Todo']].map(p => '<button type="button" data-p="' + p[0] + '" class="' + (p[0] === periodo ? 'on' : '') + '">' + p[1] + '</button>').join('') + '</div>'
+      + seccionMarcaje(nombreP)
       + '<p class="sg-nota">Lo que ha pasado <b>' + nombreP + '</b>:</p>'
       + '<div class="sg-fichas">' + fichas.map(f => (f[4] ? '<button type="button" class="sg-ficha sg-toca' + (abierta === f[4] ? ' on' : '') + '" data-ver="' + f[4] + '">' : '<div class="sg-ficha">') + '<i>' + f[0] + '</i><b>' + (f[1] || 0) + '</b><span>' + f[2] + '</span>' + (f[3] ? '<small>' + f[3] + '</small>' : '') + (f[4] ? '</button>' : '</div>')).join('') + '</div>'
       + (abierta === 'cuentas' ? listaCuentas(d) : '')
