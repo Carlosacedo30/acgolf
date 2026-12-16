@@ -263,7 +263,9 @@
     if(!x.equipos.some(e => e.capitan)) return '';
     return '<div class="ri-caps">' + x.equipos.map(e => e.capitan
       ? '<div class="ri-capt" style="--c:' + esc(e.color) + '"><span class="ri-ini">' + esc(iniciales(e.capitan)) + '</span>'
-        + '<small>Capitán del ' + esc(e.nombre) + '</small><b>' + esc(e.capitan) + '</b></div>' : '').join('<span class="ri-vs">VS</span>') + '</div>';
+        + '<small>Capitán del ' + esc(e.nombre) + '</small><b>' + esc(e.capitan) + '</b>'
+        + '<div class="ri-caph"><span>HCP ' + (x.hcpFed[e.capitan] != null ? '<b class="ri-hc">' + esc(hcpTxt(x.hcpFed[e.capitan])) + '</b>' : '<em>sin poner</em>') + '</span>'
+        + (admin() ? '<button type="button" class="ri-mini ri-caph-b" data-ri="hcp" data-n="' + esc(e.capitan) + '" title="Hándicap de federación">HCP</button>' : '') + '</div></div>' : '').join('<span class="ri-vs">VS</span>') + '</div>';
   }
   // ---------- Marcador de apuntados (pica a los del otro equipo, siempre con buen humor) ----------
   function frase(x){
