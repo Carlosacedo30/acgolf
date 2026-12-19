@@ -235,7 +235,7 @@
   }
   // Desde el Inicio: abre directamente el partido de la Ryder de este jugador
   async function abrirPartido(code, i){
-    try { const f = await traer(code); const t4 = window.acgolfTarjeta4h; const dia = f && (f.meta.date || f.meta.fecha); if(t4 && dia && t4.cerrada(dia, [])){ t4.aviso(dia, []); return; } } catch(e){}
+    try { const f = await traer(code); const t4 = window.acgolfTarjeta4h; const dia = f && (f.meta.date || f.meta.fecha); if(t4 && dia && t4.cerrada(dia, f.meta.hora ? [f.meta.hora] : [])){ t4.aviso(dia, f.meta.hora ? [f.meta.hora] : []); return; } } catch(e){}
     const ov = ventana(); ov.hidden = false; document.body.classList.add('ry-abierta');
     $('ryBody').innerHTML = '<div class="ry-cargando">Cargando…</div>';
     try { ryder = await traer(code); } catch(e){ ryder = null; }
@@ -245,6 +245,7 @@
   function cerrar(){ ventana().hidden = true; document.body.classList.remove('ry-abierta'); }
   function pintar(){
     if(vista === 'crear') return pintarCrear();
+    if(vista === 'editar' && ryder) return pintarEditar();
     if(vista === 'info') return pintarInfo();
     if(vista === 'historial') return pintarHistorial();
     if(vista === 'pasada' && pasada) return pintarPasada();
@@ -311,6 +312,7 @@
           : '<button type="button" class="ry-btn" id="ryLista">Ver la lista de inscripción</button><p class="ry-p">Todavía no hay ninguna Ryder en marcha. La organiza el administrador del grupo.</p>');
       ponerHist();
       if($('ryNueva')) $('ryNueva').onclick = empezarCrear;
+    if($('ryEditar')) $('ryEditar').onclick = () => { vista = 'editar'; pintar(); };
       if($('ryPublica')) $('ryPublica').onclick = () => { cerrar(); if(window.acgolfRyderIns && window.acgolfRyderIns.nueva) window.acgolfRyderIns.nueva(); };
       if($('ryLista')) $('ryLista').onclick = () => { cerrar(); if(window.acgolfRyderIns) window.acgolfRyderIns.abrir(); };
       $('ryInfo').onclick = verInfo;
@@ -321,7 +323,7 @@
     const ganado = p.A >= paraGanar ? 'A' : p.B >= paraGanar ? 'B' : (total && p.A + p.B === total && p.A === p.B ? '=' : null);
     const mio = ryder.duelos.findIndex(d => d.a.includes(yo()) || d.b.includes(yo()));
     let h = '<div class="ry-cab" style="--ca:' + esc(m.colorA) + ';--cb:' + esc(m.colorB) + '">'
-      + '<div class="ry-cab-t">' + esc(m.titulo || 'Ryder Cup') + '<small>' + esc(fechaLarga(m.date)) + ' · ' + esc(campoDe(m.courseId).name) + '</small></div>'
+      + '<div class="ry-cab-t">' + esc(m.titulo || 'Ryder Cup') + '<small>' + esc(fechaLarga(m.date)) + (m.hora ? ' · ' + esc(m.hora) : '') + ' · ' + esc(campoDe(m.courseId).name) + '</small></div>'
       + '<div class="ry-pts"><div class="ry-eq a">' + esc(m.nombreA) + '</div><div class="ry-num a">' + pts(p.A) + '</div><div class="ry-num b">' + pts(p.B) + '</div><div class="ry-eq b">' + esc(m.nombreB) + '</div></div>'
       + '<div class="ry-prev"><span>' + pts(p.pa) + '</span> Previsto <span>' + pts(p.pb) + '</span></div>'
       + '<div class="ry-meta">' + (ganado === 'A' ? '🏆 ¡Ganan los ' + esc(m.nombreA) + '!' : ganado === 'B' ? '🏆 ¡Ganan los ' + esc(m.nombreB) + '!' : ganado === '=' ? 'Empate final' : 'Para ganar: ' + pts(paraGanar) + ' puntos de ' + total) + '</div></div>';
@@ -355,7 +357,7 @@
     h += '<div class="ry-acc">'
       + (mio >= 0 && !ryder.duelos[mio].cerrado ? '<button type="button" class="ry-btn" id="ryMio">Anotar mi partido</button>' : '')
       + (admin() && ryder.duelos.length ? '<button type="button" class="ry-btn ghost" id="ryCorreo">Enviar los partidos por correo</button>' : '')
-      + (admin() ? '<button type="button" class="ry-btn ghost" id="ryNueva">Crear otra Ryder</button>'
+      + (admin() ? '<button type="button" class="ry-btn ghost" id="ryEditar">Editar día, hora y campo</button><button type="button" class="ry-btn ghost" id="ryNueva">Crear otra Ryder</button>'
         + '<button type="button" class="ry-btn borrar" id="ryBorrar">Borrar esta Ryder</button>' : '')
       + '<p class="ry-nota">Ganar un partido = 1 punto · Empatarlo = ½ punto para cada equipo. «Previsto» es cómo quedaría si todo acabara como va ahora. Hándicap: individuales al 100 %, fourball al 90 % y foursome la mitad de la suma de la pareja.</p></div>';
     body.innerHTML = h;
@@ -369,6 +371,25 @@
   }
 
   // ---------- Cómo se juega (información completa) ----------
+  // Editar día, hora y campo de la Ryder ya creada (solo el administrador). Los partidos y los jugadores no se tocan.
+  function pintarEditar(){
+    const m = ryder.meta, body = $('ryBody');
+    body.innerHTML = '<button type="button" class="ry-volver" id="ryVolver">‹ Volver</button><div class="ry-tit">Editar la Ryder</div>'
+      + '<div class="ry-dos"><label class="ry-lbl">Día<input type="date" id="ryFecha" value="' + esc(m.date || '') + '"></label>'
+      + '<label class="ry-lbl">1ª salida<input type="time" id="ryHora" value="' + esc(m.hora || '') + '"></label></div>'
+      + '<label class="ry-lbl">Campo<select id="ryCampo">' + (typeof COURSES !== 'undefined' ? COURSES : []).filter(c => c.id === 'hato-verde' || c.id === 'zaudin' || c.id === m.courseId).map(c => '<option value="' + esc(c.id) + '"' + (c.id === m.courseId ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('') + '</select></label>'
+      + '<p class="ry-p">Los partidos y los jugadores no se tocan. Los golpes de ventaja se calculan con el campo nuevo.</p>'
+      + '<div class="ry-msg" id="ryMsg"></div><button type="button" class="ry-btn" id="rySigEd">Guardar</button>';
+    $('ryVolver').onclick = () => { vista = 'marcador'; pintar(); };
+    $('rySigEd').onclick = async ev => {
+      const f = $('ryFecha').value, h = $('ryHora').value || '', c = $('ryCampo').value;
+      if(!f){ $('ryMsg').textContent = 'Elige el día.'; return; }
+      const btn = ev.target; btn.disabled = true; btn.textContent = 'Guardando…';
+      const ok = await cambiar(x => { x.meta = Object.assign({}, x.meta, { date: f, hora: h, courseId: c }); });
+      if(ok){ try { const cl = initSupabase(); if(cl) await cl.from('rounds').update({ course_name: campoDe(c).name }).eq('id', ryder.id); } catch(e){} vista = 'marcador'; pintar(); }
+      else { btn.disabled = false; btn.textContent = 'Guardar'; }
+    };
+  }
   function verInfo(){ vista = 'info'; pintar(); const ov = $('ryOverlay'); if(ov) ov.scrollTop = 0; }
   function pintarInfo(){
     const sec = (t, html) => '<details class="ry-det"><summary>' + t + '</summary><div class="ry-det-c">' + html + '</div></details>';
@@ -580,8 +601,8 @@
     const l = typeof COURSES !== 'undefined' ? COURSES : [];
     const campo = x.campo ? l.find(c => nn(c.name).includes(nn(x.campo)) || nn(x.campo).includes(nn(c.name.replace(/^Club\s+/i, '')))) : null;
     const [E1, E2] = x.equipos;
-    borrador = { paso: 2, deLista: true, titulo: x.titulo || ((E1.nombre + ' – ' + E2.nombre)), nombreA: E1.nombre, colorA: E1.color, nombreB: E2.nombre, colorB: E2.color,
-      date: x.fecha || hoyIso(), courseId: campo ? campo.id : 'hato-verde', modos: { foursome: true, fourball: true, individual: true }, equipo: {}, duelos: [], sobran: [] };
+    borrador = { paso: 1, deLista: true, hora: x.hora || '', titulo: x.titulo || ((E1.nombre + ' – ' + E2.nombre)), nombreA: E1.nombre, colorA: E1.color, nombreB: E2.nombre, colorB: E2.color,
+      date: x.fecha || hoyIso(), courseId: campo ? campo.id : 'hato-verde', modos: { foursome: false, fourball: false, individual: true }, equipo: {}, duelos: [], sobran: [] };
     borrador.hcpFed = Object.assign({}, x.hcpFed || {});
     E1.players.forEach(n => { borrador.equipo[n] = 'A'; }); E2.players.forEach(n => { borrador.equipo[n] = 'B'; });
     vista = 'crear'; ryderJugadores = null; cargarJugadoresRyder(); pintar();
@@ -608,7 +629,7 @@
     if(b.paso === 1){
       h += '<label class="ry-lbl">Nombre del torneo<input id="ryTitulo" value="' + esc(b.titulo) + '"></label>'
         + '<div class="ry-dos"><label class="ry-lbl">Día<input type="date" id="ryFecha" value="' + esc(b.date) + '"></label>'
-        + '<label class="ry-lbl">Campo<select id="ryCampo"><option value="hato-verde"' + (b.courseId === 'hato-verde' ? ' selected' : '') + '>Club Hato Verde</option><option value="zaudin"' + (b.courseId === 'zaudin' ? ' selected' : '') + '>Club Zaudín Golf</option></select></label></div>'
+        + '<label class="ry-lbl">1ª salida<input type="time" id="ryHora" value="' + esc(b.hora || '') + '"></label></div><div class="ry-dos"><label class="ry-lbl">Campo<select id="ryCampo"><option value="hato-verde"' + (b.courseId === 'hato-verde' ? ' selected' : '') + '>Club Hato Verde</option><option value="zaudin"' + (b.courseId === 'zaudin' ? ' selected' : '') + '>Club Zaudín Golf</option></select></label></div>'
         + '<label class="ry-lbl">Equipo 1<input id="ryNomA" value="' + esc(b.nombreA) + '"></label>' + paleta('A')
         + '<label class="ry-lbl">Equipo 2<input id="ryNomB" value="' + esc(b.nombreB) + '"></label>' + paleta('B')
         + '<div class="ry-sub">Modalidades que se juegan</div>'
@@ -656,6 +677,7 @@
       if($('ryTitulo')) b.titulo = $('ryTitulo').value.trim();
       if($('ryFecha')) b.date = $('ryFecha').value;
       if($('ryCampo')) b.courseId = $('ryCampo').value;
+      if($('ryHora')) b.hora = $('ryHora').value;
       if($('ryNomA')) b.nombreA = $('ryNomA').value.trim();
       if($('ryNomB')) b.nombreB = $('ryNomB').value.trim();
       body.querySelectorAll('[data-modo]').forEach(c => { b.modos[c.dataset.modo] = c.checked; });
@@ -696,7 +718,7 @@
     if($('ryCrear')) $('ryCrear').onclick = async ev => {
       const btn = ev.target; btn.disabled = true; btn.textContent = 'Creando…';
       const client = initSupabase();
-      const nuevo = { meta: { ryder: true, titulo: b.titulo || 'Ryder Cup', nombreA: b.nombreA, colorA: b.colorA, nombreB: b.nombreB, colorB: b.colorB, date: b.date, courseId: b.courseId },
+      const nuevo = { meta: { ryder: true, titulo: b.titulo || 'Ryder Cup', nombreA: b.nombreA, colorA: b.colorA, nombreB: b.nombreB, colorB: b.colorB, date: b.date, courseId: b.courseId, hora: b.hora || '' },
         A: Object.keys(b.equipo).filter(n => b.equipo[n] === 'A'), B: Object.keys(b.equipo).filter(n => b.equipo[n] === 'B'),
         duelos: b.duelos.map(d => ({ tipo: d.tipo, a: d.a, b: d.b, ha: d.a.map(hcpFedDe), hb: d.b.map(hcpFedDe), fa: d.a.map(tieneFed), fb: d.b.map(tieneFed), ga: [], gb: [] })) };
       try {
