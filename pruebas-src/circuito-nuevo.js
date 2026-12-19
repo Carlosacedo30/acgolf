@@ -121,13 +121,16 @@
 
   // La fila nueva en la pestaña Liga: tarjeta aparte, encima de «Premios»
   function ponerFila(){
-    if(document.getElementById('lgCircuito')) return;
-    const sec = pantLiga.querySelector('.lg-sec'); if(!sec) return;
-    const tarj = document.createElement('div'); tarj.className = 'lg-card'; tarj.id = 'lgCircuito';
-    tarj.innerHTML = '<button type="button" class="lg-row" id="lgCircuitoBtn"><span class="lg-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#E9CF8C" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V4M5 5h11l-2 3.5 2 3.5H5"/></svg></span>'
+    const cab = pantLiga.querySelector('.lg-cab'); if(!cab) return;
+    let tarj = document.getElementById('lgCircuito');
+    if(!tarj){
+      tarj = document.createElement('div'); tarj.className = 'lg-card'; tarj.id = 'lgCircuito';
+      tarj.innerHTML = '<button type="button" class="lg-row" id="lgCircuitoBtn"><span class="lg-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#E9CF8C" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V4M5 5h11l-2 3.5 2 3.5H5"/></svg></span>'
       + '<span class="lg-tx"><b>Circuito 2027</b><span>7 competiciones y la final</span></span><i class="lg-fl" aria-hidden="true"></i></button>';
-    sec.parentNode.insertBefore(tarj, sec);
-    tarj.querySelector('button').addEventListener('click', abrir);
+      tarj.querySelector('button').addEventListener('click', abrir);
+    }
+    // Siempre justo debajo de la cabecera (encima del árbol de Navidad y de las ligas)
+    if(tarj.previousElementSibling !== cab) cab.after(tarj);
   }
   ponerFila();
   // Si la pestaña Liga se pinta más tarde o se rehace, la tarjeta se vuelve a poner

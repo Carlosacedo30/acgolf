@@ -46,3 +46,5 @@ html.in-on #cirPant .ci-cl span b{ flex:none; display:inline; font:800 16px Barl
   html.in-on #cirPant{ padding-top:calc(env(safe-area-inset-top, 0px) + 8px); padding-bottom:84px; }
   html.in-on body #cirPant .ci-t{ font-size:26px !important; }
 }
+
+html.in-on #lgPant #lgCircuito{ margin:0 0 14px; }
