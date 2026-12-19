@@ -38,6 +38,8 @@
   let podios = {};     // id del hueco → ['1.º', '2.º'] (en las Ryder: [mejor del equipo A, mejor del equipo B])
   let equiposRyder = {}; // id de la Ryder → [nombre equipo A, nombre equipo B]
   let cargado = false, cargando = false;
+  let ligasGrupo = [];   // ligas del grupo: [{ code, nombre }] para elegir cuál va en cada hueco
+  let eligiendo = null;  // hueco que el administrador está rellenando
 
   const miNombre = () => (window.miPerfil && window.miPerfil.player_name) || (DEMO ? 'Carlos Acedo' : '');
   const soyYo = n => !!miNombre() && norm(n) === norm(miNombre());
@@ -45,13 +47,14 @@
 
   // ---- Apuntarse al circuito (inscripción) ----
   let ins = null;   // { code, cerrada, hasta, players:[nombres] } o null si aún no está abierta
-  const esAdmin = () => !!(window.miPerfil && window.miPerfil.es_admin);
+  const DEMO_ADMIN = DEMO && /[?&]admin=1/.test(location.search);
+  const esAdmin = () => DEMO_ADMIN || !!(window.miPerfil && window.miPerfil.es_admin);
   const baseUrl = () => location.origin + location.pathname;
   function deFilaIns(row){
     if(!row) return null;
     const mg = Array.isArray(row.match_groups) ? row.match_groups : [];
     const g = mg.find(x => x && x.meta) || {}, m = g.meta || {};
-    return { code: row.code, cerrada: !!m.cerrada, hasta: m.hasta || '', players: Array.isArray(g.players) ? g.players.slice() : [] };
+    return { code: row.code, huecos: (m.huecos && typeof m.huecos === 'object') ? m.huecos : {}, cerrada: !!m.cerrada, hasta: m.hasta || '', players: Array.isArray(g.players) ? g.players.slice() : [] };
   }
   const insCerrada = () => !!ins && (ins.cerrada || (ins.hasta && hoyIso() > ins.hasta));
   const estoyIns = () => !!ins && ins.players.some(n => soyYo(n));
@@ -147,7 +150,7 @@
   async function cargar(){
     if(cargando) return; cargando = true;
     try {
-      if(DEMO){ podios = JSON.parse(JSON.stringify(DEMO_PODIO)); equiposRyder = JSON.parse(JSON.stringify(DEMO_EQ)); cargado = true; return; }
+      if(DEMO){ ligasGrupo = [{ code: 'A1', nombre: 'Liga de Navidad' }, { code: 'A2', nombre: 'Los Gurumelos 1' }]; podios = JSON.parse(JSON.stringify(DEMO_PODIO)); equiposRyder = JSON.parse(JSON.stringify(DEMO_EQ)); cargado = true; return; }
       if(typeof initSupabase !== 'function' || typeof ligaDesdeFila !== 'function') return;
       const client = initSupabase(); if(!client) return;
       let q = client.from('rounds').select('id, code, grupo_id, match_groups, updated_at, created_at').is('course_id', null).eq('round_name', LIGA_TAG);
@@ -156,10 +159,14 @@
       const { data, error } = await q;
       if(error) throw error;
       const nuevo = {};
+      await leerIns();
+      const huecoDe = code => { const h = (ins && ins.huecos) || {}; return Object.keys(h).find(k => h[k] === code) || null; };
+      ligasGrupo = [];
       for(const row of (data || [])){
         const mg = Array.isArray(row.match_groups) ? row.match_groups : [];
         const meta = ((mg.find(g => g && g.meta) || {}).meta || {}).liga || {};
-        const hueco = meta.circuito; if(!hueco || nuevo[hueco]) continue;
+        ligasGrupo.push({ code: row.code, nombre: meta.nombre || 'Liga' });
+        const hueco = huecoDe(row.code) || meta.circuito; if(!hueco || nuevo[hueco]) continue;
         const l = ligaDesdeFila(row);
         let res = {}; try { res = await ligaResultados(l); } catch(e){ console.error(e); }
         const toda = ligaTabla(l, res, l.regla || 'todas');
@@ -190,7 +197,17 @@
         sub = '<div class="ci-pod">' + pod.map((n, i) => (eqs ? esc(eqs[i]) + ': ' : (i + 1) + '.º ') + (!n ? '<span class="ci-nada">Por decidir</span>' : (soyYo(n) ? '<b>Tú</b>' : esc(n)))).join(' · ') + '</div>';
         pod.forEach((n, i) => { if(soyYo(n)) yo.push({ c, pos: c.tipo === 'ryder' ? 0 : i + 1 }); });
       } else if(est !== 'pronto' && c.tipo === 'liga') sub = '<div class="ci-pod ci-nada">Aún sin clasificar</div>';
-      return '<div class="ci-fila"><div class="ci-fh"><b>' + esc(c.nombre) + '</b>' + fecha + '</div><div class="ci-tx">' + esc(c.txt) + '</div>' + sub + '</div>';
+      let adm = '';
+      if(c.tipo === 'liga' && esAdmin()){
+        const code = (ins && ins.huecos && ins.huecos[c.id]) || '', lg = ligasGrupo.find(x => x.code === code);
+        adm = '<div class="ci-lig">' + (lg ? 'Liga: <b>' + esc(lg.nombre) + '</b>' : 'Aún sin liga elegida') + '</div>';
+        if(eligiendo === c.id){
+          adm += '<div class="ci-elige">' + (ligasGrupo.length ? ligasGrupo.map(x => '<button type="button" class="ci-bot ci-fuera" data-liga="' + esc(x.code) + '" data-hueco="' + c.id + '">' + esc(x.nombre) + (x.code === code ? ' ✓' : '') + '</button>').join('') : '<div class="ci-tx">Aún no hay ligas creadas en el grupo.</div>')
+            + (code ? '<button type="button" class="ci-mini" data-liga="" data-hueco="' + c.id + '">Quitar esta liga del hueco</button>' : '')
+            + '<button type="button" class="ci-mini" data-cancelar="1">Cancelar</button></div>';
+        } else adm += '<button type="button" class="ci-mini" data-elegir="' + c.id + '">' + (lg ? 'Cambiar liga' : 'Elegir liga') + '</button>';
+      }
+      return '<div class="ci-fila"><div class="ci-fh"><b>' + esc(c.nombre) + '</b>' + fecha + '</div><div class="ci-tx">' + esc(c.txt) + '</div>' + sub + adm + '</div>';
     }).join('');
     const tu = yo.length
       ? '<div class="ci-k">TU CIRCUITO</div><div class="ci-g">Ahora tendrías plaza en la final</div><div class="ci-p">' + (yo[0].pos ? 'Vas ' + yo[0].pos + '.º en ' : 'Eres el mejor de tu equipo en ') + esc(yo[0].c.nombre) + '</div>'
@@ -230,6 +247,9 @@
     else if(ev.target.closest('#ciAbrirIns') || ev.target.closest('#ciReabrir')) llamar('circuito_ins_admin', { p_accion: 'abrir' });
     else if(ev.target.closest('#ciCerrarIns')){ if(confirm('¿Cerrar la lista? Nadie más podrá apuntarse.')) llamar('circuito_ins_admin', { p_accion: 'cerrar' }); }
     else if(ev.target.closest('[data-quitar]')){ const n = ev.target.closest('[data-quitar]').getAttribute('data-quitar'); if(confirm('¿Quitar a ' + n + ' del circuito?')) llamar('circuito_ins_admin', { p_accion: 'quitar', p_nombre: n }); }
+    else if(ev.target.closest('[data-elegir]')){ eligiendo = ev.target.closest('[data-elegir]').getAttribute('data-elegir'); pintar(); }
+    else if(ev.target.closest('[data-cancelar]')){ eligiendo = null; pintar(); }
+    else if(ev.target.closest('[data-hueco]')){ const b = ev.target.closest('[data-hueco]'); eligiendo = null; llamar('circuito_hueco', { p_hueco: b.getAttribute('data-hueco'), p_code: b.getAttribute('data-liga') || null }).then(() => cargar().then(pintar)); }
     else if(ev.target.closest('#ciWa')){ const u = 'https://wa.me/?text=' + encodeURIComponent(mensajeWA()); if(!window.open(u, '_blank')) location.href = u; }
   });
 
