@@ -123,9 +123,9 @@
   const OPC = {
     p1: ['1. Tipo de partidos', [['ind', 'Todos individuales (uno contra uno)'], ['mix', 'Individuales y algunos por parejas']]],
     p4: ['4. Hándicap con el que se juega', [['fed', 'El de la Federación (cada jugador escribe el suyo en la app, antes de empezar)'], ['app', 'El de la app de golf']]],
-    p6: ['6. Si los dos equipos terminan con los mismos puntos', [['copa', 'La copa se comparte'], ['hoyos', 'Gana quien haya ganado más hoyos en total'], ['desempate', 'Un partido de desempate entre un jugador de cada equipo']]]
+    p6: ['6. Si los dos equipos terminan con los mismos puntos', [['copa', 'La copa se comparte'], ['hoyos', 'Gana quien haya ganado más hoyos en total'], ['desempate', 'Un hoyo de desempate entre un jugador de cada equipo']]]
   };
-  const CORTO = { ind: 'Individuales', mix: 'Individuales y parejas', fed: 'Federación', app: 'App de golf', copa: 'Copa compartida', hoyos: 'Más hoyos ganados', desempate: 'Partido de desempate' };
+  const CORTO = { ind: 'Individuales', mix: 'Individuales y parejas', fed: 'Federación', app: 'App de golf', copa: 'Copa compartida', hoyos: 'Más hoyos ganados', desempate: 'Hoyo de desempate' };
   const miEquipoCap = x => x.equipos.findIndex(e => e.capitan && norm(e.capitan) === norm(yo()));
   function tarjetaNormas(x){
     const mi = miEquipoCap(x), hechas = [1, 2].filter(k => x.normas[k] && x.normas[k].p1).length;
@@ -148,7 +148,7 @@
         : listo ? '<div class="rn-av rn-ok">Los dos capitanes están de acuerdo en todo.</div>' : '') + '</div>';
   }
   function pintarNormas(o){
-    const x = r, mi = miEquipoCap(x), puede = mi >= 0 && !x.cerrada;
+    const x = r, mi = miEquipoCap(x), puede = mi >= 0;
     const fijo = (t, c) => '<div class="ri-tj rn-n"><b>' + t + '</b> ' + c + '</div>';
     const grupo = k => '<div class="ri-tj rn-n"><b>' + OPC[k][0] + '</b>' + OPC[k][1].map(([v, t]) => '<button type="button" class="rn-op' + (selN[k] === v ? ' sel' : '') + '"' + (puede ? ' data-ri="nopt" data-k="' + k + '" data-v="' + v + '"' : ' disabled') + '><span class="rn-pt"></span>' + esc(t) + '</button>').join('')
       + (k === 'p4' ? '<small>En cada partido, quien tiene menos hándicap sale con 0 golpes. El otro recibe la diferencia, en los hoyos más difíciles.</small>' : '') + '</div>';
@@ -162,7 +162,6 @@
       + grupo('p6')
       + fijo('7. Cómo se apunta el partido.', 'Cada partido tiene su propia pantalla en la app. Cualquiera de los dos jugadores apunta los golpes de los dos, hoyo a hoyo, y los dos lo comprueban antes de guardar. Al terminar se pulsa «Finalizar partido».')
       + (puede ? '<button type="button" class="ri-btn ri-pri" data-ri="norenviar">' + (x.normas[mi + 1] ? 'Apruebo y cambio mi elección' : 'Apruebo y envío mi elección') + '</button>' : '')
-      + (mi >= 0 && x.cerrada ? '<div class="ri-dat">La lista está cerrada: ya no se puede cambiar la elección.</div>' : '')
       + (mi >= 0 ? tablaNormas(x) : '')
       + '<button type="button" class="ri-link" data-ri="volverNormas">Volver</button></div>';
   }
@@ -242,7 +241,7 @@
     }
     h += '<div class="ri-dos">' + x.equipos.map((e, k) => '<div class="ri-tj"><div class="ri-eq"><span class="ri-pt" style="background:' + esc(e.color) + '"></span><b style="font-size:18px">' + esc(e.nombre.toUpperCase()) + '</b></div>'
       + '<div class="ri-cnt">' + e.players.length + '</div><div class="ri-li">'
-      + (e.players.filter(n => !(e.capitan && norm(n) === norm(e.capitan))).length ? e.players.filter(n => !(e.capitan && norm(n) === norm(e.capitan))).map(n => '<div><span class="' + (norm(n) === norm(yo()) ? 'yo' : '') + '">' + esc(n) + (x.hcpFed[n] != null ? ' <small class="ri-hc">' + esc(hcpTxt(x.hcpFed[n])) + '</small>' : '') + '</span>'
+      + (e.players.filter(n => !(e.capitan && norm(n) === norm(e.capitan))).length ? e.players.filter(n => !(e.capitan && norm(n) === norm(e.capitan))).map(n => '<div><span class="' + (norm(n) === norm(yo()) ? 'yo' : '') + '">' + esc(n) + (x.hcpFed[n] != null ? ' <small class="ri-hc">HCP Fed ' + esc(hcpTxt(x.hcpFed[n])) + '</small>' : '') + '</span>'
         + (admin() ? '<span><button type="button" class="ri-mini" data-ri="hcp" data-n="' + esc(n) + '" title="Hándicap de federación">HCP</button> <button type="button" class="ri-mini" data-ri="pasar" data-n="' + esc(n) + '" data-i="' + (1 - k) + '" title="Pasar al otro equipo">↔</button> <button type="button" class="ri-mini" data-ri="quitar" data-n="' + esc(n) + '" title="Quitar">✕</button></span>' : '') + '</div>').join('') : '<div class="vacio">Nadie más todavía</div>')
       + '</div></div>').join('') + '</div>';
     if(admin()){
@@ -264,7 +263,7 @@
     return '<div class="ri-caps">' + x.equipos.map(e => e.capitan
       ? '<div class="ri-capt" style="--c:' + esc(e.color) + '"><span class="ri-ini">' + esc(iniciales(e.capitan)) + '</span>'
         + '<small>Capitán del ' + esc(e.nombre) + '</small><b>' + esc(e.capitan) + '</b>'
-        + '<div class="ri-caph"><span>HCP ' + (x.hcpFed[e.capitan] != null ? '<b class="ri-hc">' + esc(hcpTxt(x.hcpFed[e.capitan])) + '</b>' : '<em>sin poner</em>') + '</span>'
+        + '<div class="ri-caph"><span>HCP Fed ' + (x.hcpFed[e.capitan] != null ? '<b class="ri-hc">' + esc(hcpTxt(x.hcpFed[e.capitan])) + '</b>' : '<em>sin poner</em>') + '</span>'
         + (admin() ? '<button type="button" class="ri-mini ri-caph-b" data-ri="hcp" data-n="' + esc(e.capitan) + '" title="Hándicap de federación">HCP</button>' : '') + '</div></div>' : '').join('<span class="ri-vs">VS</span>') + '</div>';
   }
   // ---------- Marcador de apuntados (pica a los del otro equipo, siempre con buen humor) ----------
