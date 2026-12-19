@@ -1474,3 +1474,14 @@ s = s.replace('</head>', '<link rel="stylesheet" href="navidad-reyes.css?v=2">\n
 s = s.replace('</body>', '<script src="navidad-reyes.js?v=2"></script>\n<script src="navidad-tarjetas.js?v=1"></script>\n</body>', 1)
 open(p, 'w', encoding='utf-8').write(s)
 PYEOF
+
+# --- 19-dic-2026: pantalla «Circuito 2027» dentro de la pestaña Liga (circuito-nuevo.js/.css; dibujo aprobado por Carlos). Solo lectura. ---
+python3 - <<'PYEOF'
+p = 'pruebas/index.html'
+s = open(p, encoding='utf-8').read()
+assert s.count('</head>') == 1 and s.count('</body>') == 1 and 'circuito-nuevo' not in s
+assert 'liga-nueva.js' in s
+s = s.replace('</head>', '<link rel="stylesheet" href="circuito-nuevo.css?v=1">\n</head>', 1)
+s = s.replace('</body>', '<script src="circuito-nuevo.js?v=1"></script>\n</body>', 1)
+open(p, 'w', encoding='utf-8').write(s)
+PYEOF
