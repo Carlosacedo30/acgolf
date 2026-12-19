@@ -6,11 +6,13 @@
 // Una liga entra en su hueco del circuito si en su meta lleva `circuito: '<id del hueco>'` (lo marcará el administrador; aún no hay botón).
 // Los 2 primeros de cada liga se leen con las mismas funciones que «Clasificación liga» (ligaResultados + ligaTabla).
 // Enlace de ejemplo para ver el dibujo con datos inventados: ?circuito=demo
-(function(){
+(function arrancar(){
   'use strict';
   const nav = document.getElementById('inNav');
   const pantLiga = document.getElementById('lgPant');
-  if(!nav || !pantLiga) return;
+  // Si la app aún no ha pintado la barra o la pestaña Liga, se espera y se vuelve a intentar
+  if(!nav || !pantLiga){ setTimeout(arrancar, 700); return; }
+  if(document.getElementById('cirPant')) return;
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
   const hoyIso = () => (typeof ligaHoy === 'function' ? ligaHoy() : new Date().toISOString().slice(0, 10));
