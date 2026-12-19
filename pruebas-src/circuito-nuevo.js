@@ -24,13 +24,13 @@
   // El calendario decidido por Carlos (documento del proyecto «circuito-2027-calendario-19-dic»)
   const FINAL = '2027-12-05';
   const COMP = [
-    { id: 'ryder1', tipo: 'ryder', nombre: 'Ryder 1 Sevilla–Betis', desde: '2027-01-03', hasta: '2027-01-03', txt: 'Mejor de Sevilla y mejor de Betis' },
-    { id: 'navidad', tipo: 'liga', nombre: 'Liga de Navidad', desde: '2027-01-17', hasta: '2027-04-11', txt: '17 ene a 11 abr · cada 15 días · cuentan 5 de 6' },
+    { id: 'ryder1', cierra: '2027-01-03', tipo: 'ryder', nombre: 'Ryder 1 Sevilla–Betis', desde: '2027-01-03', hasta: '2027-01-03', txt: 'Mejor de Sevilla y mejor de Betis' },
+    { id: 'navidad', cierra: '2027-01-31', tipo: 'liga', nombre: 'Liga de Navidad', desde: '2027-01-17', hasta: '2027-04-11', txt: '17 ene a 11 abr · cada 15 días · cuentan 5 de 6' },
     { id: 'gur1', tipo: 'liga', nombre: 'Los Gurumelos 1', desde: '2026-11-01', hasta: '2027-02-28', txt: 'Entre semana · cuentan 5 de 6' },
-    { id: 'liga2', tipo: 'liga', nombre: 'Liga 2', desde: '2027-04-25', hasta: '2027-07-04', txt: '25 abr a 4 jul · cada 15 días · cuentan 5 de 6' },
-    { id: 'gur2', tipo: 'liga', nombre: 'Los Gurumelos 2', desde: '2027-04-28', hasta: '2027-06-02', txt: '28 abr a 2 jun · miércoles · cuentan 5 de 6' },
-    { id: 'ryder2', tipo: 'ryder', nombre: 'Ryder 2 · revancha', desde: '2027-06-13', hasta: '2027-06-13', txt: 'Mejor de cada equipo' },
-    { id: 'liga3', tipo: 'liga', nombre: 'Liga 3', desde: '2027-09-12', hasta: '2027-11-21', txt: '12 sep a 21 nov · cada 15 días · cuentan 5 de 6' }
+    { id: 'liga2', cierra: '2027-05-09', tipo: 'liga', nombre: 'Liga 2', desde: '2027-04-25', hasta: '2027-07-04', txt: '25 abr a 4 jul · cada 15 días · cuentan 5 de 6' },
+    { id: 'gur2', cierra: '2027-05-05', tipo: 'liga', nombre: 'Los Gurumelos 2', desde: '2027-04-28', hasta: '2027-06-02', txt: '28 abr a 2 jun · miércoles · cuentan 5 de 6' },
+    { id: 'ryder2', cierra: '2027-06-13', tipo: 'ryder', nombre: 'Ryder 2 · revancha', desde: '2027-06-13', hasta: '2027-06-13', txt: 'Mejor de cada equipo' },
+    { id: 'liga3', cierra: '2027-09-26', tipo: 'liga', nombre: 'Liga 3', desde: '2027-09-12', hasta: '2027-11-21', txt: '12 sep a 21 nov · cada 15 días · cuentan 5 de 6' }
   ];
   const DEMO_PODIO = { gur1: ['Pepe Ruiz', 'Carlos Acedo'], ryder1: ['Juan Ramon Burgos Cantos', 'Rafael Repullo'] };
   const DEMO_EQ = { ryder1: ['Sevilla', 'Betis'] };
@@ -54,7 +54,7 @@
     if(!row) return null;
     const mg = Array.isArray(row.match_groups) ? row.match_groups : [];
     const g = mg.find(x => x && x.meta) || {}, m = g.meta || {};
-    return { code: row.code, huecos: (m.huecos && typeof m.huecos === 'object') ? m.huecos : {}, cerrada: !!m.cerrada, hasta: m.hasta || '', players: Array.isArray(g.players) ? g.players.slice() : [] };
+    return { code: row.code, huecos: (m.huecos && typeof m.huecos === 'object') ? m.huecos : {}, comp: (m.comp && typeof m.comp === 'object') ? m.comp : {}, cerrada: !!m.cerrada, hasta: m.hasta || '', players: Array.isArray(g.players) ? g.players.slice() : [] };
   }
   const insCerrada = () => !!ins && (ins.cerrada || (ins.hasta && hoyIso() > ins.hasta));
   const estoyIns = () => !!ins && ins.players.some(n => soyYo(n));
@@ -62,7 +62,10 @@
     if(DEMO){
       const q = (location.search.match(/[?&]ins=(\w+)/) || [])[1] || 'pend';
       const base = ['Juan Ramon Burgos Cantos', 'Rafael Repullo', 'Jose Moises Romero Martinez', 'Segundo Benítez Fdez', 'Jorge Corpas Gonzalez'];
-      ins = q === 'no' ? null : { code: 'CIR27DEMO', cerrada: false, hasta: '2027-01-02', players: q === 'ok' ? ['Carlos Acedo'].concat(base) : base };
+      const pl = q === 'ok' ? ['Carlos Acedo'].concat(base) : base, cm = {};
+      ['ryder1', 'navidad', 'gur1', 'liga2', 'gur2', 'ryder2', 'liga3'].forEach(k => { cm[k] = pl.slice(); });
+      cm.liga2 = base.slice(0, 2); if(q === 'ok') cm.ryder2 = base.slice(0, 3);
+      ins = q === 'no' ? null : { code: 'CIR27DEMO', cerrada: false, hasta: '2027-01-02', players: pl, comp: cm };
       return;
     }
     if(typeof initSupabase !== 'function') return;
@@ -207,7 +210,14 @@
             + '<button type="button" class="ci-mini" data-cancelar="1">Cancelar</button></div>';
         } else adm += '<button type="button" class="ci-mini" data-elegir="' + c.id + '">' + (lg ? 'Cambiar liga' : 'Elegir liga') + '</button>';
       }
-      return '<div class="ci-fila"><div class="ci-fh"><b>' + esc(c.nombre) + '</b>' + fecha + '</div><div class="ci-tx">' + esc(c.txt) + '</div>' + sub + adm + '</div>';
+      let ap = '';
+      if(ins){
+        const lista = (ins.comp && ins.comp[c.id]) || [], yoEstoy = lista.some(n => soyYo(n)), abierta = !!c.cierra && hoyIso() <= c.cierra;
+        ap = '<div class="ci-apc"><span>' + (yoEstoy ? '✓ Estás apuntado' : (abierta ? 'No estás apuntado' : 'Inscripción cerrada')) + ' · ' + lista.length + ' apuntados</span>'
+          + (abierta ? '<button type="button" class="ci-mini" data-comp="' + c.id + '" data-q="' + (yoEstoy ? 1 : 0) + '">' + (yoEstoy ? 'Quitarme' : 'Apuntarme') + '</button>' : '') + '</div>'
+          + (abierta ? '<div class="ci-cie">Puedes apuntarte hasta el ' + larga(c.cierra) + '</div>' : '');
+      }
+      return '<div class="ci-fila"><div class="ci-fh"><b>' + esc(c.nombre) + '</b>' + fecha + '</div><div class="ci-tx">' + esc(c.txt) + '</div>' + sub + ap + adm + '</div>';
     }).join('');
     const tu = yo.length
       ? '<div class="ci-k">TU CIRCUITO</div><div class="ci-g">Ahora tendrías plaza en la final</div><div class="ci-p">' + (yo[0].pos ? 'Vas ' + yo[0].pos + '.º en ' : 'Eres el mejor de tu equipo en ') + esc(yo[0].c.nombre) + '</div>'
@@ -247,6 +257,7 @@
     else if(ev.target.closest('#ciAbrirIns') || ev.target.closest('#ciReabrir')) llamar('circuito_ins_admin', { p_accion: 'abrir' });
     else if(ev.target.closest('#ciCerrarIns')){ if(confirm('¿Cerrar la lista? Nadie más podrá apuntarse.')) llamar('circuito_ins_admin', { p_accion: 'cerrar' }); }
     else if(ev.target.closest('[data-quitar]')){ const n = ev.target.closest('[data-quitar]').getAttribute('data-quitar'); if(confirm('¿Quitar a ' + n + ' del circuito?')) llamar('circuito_ins_admin', { p_accion: 'quitar', p_nombre: n }); }
+    else if(ev.target.closest('[data-comp]')){ const b = ev.target.closest('[data-comp]'); llamar('circuito_comp_apuntar', { p_comp: b.getAttribute('data-comp'), p_quitar: b.getAttribute('data-q') === '1' }); }
     else if(ev.target.closest('[data-elegir]')){ eligiendo = ev.target.closest('[data-elegir]').getAttribute('data-elegir'); pintar(); }
     else if(ev.target.closest('[data-cancelar]')){ eligiendo = null; pintar(); }
     else if(ev.target.closest('[data-hueco]')){ const b = ev.target.closest('[data-hueco]'); eligiendo = null; llamar('circuito_hueco', { p_hueco: b.getAttribute('data-hueco'), p_code: b.getAttribute('data-liga') || null }).then(() => cargar().then(pintar)); }
