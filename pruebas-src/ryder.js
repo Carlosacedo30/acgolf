@@ -54,6 +54,7 @@
     if(v != null && String(v).trim() !== ''){ const x = Number(String(v).replace(',', '.')); if(!isNaN(x)) return x; }
     return hcpDe(n);
   };
+  const tieneFed = n => { const v = borrador && borrador.hcpFed && borrador.hcpFed[n]; return v != null && String(v).trim() !== '' && !isNaN(Number(String(v).replace(',', '.'))); };
   const coma = v => v == null ? '—' : String(v).replace('.', ',');
   const campoDe = id => { const l = typeof COURSES !== 'undefined' ? COURSES : []; return l.find(c => c.id === id) || l.find(c => c.id === 'hato-verde'); };
   const nombresGrupo = () => { const base = ryderJugadores ? Object.keys(ryderJugadores) : (typeof FAVORITE_PLAYERS !== 'undefined' ? FAVORITE_PLAYERS.slice() : []); const extra = borrador && borrador.deLista ? Object.keys(borrador.equipo || {}) : []; return Array.from(new Set(base.concat(extra))).sort((a, b) => a.localeCompare(b, 'es')); };
@@ -79,7 +80,7 @@
     const meta = (mg.find(g => g && g.meta) || {}).meta || {};
     const eq = k => ((mg.find(g => g && g.equipo === k) || {}).players || []).slice();
     const duelos = mg.filter(g => g && g.duelo).map(g => ({ tipo: g.tipo || 'individual', a: (g.a || []).slice(), b: (g.b || []).slice(),
-      ha: (g.ha || []).slice(), hb: (g.hb || []).slice(), cerrado: !!g.cerrado,
+      ha: (g.ha || []).slice(), hb: (g.hb || []).slice(), fa: (g.fa || []).slice(), fb: (g.fb || []).slice(), cerrado: !!g.cerrado,
       ga: (g.ga || []).map(x => (x || []).slice()), gb: (g.gb || []).map(x => (x || []).slice()) }));
     return { id: row.id, code: row.code, updatedAt: row.updated_at, meta, A: eq('A'), B: eq('B'), duelos };
   }
@@ -87,7 +88,7 @@
     const v = () => ({ scores: {}, handicaps: [] });
     return [Object.assign({ meta: r.meta, players: [] }, v()),
       Object.assign({ equipo: 'A', players: r.A }, v()), Object.assign({ equipo: 'B', players: r.B }, v())]
-      .concat(r.duelos.map(d => Object.assign({ duelo: true, tipo: d.tipo, a: d.a, b: d.b, ha: d.ha, hb: d.hb, ga: d.ga, gb: d.gb, cerrado: !!d.cerrado, players: d.a.concat(d.b) }, v())));
+      .concat(r.duelos.map(d => Object.assign({ duelo: true, tipo: d.tipo, a: d.a, b: d.b, ha: d.ha, hb: d.hb, fa: d.fa || [], fb: d.fb || [], ga: d.ga, gb: d.gb, cerrado: !!d.cerrado, players: d.a.concat(d.b) }, v())));
   }
   async function traerUltima(){
     const client = initSupabase(); if(!client) return null;
@@ -332,11 +333,11 @@
       h += '<div class="ry-sesion">' + MODOS[t].nombre + '<small>' + MODOS[t].explica + '</small></div><div class="ry-lista">' + idx.map(i => {
         const d = ryder.duelos[i], e = estado(ryder, d);
         const col = e.lider === 'A' ? m.colorA : e.lider === 'B' ? m.colorB : '#3A3F46';
-        const nomes = (l, hs) => l.map((n, k) => esc(corto(n)) + '<small>HCP ' + coma(hs[k]) + '</small>').join('');
+        const nomes = (l, hs, fs) => l.map((n, k) => esc(corto(n)) + '<small>HCP ' + (fs && fs[k] ? 'Fed ' : '') + coma(hs[k]) + '</small>').join('');
         return '<button type="button" class="ry-fila' + (i === mio ? ' mio' : '') + '" data-i="' + i + '">'
-          + '<span class="ry-j a" style="color:' + esc(m.colorA) + ';--c:' + esc(m.colorA) + '">' + nomes(d.a, d.ha) + '</span>'
+          + '<span class="ry-j a" style="color:' + esc(m.colorA) + ';--c:' + esc(m.colorA) + '">' + nomes(d.a, d.ha, d.fa) + '</span>'
           + '<span class="ry-est" style="background:' + esc(col) + '"><b>' + esc(e.grande) + '</b><small>' + esc(e.pequeno) + '</small></span>'
-          + '<span class="ry-j b" style="color:' + esc(m.colorB) + ';--c:' + esc(m.colorB) + '">' + nomes(d.b, d.hb) + '</span>'
+          + '<span class="ry-j b" style="color:' + esc(m.colorB) + ';--c:' + esc(m.colorB) + '">' + nomes(d.b, d.hb, d.fb) + '</span>'
           + '<span class="ry-rec">Golpes: ' + esc(recibeTxt(e.g)) + ' · ' + (d.cerrado ? '🔒 finalizado' : 'toca para anotar') + '</span></button>';
       }).join('') + '</div>';
     });
@@ -625,7 +626,7 @@
             const e = b.equipo[x];
             const c = e === 'A' ? b.colorA : e === 'B' ? b.colorB : '';
             return '<button type="button" class="ry-jug' + (e ? ' en' : '') + '" data-n="' + esc(x) + '"' + (c ? ' style="background:' + esc(c) + ';border-color:' + esc(c) + '"' : '') + '>'
-              + '<span>' + esc(x) + '</span><small>' + (e ? esc(e === 'A' ? b.nombreA : b.nombreB) + ' · ' : '') + 'HCP liga ' + coma(hcpDe(x)) + '</small></button>';
+              + '<span>' + esc(x) + '</span><small>' + (e ? esc(e === 'A' ? b.nombreA : b.nombreB) + ' · ' : '') + (tieneFed(x) ? 'HCP Fed ' + coma(hcpFedDe(x)) : 'HCP liga ' + coma(hcpDe(x))) + '</small></button>';
           }).join('') + '</div>'
         + (asignados.length ? '<div class="ry-sub">Hándicap para esta Ryder</div>'
           + '<p class="ry-p" style="margin-top:-6px">El de la federación, independiente del de la liga. Sale puesto el de la liga como referencia; cámbialo si quieres.</p>'
@@ -697,7 +698,7 @@
       const client = initSupabase();
       const nuevo = { meta: { ryder: true, titulo: b.titulo || 'Ryder Cup', nombreA: b.nombreA, colorA: b.colorA, nombreB: b.nombreB, colorB: b.colorB, date: b.date, courseId: b.courseId },
         A: Object.keys(b.equipo).filter(n => b.equipo[n] === 'A'), B: Object.keys(b.equipo).filter(n => b.equipo[n] === 'B'),
-        duelos: b.duelos.map(d => ({ tipo: d.tipo, a: d.a, b: d.b, ha: d.a.map(hcpFedDe), hb: d.b.map(hcpFedDe), ga: [], gb: [] })) };
+        duelos: b.duelos.map(d => ({ tipo: d.tipo, a: d.a, b: d.b, ha: d.a.map(hcpFedDe), hb: d.b.map(hcpFedDe), fa: d.a.map(tieneFed), fb: d.b.map(tieneFed), ga: [], gb: [] })) };
       try {
         const { data, error } = await client.from('rounds').insert({
           code: genRoundCode(), course_id: null, course_name: campoDe(b.courseId).name,
