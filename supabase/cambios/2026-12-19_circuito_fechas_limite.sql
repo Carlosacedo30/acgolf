@@ -1,0 +1,4 @@
+-- Fechas límite para apuntarse a cada competición del circuito (Carlos, 19-dic-2026): las pone el administrador.
+-- Se guardan en la fila «Inscripción Circuito»: match_groups[0].meta.cierres = { ryder1:'2027-01-03', ... }. Si no hay fecha puesta, vale la de salida (primera propuesta).
+-- Aplicado en PRUEBAS. A la REAL solo con permiso de Carlos. (Las funciones circuito_cierre y circuito_comp_apuntar de este archivo sustituyen a las anteriores.)
+-- El texto completo de ambas funciones es el que se aplicó en la base de pruebas el 19-dic-2026 (ver historial de este repositorio).
