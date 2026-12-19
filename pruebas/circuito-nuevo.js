@@ -163,7 +163,9 @@
         const l = ligaDesdeFila(row);
         let res = {}; try { res = await ligaResultados(l); } catch(e){ console.error(e); }
         const toda = ligaTabla(l, res, l.regla || 'todas');
-        nuevo[hueco] = toda.filter(f => f.entra && f.jugadas > 0).map(f => f.jugador);
+        // Norma de Carlos (19-dic-2026): en la liga manda su clasificación; si empatan a puntos, pasa el que ha dado menos golpes en total
+        const bruto = {}; Object.keys(res).forEach(k => { if(k.charAt(0) === '_' || !Array.isArray(res[k])) return; res[k].forEach(f => { if(f && f.jugador != null) bruto[f.jugador] = (bruto[f.jugador] || 0) + (Number(f.bruto) || 0); }); });
+        nuevo[hueco] = toda.filter(f => f.entra && f.jugadas > 0).sort((x, y) => (y.puntos - x.puntos) || ((bruto[x.jugador] || 9999) - (bruto[y.jugador] || 9999))).map(f => f.jugador);
       }
       try { const ry = await ryderMejores(client); Object.assign(nuevo, ry.listas); equiposRyder = ry.eq; } catch(e){ console.error('Circuito: Ryder', e); }
       podios = asignar(nuevo); cargado = true;
