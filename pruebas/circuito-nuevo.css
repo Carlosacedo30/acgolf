@@ -48,3 +48,10 @@ html.in-on #cirPant .ci-cl span b{ flex:none; display:inline; font:800 16px Barl
 }
 
 html.in-on #lgPant #lgCircuito{ margin:0 0 14px; }
+
+/* Apuntarse al circuito (un solo botón rojo por pantalla: los demás, dorados) */
+html.in-on #cirPant .ci-ins .ci-bot{ margin-top:12px; }
+html.in-on #cirPant .ci-bot.ci-sec2{ background:none; border:1.5px solid #C9A54A; color:#E9CF8C; box-shadow:none; }
+html.in-on #cirPant .ci-bot.ci-fuera{ background:#fff; border:2px solid #8A6A1F; color:#6B4F12; box-shadow:none; }
+html.in-on #cirPant .ci-ap .ci-fh{ align-items:center; }
+html.in-on #cirPant .ci-mini{ min-height:40px; padding:0 14px; border-radius:999px; border:1.5px solid #8A6A1F; background:#fff; color:#6B4F12; font:800 14px/1 Archivo, system-ui, Arial, sans-serif; cursor:pointer; }
