@@ -120,10 +120,10 @@
           const nom = (d[k] || [])[0], hc = (d['h' + k] || [])[0], golpes = ((d['g' + k] || [])[0]) || [];
           if(!nom || golpes.length < n) return;
           let suma = 0; for(let h = 0; h < n; h++){ const v = Number(golpes[h]); if(!(v > 0)){ return; } suma += v; }
-          lados[k].push({ nom, neto: suma - hcpCampo(hc == null ? 0 : hc, campo, 'amarillas') });
+          lados[k].push({ nom, hc: (hc == null ? 99 : Number(hc)), neto: suma - hcpCampo(hc == null ? 0 : hc, campo, 'amarillas') });
         });
       });
-      const mejor = l => { if(!l.length) return null; const m = Math.min.apply(null, l.map(x => x.neto)); return l.filter(x => x.neto === m).map(x => x.nom).join(' / '); };
+      const mejor = l => { if(!l.length) return null; const m = Math.min.apply(null, l.map(x => x.neto)); const e = l.filter(x => x.neto === m); const h = Math.min.apply(null, e.map(x => x.hc)); return e.filter(x => x.hc === h).map(x => x.nom).join(' / '); };
       const A = mejor(lados.a), B = mejor(lados.b);
       if(A || B){ sal.podios[c.id] = [A || '', B || '']; sal.eq[c.id] = [r.meta.nombreA || 'Equipo A', r.meta.nombreB || 'Equipo B']; }
     }
