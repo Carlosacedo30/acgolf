@@ -128,6 +128,8 @@
     tarj.querySelector('button').addEventListener('click', abrir);
   }
   ponerFila();
+  // Si la pestaña Liga se pinta más tarde o se rehace, la tarjeta se vuelve a poner
+  setInterval(ponerFila, 700);
   // Al salir de la pestaña Liga se cierra también el Circuito
   setInterval(() => { if(!caja.hidden && pantLiga.hidden) cerrar(); }, 800);
 })();
