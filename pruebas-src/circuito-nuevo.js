@@ -41,6 +41,63 @@
   const soyYo = n => !!miNombre() && norm(n) === norm(miNombre());
   const estado = c => { const h = hoyIso(); return h > c.hasta ? 'fin' : (h >= c.desde ? 'juego' : 'pronto'); };
 
+  // ---- Apuntarse al circuito (inscripción) ----
+  let ins = null;   // { code, cerrada, hasta, players:[nombres] } o null si aún no está abierta
+  const esAdmin = () => !!(window.miPerfil && window.miPerfil.es_admin);
+  const baseUrl = () => location.origin + location.pathname;
+  function deFilaIns(row){
+    if(!row) return null;
+    const mg = Array.isArray(row.match_groups) ? row.match_groups : [];
+    const g = mg.find(x => x && x.meta) || {}, m = g.meta || {};
+    return { code: row.code, cerrada: !!m.cerrada, hasta: m.hasta || '', players: Array.isArray(g.players) ? g.players.slice() : [] };
+  }
+  const insCerrada = () => !!ins && (ins.cerrada || (ins.hasta && hoyIso() > ins.hasta));
+  const estoyIns = () => !!ins && ins.players.some(n => soyYo(n));
+  async function leerIns(){
+    if(DEMO){
+      const q = (location.search.match(/[?&]ins=(\w+)/) || [])[1] || 'pend';
+      const base = ['Juan Ramon Burgos Cantos', 'Rafael Repullo', 'Jose Moises Romero Martinez', 'Segundo Benítez Fdez', 'Jorge Corpas Gonzalez'];
+      ins = q === 'no' ? null : { code: 'CIR27DEMO', cerrada: false, hasta: '2027-01-02', players: q === 'ok' ? ['Carlos Acedo'].concat(base) : base };
+      return;
+    }
+    if(typeof initSupabase !== 'function') return;
+    const c = initSupabase(); if(!c) return;
+    try { const { data } = await c.rpc('circuito_ins_leer'); ins = deFilaIns(data); } catch(e){ console.error(e); }
+  }
+  async function llamar(fn, args){
+    if(DEMO){ alert('Esto es solo el dibujo de ejemplo.'); return; }
+    const c = initSupabase(); if(!c) return;
+    const { data, error } = await c.rpc(fn, args);
+    if(error){ alert(String(error.message || 'No se pudo hacer.').replace(/^.*?:\s*/, '')); return; }
+    ins = deFilaIns(data); pintar();
+  }
+  function mensajeWA(){
+    return '⛳ CIRCUITO 2027 · Los Iscariotes\n\nAbrimos el circuito del año: 7 competiciones (3 ligas, 2 ligas de Los Gurumelos y 2 Ryder) y una gran final el domingo 5 de diciembre. Cada competición da 2 plazas: ¡los 2 mejores van a la final!\n\n👉 Para estar dentro, entra en la app y pulsa «Apuntarme al circuito»:\n'
+      + baseUrl() + '?circuito=' + ins.code + '\n\n📅 Inscripción abierta hasta el ' + (ins.hasta ? larga(ins.hasta) : '2 de enero') + '.\n\nSolo para Los Iscariotes. ¡Os esperamos a todos!';
+  }
+  function bloqueIns(){
+    const adm = esAdmin();
+    if(!ins){
+      return '<div class="ci-tu ci-ins"><div class="ci-k">APUNTARSE AL CIRCUITO</div><div class="ci-g">Inscripción aún no abierta</div>'
+        + '<div class="ci-p">' + (adm ? 'Ábrela y manda el enlace por WhatsApp.' : 'La abre el administrador. Cuando mande el enlace, podrás apuntarte.') + '</div>'
+        + (adm ? '<button type="button" class="ci-bot" id="ciAbrirIns">Abrir la inscripción</button>' : '') + '</div>';
+    }
+    const cer = insCerrada(), yoEstoy = estoyIns();
+    let t = '<div class="ci-tu ci-ins"><div class="ci-k">APUNTARSE AL CIRCUITO</div>';
+    t += '<div class="ci-g">' + (cer ? (yoEstoy ? '✓ Estás apuntado' : 'Inscripción cerrada') : (yoEstoy ? '✓ Estás apuntado' : 'Aún no estás apuntado')) + '</div>';
+    t += '<div class="ci-p">' + (cer ? 'La lista está cerrada.' : 'Inscripción abierta hasta el ' + (ins.hasta ? larga(ins.hasta) : '2 de enero') + '. Solo Los Iscariotes.') + '</div>';
+    if(!cer && !yoEstoy) t += '<button type="button" class="ci-bot" id="ciApuntar">Apuntarme al circuito</button>';
+    if(!cer && yoEstoy) t += '<button type="button" class="ci-bot ci-sec2" id="ciQuitarme">Quitarme del circuito</button>';
+    if(adm) t += '<button type="button" class="ci-bot ci-sec2" id="ciWa">Mandar por WhatsApp</button>'
+      + '<button type="button" class="ci-bot ci-sec2" id="' + (cer ? 'ciReabrir' : 'ciCerrarIns') + '">' + (cer ? 'Abrir la lista otra vez' : 'Cerrar la lista') + '</button>';
+    t += '</div>';
+    t += '<div class="ci-sec">APUNTADOS · ' + ins.players.length + '</div><div class="ci-lista">'
+      + (ins.players.length ? ins.players.map(n => '<div class="ci-fila ci-ap"><div class="ci-fh"><b>' + esc(n) + (soyYo(n) ? ' <i class="ci-et ci-f">Tú</i>' : '') + '</b>'
+        + (adm ? '<button type="button" class="ci-mini" data-quitar="' + esc(n) + '">Quitar</button>' : '') + '</div></div>').join('')
+        : '<div class="ci-fila"><div class="ci-tx">Todavía no hay nadie apuntado.</div></div>') + '</div>';
+    return t;
+  }
+
   async function cargar(){
     if(cargando) return; cargando = true;
     try {
@@ -91,8 +148,9 @@
     caja.innerHTML = '<div class="ci-in"><button type="button" class="ci-volver" id="ciVolver">‹ Volver</button>'
       + '<h1 class="ci-t">Circuito 2027</h1><p class="ci-s">Los Iscariotes</p>'
       + '<div class="ci-tu">' + tu + '<div class="ci-fin">Final: domingo ' + larga(FINAL) + '</div></div>'
+      + bloqueIns()
       + '<div class="ci-sec">LAS 7 COMPETICIONES · 2 PLAZAS CADA UNA</div><div class="ci-lista">' + filas + '</div>'
-      + '<button type="button" class="ci-bot" id="ciFinal">Ver la final · 14 plazas</button>'
+      + '<button type="button" class="ci-bot ci-fuera" id="ciFinal">Ver la final · 14 plazas</button>'
       + '<p class="ci-nota">Si alguien se clasifica dos veces, la plaza pasa al siguiente.</p>'
       + '<div class="ci-clas" id="ciClas" hidden></div></div>';
   }
@@ -109,7 +167,7 @@
 
   function abrir(){
     caja.hidden = false; pintar(); caja.scrollTop = 0;
-    cargar().then(() => { if(!caja.hidden) pintar(); });
+    Promise.all([cargar(), leerIns()]).then(() => { if(!caja.hidden) pintar(); });
   }
   function cerrar(){ caja.hidden = true; }
   window.acgolfCircuito = { abrir, cerrar };
@@ -117,6 +175,12 @@
   caja.addEventListener('click', ev => {
     if(ev.target.closest('#ciVolver')) cerrar();
     else if(ev.target.closest('#ciFinal')) pintarFinal();
+    else if(ev.target.closest('#ciApuntar')) llamar('circuito_ins_apuntar', { p_quitar: false });
+    else if(ev.target.closest('#ciQuitarme')){ if(confirm('¿Quitarte del circuito?')) llamar('circuito_ins_apuntar', { p_quitar: true }); }
+    else if(ev.target.closest('#ciAbrirIns') || ev.target.closest('#ciReabrir')) llamar('circuito_ins_admin', { p_accion: 'abrir' });
+    else if(ev.target.closest('#ciCerrarIns')){ if(confirm('¿Cerrar la lista? Nadie más podrá apuntarse.')) llamar('circuito_ins_admin', { p_accion: 'cerrar' }); }
+    else if(ev.target.closest('[data-quitar]')){ const n = ev.target.closest('[data-quitar]').getAttribute('data-quitar'); if(confirm('¿Quitar a ' + n + ' del circuito?')) llamar('circuito_ins_admin', { p_accion: 'quitar', p_nombre: n }); }
+    else if(ev.target.closest('#ciWa')){ const u = 'https://wa.me/?text=' + encodeURIComponent(mensajeWA()); if(!window.open(u, '_blank')) location.href = u; }
   });
 
   // La fila nueva en la pestaña Liga: tarjeta aparte, encima de «Premios»
@@ -133,6 +197,21 @@
     if(tarj.previousElementSibling !== cab) cab.after(tarj);
   }
   ponerFila();
+
+  // Enlace de WhatsApp ?circuito=CODIGO: se recuerda por si hay que entrar antes y se abre en cuanto hay sesión
+  const cq = ((new URLSearchParams(location.search)).get('circuito') || '').trim().toUpperCase();
+  const PEND = 'acgolfCircuitoPend';
+  if(cq && cq !== 'DEMO'){ try { localStorage.setItem(PEND, String(Date.now())); } catch(e){} }
+  let pend = false; try { const t = Number(localStorage.getItem(PEND) || 0); pend = t && Date.now() - t < 7 * 864e5; } catch(e){}
+  if(pend){
+    let n = 0; const t = setInterval(() => {
+      if(++n > 120){ clearInterval(t); return; }
+      if(!window.miPerfil || typeof initSupabase !== 'function' || !window.acgolfLiga) return;
+      clearInterval(t); try { localStorage.removeItem(PEND); } catch(e){}
+      try { history.replaceState(null, '', location.pathname); } catch(e){}
+      window.acgolfLiga.abrir(); abrir();
+    }, 500);
+  }
   // Si la pestaña Liga se pinta más tarde o se rehace, la tarjeta se vuelve a poner
   setInterval(ponerFila, 700);
   // Al salir de la pestaña Liga se cierra también el Circuito
