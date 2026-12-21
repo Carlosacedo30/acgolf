@@ -1502,7 +1502,9 @@ p = 'pruebas/index.html'
 s = open(p, encoding='utf-8').read()
 assert s.count('</head>') == 1 and s.count('</body>') == 1 and 'eventos-otros-grupos' not in s
 assert 'circuito-nuevo.js' in s
-s = s.replace('</head>', '<link rel="stylesheet" href="eventos-otros-grupos.css?v=1">\n</head>', 1)
-s = s.replace('</body>', '<script src="eventos-otros-grupos.js?v=4"></script>\n</body>', 1)
+# APARCADO (Carlos, 21-dic-2026): la Ryder con otros grupos no se usa; para un evento así se invita a los jugadores al grupo y se borran después.
+# Para volver a encenderlo, descomentar estas 2 líneas (el código sigue en pruebas-src/eventos-otros-grupos.js/.css):
+# s = s.replace('</head>', '<link rel="stylesheet" href="eventos-otros-grupos.css?v=1">\n</head>', 1)
+# s = s.replace('</body>', '<script src="eventos-otros-grupos.js?v=4"></script>\n</body>', 1)
 open(p, 'w', encoding='utf-8').write(s)
 PYEOF
