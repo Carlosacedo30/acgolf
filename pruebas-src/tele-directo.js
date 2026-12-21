@@ -396,23 +396,24 @@
     const k = i => t[i] ? claveNombre(t[i].n) : null;
     const pasos = [];
     const rap = 'acgolf <b>TV</b> · resumen final';
-    // Cada pieza tiene 3 versiones (A, B, C) y sale una distinta cada vez (la que hace más tiempo que no suena). La A lleva vídeo con la boca ajustada.
+    // Cada pieza tiene varias versiones (A, B, C, D, E) y sale una distinta cada vez (la que hace más tiempo que no suena). La A lleva vídeo con la boca ajustada.
     azar([
       [Cv('ap-a-curro', rap, 'r-apertura-A-curro'), Lv('ap-a-lola', rap, 'r-apertura-A-lola')],
       [Lp('r-apertura-B-lola', rap), Cp('r-apertura-B-curro', rap)],
-      [Cp('r-apertura-C-curro', rap), Lp('r-apertura-C-lola', rap)]
+      [Cp('r-apertura-C-curro', rap), Lp('r-apertura-C-lola', rap)],
+      [Cp('r-apertura-D-curro', rap), Lp('r-apertura-D-lola', rap)]
     ]).forEach(x => pasos.push(x));
     const r1 = '🏆 <b>Gana ' + esc(largo(t[0].n)) + '</b> · ' + marca(t[0]);
     // 1.º: frase de antes + nombre + frase de después (3 versiones). Sin nombre grabado no se dice la frase a medias: solo se enseña.
-    pasos.push(Lp(k(0) ? azar([['r-ganador-A-pre', k(0), 'r-ganador-A-post'], ['r-ganador-B-pre', k(0), 'r-ganador-B-post'], ['r-ganador-C-pre', k(0), 'r-ganador-C-post'], ['x-fin-a1', k(0), 'x-fin-c2']]) : [], r1));   // «el podio es tuyo» es para el 1.º (Carlos, 29-nov-2026)
+    pasos.push(Lp(k(0) ? azar([['r-ganador-A-pre', k(0), 'r-ganador-A-post'], ['r-ganador-B-pre', k(0), 'r-ganador-B-post'], ['r-ganador-C-pre', k(0), 'r-ganador-C-post'], ['r-ganador-D-pre', k(0), 'r-ganador-D-post']]) : [], r1));   // se quitó «el podio es tuyo» (los expertos: suena raro)
     if(t[1]){
       const r2 = '2.º · <b>' + esc(largo(t[1].n)) + '</b> · ' + marca(t[1]);
-      if(k(1)){ const v = azar(['A', 'B', 'C']); pasos.push(Cp('r-segundo-' + v + '-pre', r2)); pasos.push(Lp(k(1), r2)); pasos.push(Cp('r-segundo-' + v + '-post', r2)); }
+      if(k(1)){ const v = azar(['A', 'B', 'C', 'D']); pasos.push(Cp('r-segundo-' + v + '-pre', r2)); pasos.push(Lp(k(1), r2)); pasos.push(Cp('r-segundo-' + v + '-post', r2)); }
       else pasos.push(Cp([], r2));
     }
     if(t[2]){
       const r3 = '3.º · <b>' + esc(largo(t[2].n)) + '</b> · ' + marca(t[2]);
-      if(k(2)){ const v = azar(['A', 'B', 'C']); pasos.push(Lp(['r-tercero-' + v + '-pre', k(2), 'r-tercero-' + v + '-post'], r3)); }
+      if(k(2)){ const v = azar(['A', 'B', 'C', 'D']); pasos.push(Lp(['r-tercero-' + v + '-pre', k(2), 'r-tercero-' + v + '-post'], r3)); }
     }
     const pagan = t.length >= 2 ? Math.floor(t.length / 2) : 0;
     if(pagan > 0){
@@ -421,14 +422,17 @@
       azar([
         [Cv('ce-a-curro', rc, 'r-cervezas-A-curro'), Lv('ce-a-lola', rc, 'r-cervezas-A-lola')],
         [Lp('r-cervezas-B-lola', rc), Cp('r-cervezas-B-curro', rc)],
-        [Cp('r-cervezas-C-curro', rc), Lp('r-cervezas-C-lola', rc)]
+        [Cp('r-cervezas-C-curro', rc), Lp('r-cervezas-C-lola', rc)],
+        [Lp('r-cervezas-E-lola', rc), Cp('r-cervezas-E-curro', rc)]
       ]).forEach(x => pasos.push(x));
     }
     const ra = 'acgolf <b>TV</b> · hasta la próxima';
     azar([
       [Cv('de-a-curro', ra, 'r-despedida-A-curro'), Lv('de-a-lola', ra, 'r-despedida-A-lola')],
       [Lp('r-despedida-B-lola', ra), Cp('r-despedida-B-curro', ra)],
-      [Cp('r-despedida-C-curro', ra), Lp('r-despedida-C-lola', ra)]
+      [Cp('r-despedida-C-curro', ra), Lp('r-despedida-C-lola', ra)],
+      [Lp('r-despedida-D-lola', ra), Cp('r-despedida-D-curro', ra)],
+      [Cp('r-despedida-E-curro', ra), Lp('r-despedida-E-lola', ra)]
     ]).forEach(x => pasos.push(x));
     return pasos;
   }
