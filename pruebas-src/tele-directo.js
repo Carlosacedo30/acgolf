@@ -63,7 +63,7 @@
   const CLIPS = 'tele-res/';
   const Lv = (clip, rot, clips) => ({ q: 'lola', clip, clips: [].concat(clips || []).filter(Boolean), rot });
   const Cv = (clip, rot, clips) => ({ q: 'curro', clip, clips: [].concat(clips || []).filter(Boolean), rot });
-  const ULT = '<span class="uh">ÚLTIMA HORA</span>';
+  const ULT = '';   // sin «ÚLTIMA HORA» (suena a telediario, 21-dic-2026)
   function pasosBirdie(kn, rot, aguila){
     const v = [[Lp('l-birdie', rot), Cp('c-birdie', rot)]];
     if(aguila){
@@ -514,11 +514,10 @@
     // 5. Birdies y hoyos para olvidar
     const bir = m.filter(x => x.d < 0).sort((a, b) => a.d - b.d || b.pos - a.pos)[0];
     if(bir) { const r = (bir.d <= -2 ? 'Águila' : 'Birdie') + ' de <b>' + esc(largo(bir.n)) + '</b> en el hoyo ' + window.etqV(bir.h); pasosBirdie(claveNombre(bir.n), r, bir.d <= -2).forEach(x => pasos.push(x)); }
-    const malo = m.filter(x => x.d >= 2).sort((a, b) => b.d - a.d || b.pos - a.pos)[0];
-    if(malo) { const r = 'Hoyo ' + window.etqV(malo.h) + ' · ' + malo.v + ' golpes en un par ' + malo.par; L('l-olvidar', r); pasosMalo(claveNombre(malo.n), r).forEach(x => pasos.push(x)); }
+    // Hoyo malo: apagado en directo hasta tener frases sin nombre (21-dic-2026)
     // 6. Predicción y broma
     C(visitas % 2 ? 'c-prediccion-greens' : 'c-prediccion-putts', 'La predicción de <b>Curro</b>');
-    if(t.length >= 3) C('c-ultimo', 'Último · <b>' + esc(largo(t[t.length - 1].n)) + '</b> · el hoyo 19 lo gana cualquiera');
+    // (quitada la broma del último: norma de Carlos, 21-dic-2026, nunca se menciona al último)
     L('l-cierre', 'acgolf <b>TV</b> · seguimos en directo');
     return pasos;
   }
@@ -556,7 +555,7 @@
     const bir = nuevas.filter(x => x.d < 0).sort((a, b) => a.d - b.d)[0];
     if(bir){ const rb = ULT + (bir.d <= -2 ? '¡Águila' : '¡Birdie') + ' de <b>' + esc(largo(bir.n)) + '</b>! · hoyo ' + window.etqV(bir.h); avisos.push({ prio: 3, pasos: pasosBirdie(claveNombre(bir.n), rb, bir.d <= -2) }); }
     const malo = nuevas.filter(x => x.d >= 3).sort((a, b) => b.d - a.d)[0];
-    if(malo && !bir) avisos.push({ prio: 5, pasos: pasosMalo(claveNombre(malo.n), ULT + 'Hoyo ' + window.etqV(malo.h) + ' · <b>' + esc(largo(malo.n)) + '</b> ' + malo.v + ' golpes en un par ' + malo.par) });
+    // aviso de hoyo malo apagado (sin nombre y sin burla, 21-dic-2026)
     if(ahora.hoyo >= ahora.n - 3 && antes.hoyo < antes.n - 3) avisos.push({ prio: 4, pasos: [pasoFinal(ULT + 'Hoyo ' + window.etqV(ahora.num) + ' · <b>¡recta final!</b>')] });
     antes = ahora;
     if(avisos.length > 3) avisos = avisos.sort((a, b) => a.prio - b.prio).slice(0, 3);
