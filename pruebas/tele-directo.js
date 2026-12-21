@@ -401,7 +401,8 @@
       [Cv('ap-a-curro', rap, 'r-apertura-A-curro'), Lv('ap-a-lola', rap, 'r-apertura-A-lola')],
       [Lp('r-apertura-B-lola', rap), Cp('r-apertura-B-curro', rap)],
       [Cp('r-apertura-C-curro', rap), Lp('r-apertura-C-lola', rap)],
-      [Cp('r-apertura-D-curro', rap), Lp('r-apertura-D-lola', rap)]
+      [Cp('r-apertura-D-curro', rap), Lp('r-apertura-D-lola', rap)],
+      [Cp('r-apertura-E-curro', rap), Lp('r-apertura-E-lola', rap)]
     ]).forEach(x => pasos.push(x));
     const r1 = '🏆 <b>Gana ' + esc(largo(t[0].n)) + '</b> · ' + marca(t[0]);
     // 1.º: frase de antes + nombre + frase de después (3 versiones). Sin nombre grabado no se dice la frase a medias: solo se enseña.
@@ -423,6 +424,7 @@
         [Cv('ce-a-curro', rc, 'r-cervezas-A-curro'), Lv('ce-a-lola', rc, 'r-cervezas-A-lola')],
         [Lp('r-cervezas-B-lola', rc), Cp('r-cervezas-B-curro', rc)],
         [Cp('r-cervezas-C-curro', rc), Lp('r-cervezas-C-lola', rc)],
+        [Cp('r-cervezas-D-curro', rc), Lp('r-cervezas-D-lola', rc)],
         [Lp('r-cervezas-E-lola', rc), Cp('r-cervezas-E-curro', rc)]
       ]).forEach(x => pasos.push(x));
     }
