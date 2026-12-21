@@ -1062,7 +1062,7 @@ s = open(p, encoding='utf-8').read()
 assert s.count('</head>') == 1 and s.count('<div class="pr-banda">Pruebas</div>') == 1
 # Letra Playfair Display (cursiva dorada de la fecha y del puesto), cargada igual que Archivo
 s = s.replace('</head>', '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,600&display=swap">\n<link rel="stylesheet" href="inicio-nuevo.css?v=13">\n<link rel="stylesheet" href="jugar-nuevo.css?v=1">\n<link rel="stylesheet" href="liga-nueva.css?v=1">\n<link rel="stylesheet" href="arbol-navidad.css?v=2">\n<link rel="stylesheet" href="cuenta-nueva.css?v=2">\n<link rel="stylesheet" href="cuenta-lista.css?v=3">\n</head>', 1)
-s = s.replace('<div class="pr-banda">Pruebas</div>', '<script src="inicio-nuevo.js?v=7"></script>\n<script src="otros-grupos.js?v=10"></script>\n<script src="jugar-nuevo.js?v=4"></script>\n<script src="liga-nueva.js?v=1"></script>\n<script src="arbol-navidad.js?v=3"></script>\n<script src="cuenta-nueva.js?v=7"></script>\n<div class="pr-banda">Pruebas</div>', 1)
+s = s.replace('<div class="pr-banda">Pruebas</div>', '<script src="inicio-nuevo.js?v=7"></script>\n<script src="otros-grupos.js?v=10"></script>\n<script src="jugar-nuevo.js?v=4"></script>\n<script src="liga-nueva.js?v=1"></script>\n<script src="arbol-navidad.js?v=4"></script>\n<script src="cuenta-nueva.js?v=7"></script>\n<div class="pr-banda">Pruebas</div>', 1)
 open(p, 'w', encoding='utf-8').write(s)
 EOF
 
@@ -1481,7 +1481,18 @@ p = 'pruebas/index.html'
 s = open(p, encoding='utf-8').read()
 assert s.count('</head>') == 1 and s.count('</body>') == 1 and 'circuito-nuevo' not in s
 assert 'liga-nueva.js' in s
-s = s.replace('</head>', '<link rel="stylesheet" href="circuito-nuevo.css?v=7">\n</head>', 1)
-s = s.replace('</body>', '<script src="circuito-nuevo.js?v=14"></script>\n</body>', 1)
+s = s.replace('</head>', '<link rel="stylesheet" href="circuito-nuevo.css?v=9">\n</head>', 1)
+s = s.replace('</body>', '<script src="circuito-nuevo.js?v=18"></script>\n</body>', 1)
+open(p, 'w', encoding='utf-8').write(s)
+PYEOF
+
+# --- 21-dic-2026: «Eventos con otros grupos» (eventos-otros-grupos.js/.css; dibujo aprobado por Carlos). Solo en pruebas. ---
+python3 - <<'PYEOF'
+p = 'pruebas/index.html'
+s = open(p, encoding='utf-8').read()
+assert s.count('</head>') == 1 and s.count('</body>') == 1 and 'eventos-otros-grupos' not in s
+assert 'circuito-nuevo.js' in s
+s = s.replace('</head>', '<link rel="stylesheet" href="eventos-otros-grupos.css?v=1">\n</head>', 1)
+s = s.replace('</body>', '<script src="eventos-otros-grupos.js?v=4"></script>\n</body>', 1)
 open(p, 'w', encoding='utf-8').write(s)
 PYEOF

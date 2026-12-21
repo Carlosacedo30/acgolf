@@ -70,3 +70,19 @@ html.in-on #cirPant .ci-cie{margin-top:4px;font:600 13px/1.3 Barlow,system-ui,Ar
 html.in-on #cirPant .ci-fl{display:flex;flex-direction:column;gap:6px;margin-top:10px;font:700 14px/1.3 Barlow,system-ui,Arial,sans-serif;color:#111316}
 
 html.in-on #cirPant .ci-norma .ci-tx{font-size:16px;line-height:1.4;color:#111316}
+
+/* Campo de 8 hoyos del Circuito (pestaña Liga, en el sitio del árbol de Navidad) */
+#lgCampo.ci-campo{ display:block; width:calc(100% - 32px); max-width:520px; margin:14px auto; padding:0; border:0; background:none; cursor:pointer; -webkit-appearance:none; appearance:none; -webkit-tap-highlight-color:transparent; }
+#lgCampo.ci-campo[hidden]{ display:none; }
+#lgCampo.ci-campo:active{ transform:scale(.99); }
+
+/* Editar el hoyo (solo administrador) */
+html.in-on #cirPant .ci-edit{ margin-top:12px; padding:14px; border-radius:16px; background:#0f2a4a; border:2px solid #E0B24A; color:#FFFFFF; }
+html.in-on #cirPant .ci-edit .ci-ed-t{ font:900 17px Archivo, system-ui, Arial, sans-serif; letter-spacing:1px; color:#FFFFFF; }
+html.in-on #cirPant .ci-edit .ci-ed-l{ margin:12px 0 5px; font:800 13px Archivo, system-ui, Arial, sans-serif; letter-spacing:.5px; color:#F5D27A; }
+html.in-on #cirPant .ci-edit .ci-ed-p{ display:flex; gap:10px; }
+html.in-on #cirPant .ci-edit .ci-pill{ flex:1; padding:12px 0; border-radius:999px; border:2px solid #E0B24A; background:transparent; color:#FFFFFF; font:900 16px Archivo, system-ui, Arial, sans-serif; cursor:pointer; -webkit-appearance:none; appearance:none; }
+html.in-on #cirPant .ci-edit .ci-pill.ci-on{ background:#C6F24E; border-color:#C6F24E; color:#111316; }
+html.in-on #cirPant .ci-edit .ci-ed-i{ box-sizing:border-box; width:100%; padding:12px 14px; border-radius:14px; border:2px solid rgba(224,178,74,.6); background:#0A1B33; color:#FFFFFF; font:700 17px Arial, sans-serif; }
+html.in-on #cirPant .ci-edit .ci-tx{ margin:10px 0; color:#F2F4F5; font-size:14px; }
+html.in-on #cirPant .ci-edit .ci-bot{ margin-top:8px; width:100%; }

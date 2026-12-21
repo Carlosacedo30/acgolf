@@ -6,11 +6,12 @@
 // · La bola es del color del jugador y lleva su foto o avatar si lo tiene (tabla avatares); si no, su inicial.
 // · El árbol empieza con 10 huecos y, si se llenan, le sale una fila nueva abajo.
 // · El 24 de diciembre se enciende la estrella con el nombre del ganador (el que más bolas tiene).
+// 21-dic (Carlos): el árbol desaparece el 26 de diciembre; en su sitio sale el campo del Circuito (circuito-nuevo.js).
 // 12-dic: un solo árbol para Los Iscariotes y Los Domingueros (los birdies de los dos grupos cuelgan juntos; función arbol_birdies).
 // Solo LEE (marcas, rounds, avatares). No guarda nada y no toca ninguna otra pantalla.
 (function(){
   'use strict';
-  const INICIO = '2026-12-01', FIN = '2026-12-24', OCULTAR = '2027-01-06';
+  const INICIO = '2026-12-01', FIN = '2026-12-24', OCULTAR = '2026-12-26';
   const HUECOS = 10;
   const COLORES = ['#D55E00', '#56B4E9', '#009E73', '#CC79A7', '#E69F00', '#2F7FD0', '#D9DDE3', '#9BB43A', '#8E6BD9', '#E24B4A', '#5BB8D4', '#7FA8E8'];
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
