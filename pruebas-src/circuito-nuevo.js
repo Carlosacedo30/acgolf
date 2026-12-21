@@ -46,6 +46,20 @@
 
   const miNombre = () => (window.miPerfil && window.miPerfil.player_name) || (DEMO ? 'Carlos Acedo' : '');
   const soyYo = n => !!miNombre() && norm(n) === norm(miNombre());
+  // «Editar el hoyo» (Carlos, 21-dic-2026): el administrador puede cambiar de cada hoyo si es liga o Ryder, su nombre y sus fechas.
+  // Lo que trae la app (ORIG) es lo de siempre; lo que se edita se guarda en la inscripción del circuito (meta.cfg) y se pone encima.
+  // Los apuntados y las fechas límite van ligados al hueco (su id), así que no se pierden.
+  const ORIG = {}; COMP.forEach(c => { ORIG[c.id] = Object.assign({}, c); });
+  let demoCfg = {}, editando = null, edTmp = null;
+  function aplicar(){
+    const cf = (ins && ins.cfg) || {};
+    COMP.forEach(c => {
+      Object.assign(c, ORIG[c.id]);
+      const e = cf[c.id]; if(!e || (e.tipo !== 'liga' && e.tipo !== 'ryder') || !e.nombre || !e.desde || !e.hasta) return;
+      c.tipo = e.tipo; c.nombre = String(e.nombre).slice(0, 40); c.desde = e.desde; c.hasta = e.hasta; c.editado = true;
+      c.txt = e.tipo === 'ryder' ? 'El mejor de cada grupo que la juega' : corta(e.desde) + ' a ' + corta(e.hasta) + ' · el mínimo lo marca la propia liga';
+    });
+  }
   const estado = c => { const h = hoyIso(); return h > c.hasta ? 'fin' : (h >= c.desde ? 'juego' : 'pronto'); };
 
   // ---- Apuntarse al circuito (inscripción) ----
@@ -57,7 +71,7 @@
     if(!row) return null;
     const mg = Array.isArray(row.match_groups) ? row.match_groups : [];
     const g = mg.find(x => x && x.meta) || {}, m = g.meta || {};
-    return { code: row.code, huecos: (m.huecos && typeof m.huecos === 'object') ? m.huecos : {}, comp: (m.comp && typeof m.comp === 'object') ? m.comp : {}, cierres: (m.cierres && typeof m.cierres === 'object') ? m.cierres : {}, cerrada: !!m.cerrada, hasta: m.hasta || '', players: Array.isArray(g.players) ? g.players.slice() : [] };
+    return { code: row.code, huecos: (m.huecos && typeof m.huecos === 'object') ? m.huecos : {}, comp: (m.comp && typeof m.comp === 'object') ? m.comp : {}, cierres: (m.cierres && typeof m.cierres === 'object') ? m.cierres : {}, cfg: (m.cfg && typeof m.cfg === 'object') ? m.cfg : {}, cerrada: !!m.cerrada, hasta: m.hasta || '', players: Array.isArray(g.players) ? g.players.slice() : [] };
   }
   const insCerrada = () => !!ins && (ins.cerrada || (ins.hasta && hoyIso() > ins.hasta));
   const estoyIns = () => !!ins && ins.players.some(n => soyYo(n));
@@ -68,7 +82,7 @@
       const pl = q === 'ok' ? ['Carlos Acedo'].concat(base) : base, cm = {};
       ['ryder1', 'navidad', 'invierno', 'gur1', 'liga2', 'gur2', 'ryder2', 'liga3'].forEach(k => { cm[k] = pl.slice(); });
       cm.liga2 = base.slice(0, 2); if(q === 'ok') cm.ryder2 = base.slice(0, 3);
-      ins = q === 'no' ? null : { code: 'CIR27DEMO', cerrada: false, hasta: '2027-01-02', players: pl, comp: cm };
+      ins = q === 'no' ? null : { code: 'CIR27DEMO', cerrada: false, hasta: '2027-01-02', players: pl, comp: cm, cfg: demoCfg };
       return;
     }
     if(typeof initSupabase !== 'function') return;
@@ -111,6 +125,7 @@
 
   // ---- Ryder: el mejor de cada equipo = mejor resultado NETO del día (golpes − hándicap de juego), decidido por Carlos el 19-dic-2026 ----
   async function ryderMejores(client){
+    aplicar();
     const sal = { podios: {}, eq: {}, listas: {} };
     if(!window.acgolfRyder || typeof COURSES === 'undefined' || typeof hcpCampo !== 'function') return sal;
     const { data, error } = await client.from('rounds').select('id, code, match_groups, updated_at').eq('round_name', 'Ryder Cup').order('created_at', { ascending: false }).limit(30);
@@ -165,7 +180,7 @@
       const { data, error } = await q;
       if(error) throw error;
       const nuevo = {};
-      await leerIns();
+      await leerIns(); aplicar();
       const huecoDe = code => { const h = (ins && ins.huecos) || {}; return Object.keys(h).find(k => h[k] === code) || null; };
       ligasGrupo = [];
       for(const row of (data || [])){
@@ -208,6 +223,7 @@
     return '<div class="ci-sec">NORMAS DEL CIRCUITO</div><div class="ci-lista">' + NORMAS.map((n, i) => '<div class="ci-fila ci-norma"><div class="ci-fh"><b>' + (i + 1) + '. ' + esc(n[0]) + '</b></div><div class="ci-tx">' + esc(n[1]) + '</div></div>').join('') + '</div>';
   }
   function pintar(){
+    aplicar();
     const yo = [];
     const filas = COMP.map(c => {
       const est = estado(c), pod = podios[c.id] || null;
@@ -228,6 +244,19 @@
             + (code ? '<button type="button" class="ci-mini" data-liga="" data-hueco="' + c.id + '">Quitar esta liga del hueco</button>' : '')
             + '<button type="button" class="ci-mini" data-cancelar="1">Cancelar</button></div>';
         } else adm += '<button type="button" class="ci-mini" data-elegir="' + c.id + '">' + (lg ? 'Cambiar liga' : 'Elegir liga') + '</button>';
+      }
+      if(esAdmin()){
+        if(editando === c.id && edTmp){
+          adm += '<div class="ci-edit"><div class="ci-ed-t">EDITAR EL HOYO ' + (COMP.indexOf(c) + 1) + '</div>'
+            + '<div class="ci-ed-l">QUÉ COMPETICIÓN ES</div><div class="ci-ed-p"><button type="button" class="ci-pill' + (edTmp.tipo === 'liga' ? ' ci-on' : '') + '" data-edtipo="liga">Liga</button><button type="button" class="ci-pill' + (edTmp.tipo === 'ryder' ? ' ci-on' : '') + '" data-edtipo="ryder">Ryder</button></div>'
+            + '<div class="ci-ed-l">NOMBRE EN EL CAMPO</div><input type="text" class="ci-ed-i" id="ciEdNom" maxlength="40" value="' + esc(edTmp.nombre) + '">'
+            + '<div class="ci-ed-l">EMPIEZA</div><input type="date" class="ci-ed-i" id="ciEdDesde" value="' + esc(edTmp.desde) + '">'
+            + '<div class="ci-ed-l">TERMINA</div><input type="date" class="ci-ed-i" id="ciEdHasta" value="' + esc(edTmp.hasta) + '">'
+            + '<div class="ci-tx">Los apuntados y las plazas se mantienen. Hasta que no pulses Guardar no cambia nada.</div>'
+            + '<button type="button" class="ci-bot" data-edguardar="' + c.id + '">Guardar el hoyo</button>'
+            + (c.editado ? '<button type="button" class="ci-bot ci-fuera" data-edquitar="' + c.id + '">Volver a lo de siempre</button>' : '')
+            + '<button type="button" class="ci-bot ci-fuera" data-edcancel="1">Cancelar</button></div>';
+        } else adm += '<button type="button" class="ci-mini" data-editar="' + c.id + '">✎ Editar el hoyo</button>';
       }
       let ap = '';
       if(ins){
@@ -270,6 +299,32 @@
   function cerrar(){ caja.hidden = true; }
   window.acgolfCircuito = { abrir, cerrar };
 
+  caja.addEventListener('input', ev => {
+    if(!edTmp) return;
+    if(ev.target.id === 'ciEdNom') edTmp.nombre = ev.target.value;
+    else if(ev.target.id === 'ciEdDesde') edTmp.desde = ev.target.value;
+    else if(ev.target.id === 'ciEdHasta') edTmp.hasta = ev.target.value;
+  });
+  async function guardarHoyo(id, quitar){
+    const c = COMP.find(x => x.id === id); if(!c) return;
+    const n = COMP.indexOf(c) + 1;
+    if(!quitar){
+      const e = edTmp || {}, nom = String(e.nombre || '').trim();
+      if(!nom){ alert('Pon un nombre para el hoyo.'); return; }
+      if(!e.desde || !e.hasta){ alert('Elige las fechas de inicio y de fin.'); return; }
+      if(e.hasta < e.desde){ alert('La fecha de fin no puede ser antes que la de inicio.'); return; }
+      const apun = ((ins && ins.comp && ins.comp[id]) || []).length;
+      if(!confirm('¿Cambiar el hoyo ' + n + '?\n\nDe «' + (c.tipo === 'ryder' ? 'Ryder' : 'Liga') + ' · ' + c.nombre + '» a «' + (e.tipo === 'ryder' ? 'Ryder' : 'Liga') + ' · ' + nom + '».\n\nLos ' + apun + ' apuntados se mantienen. Las plazas se recalculan solas.')) return;
+      if(DEMO){ demoCfg[id] = { tipo: e.tipo, nombre: nom, desde: e.desde, hasta: e.hasta }; if(ins) ins.cfg = demoCfg; }
+      else await llamar('circuito_hueco_cfg', { p_hueco: id, p_tipo: e.tipo, p_nombre: nom, p_desde: e.desde, p_hasta: e.hasta });
+    } else {
+      if(!confirm('¿Dejar el hoyo ' + n + ' como estaba al principio?')) return;
+      if(DEMO){ delete demoCfg[id]; if(ins) ins.cfg = demoCfg; }
+      else await llamar('circuito_hueco_cfg', { p_hueco: id, p_tipo: null, p_nombre: null, p_desde: null, p_hasta: null });
+    }
+    editando = null; edTmp = null; aplicar(); pintar();
+    cargado = false; cargar().then(() => { pintar(); });
+  }
   caja.addEventListener('change', ev => {
     const i = ev.target.closest && ev.target.closest('[data-cierre]');
     if(i && i.value) llamar('circuito_cierre', { p_comp: i.getAttribute('data-cierre'), p_fecha: i.value });
@@ -286,6 +341,11 @@
     else if(ev.target.closest('[data-comp]')){ const b = ev.target.closest('[data-comp]'); llamar('circuito_comp_apuntar', { p_comp: b.getAttribute('data-comp'), p_quitar: b.getAttribute('data-q') === '1' }); }
     else if(ev.target.closest('[data-elegir]')){ eligiendo = ev.target.closest('[data-elegir]').getAttribute('data-elegir'); pintar(); }
     else if(ev.target.closest('[data-cancelar]')){ eligiendo = null; pintar(); }
+    else if(ev.target.closest('[data-editar]')){ const id = ev.target.closest('[data-editar]').getAttribute('data-editar'), c = COMP.find(x => x.id === id); editando = id; eligiendo = null; edTmp = { tipo: c.tipo, nombre: c.nombre, desde: c.desde, hasta: c.hasta }; pintar(); }
+    else if(ev.target.closest('[data-edtipo]')){ if(edTmp){ edTmp.tipo = ev.target.closest('[data-edtipo]').getAttribute('data-edtipo'); pintar(); } }
+    else if(ev.target.closest('[data-edcancel]')){ editando = null; edTmp = null; pintar(); }
+    else if(ev.target.closest('[data-edguardar]')) guardarHoyo(ev.target.closest('[data-edguardar]').getAttribute('data-edguardar'), false);
+    else if(ev.target.closest('[data-edquitar]')) guardarHoyo(ev.target.closest('[data-edquitar]').getAttribute('data-edquitar'), true);
     else if(ev.target.closest('[data-hueco]')){ const b = ev.target.closest('[data-hueco]'); eligiendo = null; llamar('circuito_hueco', { p_hueco: b.getAttribute('data-hueco'), p_code: b.getAttribute('data-liga') || null }).then(() => cargar().then(pintar)); }
     else if(ev.target.closest('#ciWa')){ const u = 'https://wa.me/?text=' + encodeURIComponent(mensajeWA()); if(!window.open(u, '_blank')) location.href = u; }
   });
@@ -346,6 +406,7 @@
       + '<text x="205" y="' + (yy + 47) + '" text-anchor="middle" font-family="Arial, sans-serif" font-weight="600" font-size="14" fill="#F5D27A">Los 16 mejores del circuito</text></svg>';
   }
   function campoItems(){
+    aplicar();
     const anyo = iso => String(iso).slice(0, 4);
     return COMP.map((c, i) => {
       const est = estado(c), pod = podios[c.id] || null;
