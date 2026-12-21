@@ -279,6 +279,11 @@
     setModo('intro'); marcas(); rotar(false);
     const lv = vtEl() && vtEl().querySelector('.vt-live'); if(lv) lv.innerHTML = '<i></i>RESUMEN FINAL';
     await decir(hola, 7000, g); if(!vive(g)) return;
+    // 0b. La apertura del resumen y, hasta fin de febrero, las novedades del circuito con los ganadores de la Liga de Navidad (Carlos, 21-dic-2026).
+    // Antes estas frases no salían: aquí cada frase se elige por su rótulo y estas dos no estaban en la lista.
+    const ape = P.filter(p => /resumen final/.test(String(p.rot || ''))), nov = P.filter(p => /novedades del circuito|Liga de Navidad/.test(String(p.rot || '')));
+    if(ape.length){ await decir(ape, 5000, g); if(!vive(g)) return; }
+    if(nov.length){ await decir(nov, 5000, g); if(!vive(g)) return; }
     // 1. El ganador, en pantalla negra
     if(x){ const hg = gana.length ? T_()._reproducir(gana) : null; await liv({ tipo: 'GANADOR', n: x.n, nombre: largo(x.n), detalle: 'RESUMEN FINAL · ' + (D.esPtos ? x.pts + ' PUNTOS' : signo(x.neto) + ' NETO'), golpes: D.esPtos ? x.pts : x.bruto, final: true }, g, 9000); if(hg) await hg; if(!vive(g)) return; }
     // 2. El podio con la mesa pequeña, mientras comentan al 2.º y al 3.º
