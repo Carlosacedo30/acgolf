@@ -404,6 +404,15 @@
       [Cp('r-apertura-D-curro', rap), Lp('r-apertura-D-lola', rap)],
       [Cp('r-apertura-E-curro', rap), Lp('r-apertura-E-lola', rap)]
     ]).forEach(x => pasos.push(x));
+    // Novedades del circuito 2027 + ganadores de la Liga de Navidad (Carlos, 21-dic-2026). Solo hasta el 28-feb-2027. Sin números de jornadas.
+    if(new Date() < new Date('2027-03-01T00:00:00')){
+      const rn = 'acgolf <b>TV</b> · novedades del circuito 2027';
+      const rg = '🏆 Liga de Navidad: <b>Jesus Jimenez Lopez de Lemus</b> y <b>Manuel Francisco Felipe Perez</b>';
+      azar([
+        [Cp('r-novedad-A1', rn), Lp('r-novedad-A2', rn), Cp('r-novedad-A3', rn), Lp(['r-novedad-A4', 'n-jesus', 'r-novedad-A5', 'n-manuel', 'r-novedad-A6'], rg), Cp('r-novedad-A7', rg), Lp('r-novedad-A8', rn), Cp('r-novedad-A9', rn), Lp('r-novedad-A10', rn)],
+        [Lp('r-novedad-B1', rn), Cp('r-novedad-B2', rn), Lp(['r-novedad-B3', 'n-jesus', 'r-novedad-B4', 'n-manuel', 'r-novedad-B5'], rg), Cp('r-novedad-B6', rg), Lp('r-novedad-B7', rn), Cp('r-novedad-B8', rn), Lp('r-novedad-B9', rn)]
+      ]).forEach(x => pasos.push(x));
+    }
     const r1 = '🏆 <b>Gana ' + esc(largo(t[0].n)) + '</b> · ' + marca(t[0]);
     // 1.º: frase de antes + nombre + frase de después (3 versiones). Sin nombre grabado no se dice la frase a medias: solo se enseña.
     pasos.push(Lp(k(0) ? azar([['r-ganador-A-pre', k(0), 'r-ganador-A-post'], ['r-ganador-B-pre', k(0), 'r-ganador-B-post'], ['r-ganador-C-pre', k(0), 'r-ganador-C-post'], ['r-ganador-D-pre', k(0), 'r-ganador-D-post']]) : [], r1));   // se quitó «el podio es tuyo» (los expertos: suena raro)
