@@ -1493,6 +1493,6 @@ s = open(p, encoding='utf-8').read()
 assert s.count('</head>') == 1 and s.count('</body>') == 1 and 'eventos-otros-grupos' not in s
 assert 'circuito-nuevo.js' in s
 s = s.replace('</head>', '<link rel="stylesheet" href="eventos-otros-grupos.css?v=1">\n</head>', 1)
-s = s.replace('</body>', '<script src="eventos-otros-grupos.js?v=3"></script>\n</body>', 1)
+s = s.replace('</body>', '<script src="eventos-otros-grupos.js?v=4"></script>\n</body>', 1)
 open(p, 'w', encoding='utf-8').write(s)
 PYEOF

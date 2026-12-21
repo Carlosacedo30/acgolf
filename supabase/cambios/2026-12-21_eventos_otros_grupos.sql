@@ -1,5 +1,6 @@
 -- Eventos con otros grupos (norma de Carlos, 21-dic-2026): solo el grupo marcado «con_otros» (Los Iscariotes) puede invitar a otro grupo.
 -- El otro grupo tiene que ACEPTAR antes de que se apunten sus jugadores. Hándicap y ligas siguen en el grupo de cada jugador.
+-- Los jugadores invitados NO entran en el grupo de Los Iscariotes: siguen en el suyo (no salen en sus listas, ligas ni hándicap).
 -- Solo PRUEBAS. Para deshacer: drop function eog_*; drop table eventos_invitacion; alter table grupos drop column con_otros;
 alter table public.grupos add column if not exists con_otros boolean not null default false;
 
@@ -7,6 +8,7 @@ create table if not exists public.eventos_invitacion (
   id uuid primary key default gen_random_uuid(),
   grupo_origen uuid not null references public.grupos(id) on delete cascade,
   grupo_invitado uuid not null references public.grupos(id) on delete cascade,
+  tipo text not null default 'ryder' check (tipo = 'ryder'),   -- Carlos, 21-dic: invitar a otro grupo es SOLO para las Ryder
   titulo text not null check (char_length(titulo) between 1 and 60),
   fecha date,
   lugar text check (lugar is null or char_length(lugar) <= 60),

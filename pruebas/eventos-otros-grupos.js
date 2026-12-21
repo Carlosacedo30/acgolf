@@ -1,5 +1,6 @@
 /* © 2026 Carlos Acedo Domínguez. Todos los derechos reservados. Ver LICENSE. */
 // --- Eventos con otros grupos (norma y dibujo aprobados por Carlos, 21-dic-2026) ---
+// · SOLO PARA LAS RYDER (Carlos, 21-dic-2026). Los invitados no se mezclan con el grupo: siguen en el suyo.
 // · Solo el administrador del grupo marcado «con_otros» (Los Iscariotes) puede invitar a otro grupo a un evento.
 // · El administrador del otro grupo tiene que ACEPTAR; hasta entonces nadie de su grupo ve nada ni se apunta.
 // · Cuando acepta, el administrador de Los Iscariotes apunta a los jugadores (nombre completo) del otro grupo.
@@ -80,9 +81,9 @@
   }
   function bloqueEnviadas(){
     if(!d.puede) return '';
-    let t = '<div class="eog-sec">INVITAR A OTRO GRUPO</div><div class="eog-card eog-form">'
+    let t = '<div class="eog-sec">INVITAR A OTRO GRUPO A UNA RYDER</div><div class="eog-card eog-form">'
       + '<label class="eog-l">Grupo invitado<select id="eogGrupo" class="eog-i">' + (d.grupos.length ? d.grupos.map(g => '<option value="' + esc(g.id) + '">' + esc(g.nombre) + '</option>').join('') : '<option value="">No hay otros grupos</option>') + '</select></label>'
-      + '<label class="eog-l">Nombre del evento<input id="eogTitulo" class="eog-i" type="text" maxlength="60" placeholder="Ryder 3 · Sevilla–Betis"></label>'
+      + '<label class="eog-l">Nombre de la Ryder<input id="eogTitulo" class="eog-i" type="text" maxlength="60" placeholder="Ryder 3 · Sevilla–Betis"></label>'
       + '<label class="eog-l">Fecha<input id="eogFecha" class="eog-i" type="date" min="' + hoyIso() + '"></label>'
       + '<label class="eog-l">Campo<input id="eogLugar" class="eog-i" type="text" maxlength="60" placeholder="Hato Verde"></label>'
       + '<button type="button" class="eog-bot" id="eogEnviar">ENVIAR INVITACIÓN</button>'
@@ -109,7 +110,7 @@
     const vacio = !d.mias.length && !(d.admin && d.recibidas.length) && !d.puede;
     const guardado = { g: (document.getElementById('eogGrupo') || {}).value, t: (document.getElementById('eogTitulo') || {}).value, f: (document.getElementById('eogFecha') || {}).value, l: (document.getElementById('eogLugar') || {}).value };
     caja.innerHTML = '<div class="eog-in"><button type="button" class="eog-volver" id="eogVolver">‹ Volver</button>'
-      + '<h2 class="eog-t">Eventos con otros grupos</h2><p class="eog-s">' + (d.puede ? 'Invita a otro grupo a jugar con vosotros.' : 'Eventos que otro grupo ha organizado con el tuyo.') + '</p>'
+      + '<h2 class="eog-t">Eventos con otros grupos</h2><p class="eog-s">' + (d.puede ? 'Invita a otro grupo a una Ryder. Sus jugadores siguen en su grupo.' : 'Eventos que otro grupo ha organizado con el tuyo.') + '</p>'
       + bloqueMias() + bloqueRecibidas() + bloqueEnviadas()
       + (vacio ? '<div class="eog-card"><div class="eog-p">Ahora mismo no hay ningún evento con otros grupos.</div></div>' : '') + '</div>';
     ['g:eogGrupo', 't:eogTitulo', 'f:eogFecha', 'l:eogLugar'].forEach(k => { const [a, id] = k.split(':'), el = document.getElementById(id); if(el && guardado[a]) el.value = guardado[a]; });
@@ -129,7 +130,7 @@
     if(b.id === 'eogVolver'){ cerrar(); return; }
     if(b.id === 'eogEnviar'){
       const g = document.getElementById('eogGrupo').value, t = document.getElementById('eogTitulo').value.trim(), f = document.getElementById('eogFecha').value, l = document.getElementById('eogLugar').value.trim();
-      if(!g) return alert('Elige el grupo invitado.'); if(!t) return alert('Ponle un nombre al evento.'); if(!f) return alert('Elige la fecha.');
+      if(!g) return alert('Elige el grupo invitado.'); if(!t) return alert('Ponle un nombre a la Ryder.'); if(!f) return alert('Elige la fecha.');
       const r = await accion('eog_invitar', { p_grupo: g, p_titulo: t, p_fecha: f, p_lugar: l || null });
       if(r){ ['eogTitulo', 'eogFecha', 'eogLugar'].forEach(i => { const el = document.getElementById(i); if(el) el.value = ''; }); }
       return;
@@ -162,7 +163,7 @@
       f.innerHTML = '<button type="button" class="lg-row"><span class="lg-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#E9CF8C" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M2.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5M13 14.5c.8-.4 1.6-.5 2.5-.5 3 0 5.5 2 5.5 5"/></svg></span><span class="lg-tx"><b>Eventos con otros grupos</b><span></span></span><i class="lg-fl" aria-hidden="true"></i></button>';
       f.querySelector('button').addEventListener('click', abrirPant);
     }
-    f.querySelector('.lg-tx span').textContent = pend ? (pend === 1 ? '1 invitación esperando tu respuesta' : pend + ' invitaciones esperando tu respuesta') : (d.puede ? 'Invita a otro grupo a un evento' : 'Eventos en los que te han apuntado');
+    f.querySelector('.lg-tx span').textContent = pend ? (pend === 1 ? '1 invitación esperando tu respuesta' : pend + ' invitaciones esperando tu respuesta') : (d.puede ? 'Invita a otro grupo a una Ryder' : 'Eventos en los que te han apuntado');
     const ant = document.getElementById('lgCircuito') || cab;
     if(f.previousElementSibling !== ant) ant.after(f);
     f.hidden = false;
