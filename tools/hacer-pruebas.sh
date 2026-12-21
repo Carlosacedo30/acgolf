@@ -1475,14 +1475,24 @@ s = s.replace('</body>', '<script src="navidad-reyes.js?v=2"></script>\n<script 
 open(p, 'w', encoding='utf-8').write(s)
 PYEOF
 
+# --- 21-dic-2026: ligaResultados puede leer con otro «cliente» (el circuito lo usa para las ligas del grupo hermano, Los Domingueros) ---
+python3 - <<'PYEOF'
+p = 'pruebas/js/ligas.js'
+s = open(p, encoding='utf-8').read()
+a = "async function ligaResultados(l){\n  const client = initSupabase(); if(!client) return {};"
+assert s.count(a) == 1
+s = s.replace(a, "async function ligaResultados(l, clienteOpc){\n  const client = clienteOpc || initSupabase(); if(!client) return {};")
+open(p, 'w', encoding='utf-8').write(s)
+PYEOF
+
 # --- 19-dic-2026: pantalla «Circuito 2027» dentro de la pestaña Liga (circuito-nuevo.js/.css; dibujo aprobado por Carlos). Solo lectura. ---
 python3 - <<'PYEOF'
 p = 'pruebas/index.html'
 s = open(p, encoding='utf-8').read()
 assert s.count('</head>') == 1 and s.count('</body>') == 1 and 'circuito-nuevo' not in s
 assert 'liga-nueva.js' in s
-s = s.replace('</head>', '<link rel="stylesheet" href="circuito-nuevo.css?v=9">\n</head>', 1)
-s = s.replace('</body>', '<script src="circuito-nuevo.js?v=18"></script>\n</body>', 1)
+s = s.replace('</head>', '<link rel="stylesheet" href="circuito-nuevo.css?v=10">\n</head>', 1)
+s = s.replace('</body>', '<script src="circuito-nuevo.js?v=20"></script>\n</body>', 1)
 open(p, 'w', encoding='utf-8').write(s)
 PYEOF
 
@@ -1492,7 +1502,9 @@ p = 'pruebas/index.html'
 s = open(p, encoding='utf-8').read()
 assert s.count('</head>') == 1 and s.count('</body>') == 1 and 'eventos-otros-grupos' not in s
 assert 'circuito-nuevo.js' in s
-s = s.replace('</head>', '<link rel="stylesheet" href="eventos-otros-grupos.css?v=1">\n</head>', 1)
-s = s.replace('</body>', '<script src="eventos-otros-grupos.js?v=4"></script>\n</body>', 1)
+# APARCADO (Carlos, 21-dic-2026): la Ryder con otros grupos no se usa; para un evento así se invita a los jugadores al grupo y se borran después.
+# Para volver a encenderlo, descomentar estas 2 líneas (el código sigue en pruebas-src/eventos-otros-grupos.js/.css):
+# s = s.replace('</head>', '<link rel="stylesheet" href="eventos-otros-grupos.css?v=1">\n</head>', 1)
+# s = s.replace('</body>', '<script src="eventos-otros-grupos.js?v=4"></script>\n</body>', 1)
 open(p, 'w', encoding='utf-8').write(s)
 PYEOF

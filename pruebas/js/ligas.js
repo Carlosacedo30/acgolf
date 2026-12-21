@@ -254,8 +254,8 @@ async function ligaAsegurarJornadas(){
 // Resultados de las jornadas ya jugadas: { n: [{jugador, bruto, neto, hcp}] }
 // Compara dos desempates por últimos hoyos (menor es mejor)
 function ligaCompararCb(a, b){ for(let i = 0; i < Math.min((a || []).length, (b || []).length); i++){ if(a[i] !== b[i]) return a[i] - b[i]; } return 0; }
-async function ligaResultados(l){
-  const client = initSupabase(); if(!client) return {};
+async function ligaResultados(l, clienteOpc){
+  const client = clienteOpc || initSupabase(); if(!client) return {};
   const codigos = l.jornadas.map(j => ligaCodigoJornada(l, j.n));
   const { data: convs } = await client.from('rounds').select('code, match_groups').in('code', codigos);
   const rondaDe = {};
