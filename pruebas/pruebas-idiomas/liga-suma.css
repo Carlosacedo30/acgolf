@@ -1,0 +1,27 @@
+/* © 2026 Carlos Acedo Domínguez. Todos los derechos reservados. Ver LICENSE. */
+/* Ligas grandes y «Suma de resultados» (Carlos, 10-dic-2026). Solo pruebas. */
+
+/* La tercera modalidad ocupa todo el ancho */
+.lg-dos .lg-opc2[data-formato="suma"]{ grid-column:1 / -1; }
+
+/* Avisos del paso «¿Quién juega?» */
+.lgp-av{ margin:12px 0; padding:14px 16px; border-radius:16px; font:600 17px/1.4 Barlow, system-ui, sans-serif; box-sizing:border-box; max-width:100%; overflow-wrap:anywhere; }
+.lgp-av.grupos{ background:#EAF3EA; border:1.5px solid #2F7D32; color:#1B4D1E; font-weight:700; }
+.lgp-av.cuenta{ background:#FFF4E0; border:1.5px solid #F2A007; color:#6B3F00; }
+.lgp-av.cuenta b{ display:block; font:900 18px/1.25 Archivo, system-ui, sans-serif; color:#7A3B00; margin-bottom:4px; }
+.lgp-av.cuenta ul{ margin:8px 0 0; padding-left:20px; }
+.lgp-av.cuenta li{ margin:2px 0; }
+.lgp-sc{ display:table; margin:3px 0 0; padding:2px 8px; border-radius:999px; background:#F2A007; color:#3A2200; font:800 12px/1.3 Archivo, system-ui, sans-serif; letter-spacing:.04em; font-style:normal; white-space:nowrap; }
+
+/* «Sin puesto» y «jugadas X de Y» en la clasificación */
+.cl-sinpuesto{ margin:16px 0 4px; padding:14px 16px; border-radius:16px; background:#F3F4F6; border:1px solid #D9DCE1; box-sizing:border-box; }
+.cl-sinpuesto .cl-sp-t{ font:800 12px/1.3 Archivo, system-ui, sans-serif; letter-spacing:.14em; color:#4A5058; text-transform:uppercase; }
+.cl-sinpuesto p{ margin:4px 0 8px; font:600 16px/1.35 Barlow, system-ui, sans-serif; color:#4A5058; }
+.cl-sinpuesto .cl-sp-f{ display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-top:1px solid #D9DCE1; font:700 17px/1.3 Barlow, system-ui, sans-serif; color:#33383E; }
+.cl-sinpuesto .cl-sp-f span:last-child{ font-weight:600; color:#6B7280; white-space:nowrap; }
+.cl2-f small.cl-jug, .cl2-pc small.cl-jug{ display:block; font:600 13px/1.2 Barlow, system-ui, sans-serif; color:#9AA3AB; letter-spacing:0; text-transform:none; margin-top:1px; }
+
+/* Clasificación del marcador con muchos jugadores: «···» y tu fila en dorado */
+.tb-cl .tb-cl-mas{ text-align:center; font:900 22px/1 Archivo, system-ui, sans-serif; letter-spacing:.3em; color:#8A6A1F; padding:6px 0 8px; }
+.tb-cl .tb-cl-fila.yo{ background:#FFF4D6 !important; box-shadow:inset 0 0 0 2px #C9A54A !important; border-radius:12px; }
+.tb-cl .tb-cl-fila.yo .tb-cl-n b{ color:#6B4F10 !important; }

@@ -48,7 +48,7 @@
   // Sin repetir (29-nov, Carlos): se recuerdan las últimas frases usadas (también de una emisión a otra) y siempre sale la que hace más tiempo que no suena.
   // La clave de cada frase no lleva el nombre del jugador: así rota el tipo de frase aunque cambie el nombre.
   let histAz = []; try { histAz = JSON.parse(localStorage.getItem('acgolfTeleHist') || '[]'); if(!Array.isArray(histAz)) histAz = []; } catch(e){ histAz = []; }
-  const sigAz = x => Array.isArray(x) ? x.map(sigAz).join('|') : (x && x.clips ? x.q + ':' + x.clips.filter(c => String(c).indexOf('n-') !== 0).join('+') : String(x));
+  const sigAz = x => Array.isArray(x) ? x.map(sigAz).join('|') : (x && x.clips ? x.q + ':' + (x.clip || '') + x.clips.filter(c => String(c).indexOf('n-') !== 0).join('+') : String(x));
   const azar = l => {
     const sg = l.map(sigAz), ult = sg.map(k => histAz.lastIndexOf(k)), min = Math.min.apply(null, ult);
     const cand = []; ult.forEach((u, i) => { if(u === min) cand.push(i); });
@@ -59,6 +59,10 @@
   };
   const Lp = (clips, rot) => ({ q: 'lola', clips: [].concat(clips).filter(Boolean), rot });
   const Cp = (clips, rot) => ({ q: 'curro', clips: [].concat(clips).filter(Boolean), rot });
+  // Vídeos con la boca ajustada a la voz (21-dic-2026): se ven tal cual, con su propio sonido. Si no se pueden reproducir, suena la frase de siempre (clips).
+  const CLIPS = 'tele-res/';
+  const Lv = (clip, rot, clips) => ({ q: 'lola', clip, clips: [].concat(clips || []).filter(Boolean), rot });
+  const Cv = (clip, rot, clips) => ({ q: 'curro', clip, clips: [].concat(clips || []).filter(Boolean), rot });
   const ULT = '<span class="uh">ÚLTIMA HORA</span>';
   function pasosBirdie(kn, rot, aguila){
     const v = [[Lp('l-birdie', rot), Cp('c-birdie', rot)]];
@@ -321,6 +325,17 @@
     };
     paso(); bocaT = setInterval(paso, 40);
   }
+  function tocarClip(nombre){
+    return new Promise(ok => {
+      const v = document.querySelector('#vvOverlay .vt-mesa video'); if(!v){ ok('error'); return; }
+      let hecho = false; const fin = r => { if(hecho) return; hecho = true; clearTimeout(t); v.onended = null; v.onerror = null; v.loop = true; v.muted = true; ok(r); };
+      const t = setTimeout(() => fin('error'), 12000);
+      pararBoca(); v.loop = false; v.muted = false; v.onended = () => fin('ok'); v.onerror = () => fin('error');
+      v.src = CLIPS + nombre + '.mp4?v=1';
+      try { v.currentTime = 0; } catch(e){}
+      const pr = v.play(); if(pr && pr.then) pr.then(() => {}, () => fin('error'));
+    });
+  }
   function rotulo(html){
     const r = document.querySelector('#vvOverlay .vt-rot'); if(!r) return;
     if(!html){ r.classList.remove('ver'); return; }
@@ -346,7 +361,15 @@
       if(cola !== mia) return;
       rotulo(p.rot || '');
       if(p.hoyo && window.acgolfTeleHoyo){ try { window.acgolfTeleHoyo(true); } catch(e){} }   // tarjeta del hoyo en grande
-      for(const k of p.clips){
+      let clipOk = false;
+      if(p.clip){
+        mesa(p.q);
+        clipOk = (await tocarClip(p.clip)) === 'ok';
+        if(cola !== mia) return;
+        if(clipOk){ suena = true; musica(true, true); }
+        mesa(null);
+      }
+      for(const k of (clipOk ? [] : p.clips)){
         if(cola !== mia) return;
         let s; try { s = await cargar(k); } catch(e){ delete cache[k]; try { s = await cargar(k); } catch(e2){ continue; } }   // si falla la bajada, se reintenta una vez
         if(cola !== mia) return;
@@ -372,6 +395,8 @@
     const marca = x => x.esPtos ? x.pts + ' pts' : signo(x.neto) + ' neto';
     const k = i => t[i] ? claveNombre(t[i].n) : null;
     const pasos = [];
+    const rap = 'acgolf <b>TV</b> · resumen final';
+    pasos.push(Cv('ap-a-curro', rap, 'c-hola')); pasos.push(Lv('ap-a-lola', rap, 'l-final'));   // apertura (versión A, con la boca ajustada)
     const r1 = '🏆 <b>Gana ' + esc(largo(t[0].n)) + '</b> · ' + marca(t[0]);
     pasos.push(Lp(k(0) ? ['x-fin-a1', k(0), 'x-fin-c2'] : [], r1));   // «el podio es tuyo» es para el 1.º (Carlos, 29-nov-2026)   // sin nombre grabado no se dice la frase a medias: solo se enseña
     if(t[1]){
@@ -387,10 +412,10 @@
     if(pagan > 0){
       const nombres = t.slice(t.length - pagan).map(x => '<b>' + esc(largo(x.n)) + '</b>').join(', ');
       const rc = '🍺 Hoy pagan las cervezas: ' + nombres;
-      pasos.push(Cp('x-cerv-a', rc)); pasos.push(Lp('x-cerv-b', rc));
+      pasos.push(Cv('ce-a-curro', rc, 'x-cerv-a')); pasos.push(Lv('ce-a-lola', rc, 'x-cerv-b'));
     }
     const ra = 'acgolf <b>TV</b> · hasta la próxima';
-    pasos.push(Cp(azar(['x-adios-a', 'x-adios-c']), ra)); pasos.push(Lp('x-adios-b', ra));
+    pasos.push(Cv('de-a-curro', ra, azar(['x-adios-a', 'x-adios-c']))); pasos.push(Lv('de-a-lola', ra, 'x-adios-b'));
     return pasos;
   }
   // Por qué hoyo va cada grupo (según su hoyo de salida; nunca se da por hecho 1→18)
