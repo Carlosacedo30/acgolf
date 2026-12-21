@@ -1485,3 +1485,14 @@ s = s.replace('</head>', '<link rel="stylesheet" href="circuito-nuevo.css?v=9">\
 s = s.replace('</body>', '<script src="circuito-nuevo.js?v=18"></script>\n</body>', 1)
 open(p, 'w', encoding='utf-8').write(s)
 PYEOF
+
+# --- 21-dic-2026: «Eventos con otros grupos» (eventos-otros-grupos.js/.css; dibujo aprobado por Carlos). Solo en pruebas. ---
+python3 - <<'PYEOF'
+p = 'pruebas/index.html'
+s = open(p, encoding='utf-8').read()
+assert s.count('</head>') == 1 and s.count('</body>') == 1 and 'eventos-otros-grupos' not in s
+assert 'circuito-nuevo.js' in s
+s = s.replace('</head>', '<link rel="stylesheet" href="eventos-otros-grupos.css?v=1">\n</head>', 1)
+s = s.replace('</body>', '<script src="eventos-otros-grupos.js?v=3"></script>\n</body>', 1)
+open(p, 'w', encoding='utf-8').write(s)
+PYEOF
