@@ -294,10 +294,12 @@
   const CAMPO_DESDE = '2026-12-26';
   const FORZAR_CAMPO = DEMO || /[?&]campo=1/.test(location.search);
   function campoSvg(items){
-    // items: [{ n, titulo, linea2, l3, l4, est:'fin'|'juego'|'pronto' }] · el dibujo es siempre el mismo (azar fijo)
+    // items: [{ n, titulo, estado:'fin'|'juego'|'pronto', fecha, lineas:[{t, yo}] }] · el dibujo es siempre el mismo (azar fijo)
+    // Corrección del 21-dic (expertos): letra de 14,5 como mínimo, nada encogido a la fuerza (los nombres largos se parten en 2 líneas), estado con PALABRA, datos en blanco.
     let sem = 7; const rnd = () => { sem = (sem * 16807) % 2147483647; return (sem - 1) / 2147483646; };
     const rr = (a, b) => a + (b - a) * rnd(), pick = l => l[Math.floor(rnd() * l.length)];
-    const top = 62, rh = 92, W = 373, o = [];
+    const top = 64, rh = 120, W = 373, o = [], MAXC = 21;
+    const parte = t => { const w = String(t).split(' '), r = []; let l = ''; w.forEach(x => { if(l && (l + ' ' + x).length > MAXC){ r.push(l); l = x; } else l = l ? l + ' ' + x : x; }); if(l) r.push(l); return r; };
     const blob = (cx, cy, rx, ry, fill) => {
       const n = 9, pts = []; for(let i = 0; i < n; i++){ const a = 2 * Math.PI * i / n, r = 1 + rr(-.25, .25); pts.push([cx + rx * r * Math.cos(a), cy + ry * r * Math.sin(a)]); }
       let d = 'M' + ((pts[0][0] + pts[n - 1][0]) / 2).toFixed(1) + ',' + ((pts[0][1] + pts[n - 1][1]) / 2).toFixed(1);
@@ -306,50 +308,56 @@
     };
     const tree = (x, y, k) => '<circle cx="' + x + '" cy="' + (y + 2) + '" r="' + 7 * k + '" fill="#0b2a12"/><circle cx="' + x + '" cy="' + y + '" r="' + 6 * k + '" fill="#1f6b2e"/><circle cx="' + (x - 2) + '" cy="' + (y - 2) + '" r="' + 3 * k + '" fill="#2f8a3f"/>';
     const ANILLO = { fin: '#F5B83D', juego: '#5B8CFF', pronto: '#8A939B' };
-    const txt = (x, y, anc, tam, peso, col, t) => {
-      const lim = 164, largo = String(t).length * tam * .56;
-      return '<text x="' + x + '" y="' + y + '" text-anchor="' + anc + '" font-family="Archivo, Arial, sans-serif" font-weight="' + peso + '" font-size="' + tam + '" fill="' + col + '"' + (largo > lim ? ' textLength="' + lim + '" lengthAdjust="spacingAndGlyphs"' : '') + '>' + esc(t) + '</text>';
-    };
+    const ETQ = { fin: ['TERMINADA', '#F5B83D', '#111316'], juego: ['EN JUEGO', '#2F5BD3', '#FFFFFF'], pronto: ['POR JUGAR', '#4A5058', '#FFFFFF'] };
+    const FF = 'Archivo, Arial, sans-serif';
     items.forEach((it, i) => {
       const y = top + i * rh, izq = i % 2 === 0, x0 = izq ? 8 : 193, x1 = izq ? 180 : 365, sg = izq ? 1 : -1;
-      const tee = [izq ? x0 + 14 : x1 - 14, y + 52], gr = [izq ? x1 - 24 : x0 + 24, y + 40 + pick([-6, 0, 6])];
-      const m1 = [tee[0] + sg * 40, y + 52 + pick([-24, 24])], m2 = [gr[0] - sg * 38, y + 40 + pick([-20, 20])];
+      const tee = [izq ? x0 + 16 : x1 - 16, y + 62], gr = [izq ? x1 - 24 : x0 + 24, y + 50 + pick([-6, 0, 6])];
+      const m1 = [tee[0] + sg * 40, y + 62 + pick([-26, 26])], m2 = [gr[0] - sg * 38, y + 50 + pick([-22, 22])];
       const d = 'M' + tee[0] + ',' + tee[1] + ' C' + m1[0] + ',' + m1[1] + ' ' + m2[0] + ',' + m2[1] + ' ' + gr[0] + ',' + gr[1];
-      o.push('<path d="' + d + '" fill="none" stroke="#3E8A33" stroke-width="30" stroke-linecap="round" opacity=".9"/><path d="' + d + '" fill="none" stroke="#56A845" stroke-width="20" stroke-linecap="round"/><path d="' + d + '" fill="none" stroke="#69BB55" stroke-width="9" stroke-linecap="round" opacity=".6"/>');
-      if(i === 2 || i === 5) o.push(blob((x0 + x1) / 2 + rr(-10, 10), y + (i === 2 ? 78 : 14), 26, 10, '#3E7FD0'));
-      for(let k = 0; k < 5; k++) o.push(tree(rr(x0 + 8, x1 - 8).toFixed(1), (pick([y + 10, y + 14, y + 76, y + 80]) + rr(-4, 4)).toFixed(1), pick([.8, 1, 1.15])));
+      o.push('<path d="' + d + '" fill="none" stroke="#3E8A33" stroke-width="30" stroke-linecap="round" opacity="' + (it.estado === 'fin' ? '.55' : '.9') + '"/><path d="' + d + '" fill="none" stroke="#56A845" stroke-width="20" stroke-linecap="round" opacity="' + (it.estado === 'fin' ? '.7' : '1') + '"/><path d="' + d + '" fill="none" stroke="#69BB55" stroke-width="9" stroke-linecap="round" opacity=".6"/>');
+      if(i === 2 || i === 5) o.push(blob((x0 + x1) / 2 + rr(-10, 10), y + (i === 2 ? 100 : 16), 26, 10, '#3E7FD0'));
+      for(let k = 0; k < 5; k++) o.push(tree(rr(x0 + 8, x1 - 8).toFixed(1), (pick([y + 12, y + 16, y + 98, y + 102]) + rr(-4, 4)).toFixed(1), pick([.8, 1, 1.15])));
       o.push(blob(gr[0] - sg * 14, gr[1] + pick([-17, 17]), 9, 5.5, '#E8D49A'), blob(gr[0] - sg * 18, gr[1] + pick([-15, 15]), 7, 4.5, '#E8D49A'));
-      o.push('<circle cx="' + gr[0] + '" cy="' + gr[1] + '" r="17" fill="#8ED16B" stroke="' + ANILLO[it.est] + '" stroke-width="3"/><line x1="' + gr[0] + '" y1="' + (gr[1] + 4) + '" x2="' + gr[0] + '" y2="' + (gr[1] - 24) + '" stroke="#fff" stroke-width="2"/><path d="M' + gr[0] + ',' + (gr[1] - 24) + ' l14,5 l-14,5z" fill="' + (it.est === 'fin' ? '#F5B83D' : '#E5484D') + '"/>');
+      o.push('<circle cx="' + gr[0] + '" cy="' + gr[1] + '" r="17" fill="#8ED16B" stroke="' + ANILLO[it.estado] + '" stroke-width="4"/><line x1="' + gr[0] + '" y1="' + (gr[1] + 4) + '" x2="' + gr[0] + '" y2="' + (gr[1] - 24) + '" stroke="#fff" stroke-width="2"/><path d="M' + gr[0] + ',' + (gr[1] - 24) + ' l14,5 l-14,5z" fill="' + (it.estado === 'fin' ? '#F5B83D' : '#E5484D') + '"/>');
       o.push('<rect x="' + (tee[0] - 9) + '" y="' + (tee[1] - 7) + '" width="18" height="14" rx="3" fill="#A7E08A" stroke="#E0B24A" stroke-width="1.5"/>');
-      o.push('<circle cx="' + tee[0] + '" cy="' + (tee[1] - 24) + '" r="13" fill="#0A0C10" stroke="#E0B24A" stroke-width="2"/><text x="' + tee[0] + '" y="' + (tee[1] - 18) + '" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-weight="900" font-size="16" fill="#fff">' + it.n + '</text>');
+      o.push('<circle cx="' + tee[0] + '" cy="' + (tee[1] - 28) + '" r="16" fill="#0A0C10" stroke="#E0B24A" stroke-width="2.5"/><text x="' + tee[0] + '" y="' + (tee[1] - 22) + '" text-anchor="middle" font-family="' + FF + '" font-weight="900" font-size="18" fill="#fff">' + it.n + '</text>');
+      // Texto: siempre del mismo lado del dibujo, sin encoger
       const tx = izq ? 196 : 177, anc = izq ? 'start' : 'end';
-      o.push(txt(tx, y + 24, anc, 14, 900, '#F5D27A', it.titulo), txt(tx, y + 41, anc, 12.5, 600, '#cfe0f5', it.linea2));
-      if(it.l3) o.push(txt(tx, y + 58, anc, 12.5, 700, '#fff', it.l3));
-      if(it.l4) o.push(txt(tx, y + 74, anc, 12.5, 700, '#fff', it.l4));
+      let ty = y + 20;
+      parte(it.titulo).forEach(l => { o.push('<text x="' + tx + '" y="' + ty + '" text-anchor="' + anc + '" font-family="' + FF + '" font-weight="900" font-size="15" fill="#F5D27A">' + esc(l) + '</text>'); ty += 17; });
+      const e = ETQ[it.estado], ew = e[0].length * 8.6 + 18, ex = izq ? tx : tx - ew;
+      o.push('<rect x="' + ex + '" y="' + (ty - 12) + '" width="' + ew + '" height="19" rx="9.5" fill="' + e[1] + '"/><text x="' + (ex + ew / 2) + '" y="' + (ty + 2) + '" text-anchor="middle" font-family="' + FF + '" font-weight="900" font-size="12.5" fill="' + e[2] + '">' + e[0] + '</text>');
+      ty += 20;
+      if(it.fecha){ o.push('<text x="' + tx + '" y="' + ty + '" text-anchor="' + anc + '" font-family="Arial, sans-serif" font-weight="600" font-size="14.5" fill="#F2F4F5">' + esc(it.fecha) + '</text>'); ty += 17; }
+      it.lineas.forEach(L => parte(L.t).forEach(l => { o.push('<text x="' + tx + '" y="' + ty + '" text-anchor="' + anc + '" font-family="Arial, sans-serif" font-weight="700" font-size="14.5" fill="' + (L.yo ? '#F5B83D' : '#F2F4F5') + '">' + esc(l) + '</text>'); ty += 16; }));
     });
-    const yy = top + items.length * rh, alto = yy + 70;
-    return '<svg viewBox="0 0 ' + W + ' ' + alto + '" width="100%" role="img" aria-label="Circuito 2027: el campo de 8 hoyos" xmlns="http://www.w3.org/2000/svg" style="display:block">'
+    const yy = top + items.length * rh - 8, alto = yy + 74;
+    return '<svg viewBox="0 0 ' + W + ' ' + alto + '" width="100%" role="img" aria-label="Circuito 2027: el campo de 8 hoyos. Toca para ver el detalle" xmlns="http://www.w3.org/2000/svg" style="display:block">'
       + '<rect x="1.5" y="1.5" width="' + (W - 3) + '" height="' + (alto - 3) + '" rx="20" fill="#1d4a26" stroke="#E0B24A" stroke-width="2.5"/>'
-      + '<path d="M1.5,50 V21.5 a20,20 0 0 1 20,-20 H' + (W - 21.5) + ' a20,20 0 0 1 20,20 V50z" fill="#0f2a4a"/>'
-      + '<text x="' + W / 2 + '" y="27" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-weight="900" font-size="18" fill="#fff" letter-spacing="2">CIRCUITO 2027</text>'
-      + '<text x="' + W / 2 + '" y="44" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#F5D27A">8 hoyos · 2 plazas cada uno · 16 en la final</text>'
+      + '<path d="M1.5,54 V21.5 a20,20 0 0 1 20,-20 H' + (W - 21.5) + ' a20,20 0 0 1 20,20 V54z" fill="#0f2a4a"/>'
+      + '<text x="22" y="28" font-family="' + FF + '" font-weight="900" font-size="20" fill="#fff" letter-spacing="1.5">CIRCUITO 2027</text>'
+      + '<text x="' + (W - 22) + '" y="28" text-anchor="end" font-family="' + FF + '" font-weight="900" font-size="16" fill="#F5D27A">VER ›</text>'
+      + '<text x="22" y="47" font-family="Arial, sans-serif" font-weight="600" font-size="14" fill="#F2F4F5">8 hoyos · 2 plazas cada uno · 16 a la final</text>'
       + o.join('')
-      + '<rect x="30" y="' + (yy + 2) + '" width="313" height="52" rx="26" fill="#0f2a4a" stroke="#E0B24A" stroke-width="2.5"/>'
-      + '<line x1="58" y1="' + (yy + 38) + '" x2="58" y2="' + (yy + 12) + '" stroke="#fff" stroke-width="3"/><path d="M58,' + (yy + 12) + ' l22,8 l-22,8z" fill="#E5484D"/>'
-      + '<text x="205" y="' + (yy + 24) + '" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-weight="900" font-size="14" fill="#fff">LA FINAL · 5 DICIEMBRE</text>'
-      + '<text x="205" y="' + (yy + 41) + '" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#F5D27A">Los 16 mejores del circuito</text></svg>';
+      + '<rect x="24" y="' + (yy + 2) + '" width="325" height="58" rx="29" fill="#0f2a4a" stroke="#E0B24A" stroke-width="2.5"/>'
+      + '<line x1="54" y1="' + (yy + 42) + '" x2="54" y2="' + (yy + 14) + '" stroke="#fff" stroke-width="3"/><path d="M54,' + (yy + 14) + ' l24,8 l-24,8z" fill="#E5484D"/>'
+      + '<text x="205" y="' + (yy + 28) + '" text-anchor="middle" font-family="' + FF + '" font-weight="900" font-size="15" fill="#fff">LA FINAL · 5 DIC 2027</text>'
+      + '<text x="205" y="' + (yy + 47) + '" text-anchor="middle" font-family="Arial, sans-serif" font-weight="600" font-size="14" fill="#F5D27A">Los 16 mejores del circuito</text></svg>';
   }
   function campoItems(){
+    const anyo = iso => String(iso).slice(0, 4);
     return COMP.map((c, i) => {
       const est = estado(c), pod = podios[c.id] || null;
       const nom = n => !n ? 'Por decidir' : (soyYo(n) ? 'Tú' : n);
-      const linea2 = c.tipo === 'ryder' ? corta(c.desde) : (est === 'fin' ? 'Terminada' : est === 'juego' ? 'En juego' : corta(c.desde) + ' · ' + corta(c.hasta));
-      let l3 = '', l4 = '';
+      const yo = n => !!n && soyYo(n);
+      const fecha = c.tipo === 'ryder' ? corta(c.desde) + ' ' + anyo(c.desde) : corta(c.desde) + ' – ' + corta(c.hasta) + ' ' + anyo(c.hasta);
+      const lineas = [];
       if(pod && pod.length){
-        if(c.tipo === 'ryder'){ const eq = equiposRyder[c.id] || ['Equipo A', 'Equipo B']; l3 = eq[0] + ': ' + nom(pod[0]); l4 = eq[1] + ': ' + nom(pod[1]); }
-        else { l3 = '1.º ' + nom(pod[0]); l4 = pod[1] ? '2.º ' + nom(pod[1]) : ''; }
-      } else l3 = c.tipo === 'ryder' ? 'Mejor de cada equipo' : (est === 'fin' ? 'Aún sin clasificar' : '2 plazas por jugar');
-      return { n: i + 1, titulo: c.nombre.toUpperCase(), linea2, l3, l4, est };
+        if(c.tipo === 'ryder'){ const eq = equiposRyder[c.id] || ['Equipo A', 'Equipo B']; lineas.push({ t: eq[0] + ': ' + nom(pod[0]), yo: yo(pod[0]) }, { t: eq[1] + ': ' + nom(pod[1]), yo: yo(pod[1]) }); }
+        else { lineas.push({ t: '1.º ' + nom(pod[0]), yo: yo(pod[0]) }); if(pod[1]) lineas.push({ t: '2.º ' + nom(pod[1]), yo: yo(pod[1]) }); }
+      } else lineas.push({ t: c.tipo === 'ryder' ? 'Pasan el mejor de cada equipo' : (est === 'fin' ? 'Aún sin clasificar' : 'Pasan los 2 primeros'), yo: false });
+      return { n: i + 1, titulo: c.nombre.toUpperCase(), estado: est, fecha, lineas };
     });
   }
   function ponerCampo(){
