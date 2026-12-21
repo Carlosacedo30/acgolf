@@ -684,8 +684,20 @@
     const code = m[1].toUpperCase(), r = await EV.leerRonda(code);
     if(r){ document.body.classList.add('vv-comp'); EV.pantalla(code, r); }
   }
-  window.addEventListener('load', () => { setTimeout(porEnlace, 2500); setTimeout(porEnlaceTv, 1800); });
-  window.addEventListener('hashchange', () => { porEnlace(); porEnlaceTv(); });
+  // Enlace de PRUEBA (solo para oír el resumen final sin apuntar 18 hoyos): …/pruebas/#tvdemo enseña la tele con 4 jugadores de ejemplo ya terminados.
+  async function porEnlaceDemo(){
+    if(!/tvdemo/.test(String(location.hash || ''))) return;
+    const EV = window.acgolfEnVivo; if(!EV || !EV.pantalla) return;
+    const nombres = ['Jesus Jimenez Lopez de Lemus', 'Manuel Francisco Felipe Perez', 'Carlos Acedo Dominguez', 'Juan Perez Ruiz'];
+    const extra = [[0,0,0,1,0,0,1,0,0,0,0,1,0,0,0,1,0,0], [1,0,1,0,0,1,0,1,0,0,1,0,1,0,0,1,0,1], [1,1,0,1,0,1,1,0,1,1,0,1,0,1,1,0,1,1], [2,1,1,2,0,1,2,1,1,2,1,1,2,0,1,2,1,2]];
+    const par = [4,4,3,5,4,4,3,5,4, 4,4,3,5,4,4,3,5,4];
+    const scores = {}; nombres.forEach((n, i) => { scores[i] = {}; for(let h = 1; h <= 18; h++) scores[i][h] = par[h - 1] + extra[i][h - 1]; });
+    const r = { code: 'DEMO00', course_id: 'hato-verde', course_name: 'Hato Verde', scoring_type: 'stroke', round_name: 'Partida de ejemplo', created_at: new Date().toISOString(),
+      match_groups: [{ players: nombres, handicaps: [8, 10, 14, 18], scores, modo: 'individual' }] };
+    document.body.classList.add('vv-comp'); EV.pantalla('DEMO00', r);
+  }
+  window.addEventListener('load', () => { setTimeout(porEnlace, 2500); setTimeout(porEnlaceTv, 1800); setTimeout(porEnlaceDemo, 1800); });
+  window.addEventListener('hashchange', () => { porEnlace(); porEnlaceTv(); porEnlaceDemo(); });
 
   window.acgolfTele = { montar, actualizar, quitar, guion, _parar: parar, _hablando: () => hablando, _reposo: () => mesa(null), _musica: musica,  _musicaSuena: mSuena, _musicaEstado: () => mEstado,  claveNombre, _reproducir: reproducir, _avisos: () => avisos.map(a => a.pasos.map(p => p.q + ':' + p.clips.join('+')).join(' / ')) };
 })();
