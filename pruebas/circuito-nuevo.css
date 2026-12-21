@@ -110,3 +110,11 @@ html.in-on #cirPant .ci-edit .ci-bot{ margin-top:8px; width:100%; }
 #lgCampo .ci-fin2{ display:flex; align-items:center; gap:12px; margin:0 12px 12px; padding:10px 14px; border:2.5px solid #E0B24A; border-radius:999px; background:#0f2a4a; }
 #lgCampo .ci-fin2 b{ display:block; font:900 16px/1.2 Archivo, Arial, sans-serif; color:#fff; }
 #lgCampo .ci-fin2 span{ display:block; font:600 16px/1.2 Arial, sans-serif; color:#F5D27A; }
+
+/* Campo con los hoyos de Higgsfield (21-dic-2026): cada hoyo es una imagen recortada y su texto va al lado */
+#lgCampo .ci-hy{ grid-template-columns:minmax(0,1fr) minmax(0,1fr); min-height:124px; }
+#lgCampo .ci-hi{ position:relative; display:flex; align-items:center; justify-content:center; min-width:0; padding:6px 2px; }
+#lgCampo .ci-hi img{ display:block; max-width:100%; max-height:140px; width:auto; height:auto; object-fit:contain; }
+#lgCampo .ci-nb{ position:absolute; top:4px; width:32px; height:32px; box-sizing:border-box; border-radius:50%; background:#0A0C10; border:3px solid #E0B24A; color:#fff; font:900 17px/26px Archivo, Arial, sans-serif; font-style:normal; text-align:center; }
+#lgCampo .ci-hy-i .ci-nb{ left:0; } #lgCampo .ci-hy-d .ci-nb{ right:0; }
+#lgCampo .ci-nb-juego{ border-color:#5B8CFF; } #lgCampo .ci-nb-pronto{ border-color:#8A939B; } #lgCampo .ci-nb-fin{ border-color:#F5B83D; }

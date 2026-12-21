@@ -386,40 +386,16 @@
   const CAMPO_DESDE = '2026-12-26';
   const FORZAR_CAMPO = DEMO || /[?&]campo=1/.test(location.search);
   function campoSvg(items){
-    // items: [{ n, titulo, estado:'fin'|'juego'|'pronto', fecha, lineas:[{t, yo}] }] · el dibujo de cada hoyo es siempre el mismo (azar fijo)
-    // 21-dic-2026 (Carlos: «letra grande, con corrector de diseño»): el texto es HTML de verdad (16-17 px reales en cualquier móvil, se parte solo en líneas
-    // y la fila crece si hace falta); solo el dibujo de cada hoyo es SVG. Estado con PALABRA, datos en blanco, tu nombre en dorado.
-    let sem = 7; const rnd = () => { sem = (sem * 16807) % 2147483647; return (sem - 1) / 2147483646; };
-    const rr = (a, b) => a + (b - a) * rnd(), pick = l => l[Math.floor(rnd() * l.length)];
-    const W = 172, H = 120;
-    const blob = (cx, cy, rx, ry, fill) => {
-      const n = 9, pts = []; for(let i = 0; i < n; i++){ const a = 2 * Math.PI * i / n, r = 1 + rr(-.25, .25); pts.push([cx + rx * r * Math.cos(a), cy + ry * r * Math.sin(a)]); }
-      let d = 'M' + ((pts[0][0] + pts[n - 1][0]) / 2).toFixed(1) + ',' + ((pts[0][1] + pts[n - 1][1]) / 2).toFixed(1);
-      for(let i = 0; i < n; i++){ const a = pts[i], b = pts[(i + 1) % n]; d += ' Q' + a[0].toFixed(1) + ',' + a[1].toFixed(1) + ' ' + ((a[0] + b[0]) / 2).toFixed(1) + ',' + ((a[1] + b[1]) / 2).toFixed(1); }
-      return '<path d="' + d + 'z" fill="' + fill + '"/>';
-    };
-    const tree = (x, y, k) => '<circle cx="' + x + '" cy="' + (y + 2) + '" r="' + 7 * k + '" fill="#0b2a12"/><circle cx="' + x + '" cy="' + y + '" r="' + 6 * k + '" fill="#1f6b2e"/><circle cx="' + (x - 2) + '" cy="' + (y - 2) + '" r="' + 3 * k + '" fill="#2f8a3f"/>';
-    const ANILLO = { fin: '#F5B83D', juego: '#5B8CFF', pronto: '#8A939B' };
-    const ETQ = { fin: 'TERMINADA', juego: 'EN JUEGO', pronto: 'POR JUGAR' };
-    const hoyo = (it, i) => {
-      const o = [], izq = i % 2 === 0, x0 = 4, x1 = 168, sg = izq ? 1 : -1, y = 0;
-      const tee = [izq ? x0 + 16 : x1 - 16, y + 66], gr = [izq ? x1 - 24 : x0 + 24, y + 54 + pick([-6, 0, 6])];
-      const m1 = [tee[0] + sg * 40, y + 66 + pick([-26, 26])], m2 = [gr[0] - sg * 38, y + 54 + pick([-22, 22])];
-      const d = 'M' + tee[0] + ',' + tee[1] + ' C' + m1[0] + ',' + m1[1] + ' ' + m2[0] + ',' + m2[1] + ' ' + gr[0] + ',' + gr[1];
-      o.push('<path d="' + d + '" fill="none" stroke="#3E8A33" stroke-width="30" stroke-linecap="round" opacity="' + (it.estado === 'fin' ? '.55' : '.9') + '"/><path d="' + d + '" fill="none" stroke="#56A845" stroke-width="20" stroke-linecap="round" opacity="' + (it.estado === 'fin' ? '.7' : '1') + '"/><path d="' + d + '" fill="none" stroke="#69BB55" stroke-width="9" stroke-linecap="round" opacity=".6"/>');
-      if(i === 2 || i === 5) o.push(blob((x0 + x1) / 2 + rr(-10, 10), y + (i === 2 ? 104 : 14), 26, 10, '#3E7FD0'));
-      for(let k = 0; k < 5; k++) o.push(tree(rr(x0 + 8, x1 - 8).toFixed(1), (pick([y + 12, y + 16, y + 102, y + 106]) + rr(-4, 4)).toFixed(1), pick([.8, 1, 1.15])));
-      o.push(blob(gr[0] - sg * 14, gr[1] + pick([-17, 17]), 9, 5.5, '#E8D49A'), blob(gr[0] - sg * 18, gr[1] + pick([-15, 15]), 7, 4.5, '#E8D49A'));
-      o.push('<circle cx="' + gr[0] + '" cy="' + gr[1] + '" r="17" fill="#8ED16B" stroke="' + ANILLO[it.estado] + '" stroke-width="4"/><line x1="' + gr[0] + '" y1="' + (gr[1] + 4) + '" x2="' + gr[0] + '" y2="' + (gr[1] - 24) + '" stroke="#fff" stroke-width="2"/><path d="M' + gr[0] + ',' + (gr[1] - 24) + ' l14,5 l-14,5z" fill="' + (it.estado === 'fin' ? '#F5B83D' : '#E5484D') + '"/>');
-      o.push('<rect x="' + (tee[0] - 9) + '" y="' + (tee[1] - 7) + '" width="18" height="14" rx="3" fill="#A7E08A" stroke="#E0B24A" stroke-width="1.5"/>');
-      o.push('<circle cx="' + tee[0] + '" cy="' + (tee[1] - 28) + '" r="16" fill="#0A0C10" stroke="#E0B24A" stroke-width="2.5"/><text x="' + tee[0] + '" y="' + (tee[1] - 22) + '" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-weight="900" font-size="18" fill="#fff">' + it.n + '</text>');
-      return '<svg class="ci-hd" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">' + o.join('') + '</svg>';
-    };
+    // items: [{ n, titulo, estado:'fin'|'juego'|'pronto', fecha, lineas:[{t, yo}] }]
+    // 21-dic-2026 (Carlos: «este estilo, pero con los hoyos de la imagen de Higgsfield»): cada hoyo es un recorte de la imagen elegida (circuito-hoyoN.webp),
+    // con su número, y al lado SU texto en letra de verdad de 16 px: nombre, estado (TERMINADA / EN CURSO / POR JUGAR), fechas y clasificados. Limpio, sin nada encima de la imagen.
+    const ETQ = { fin: 'TERMINADA', juego: 'EN CURSO', pronto: 'POR JUGAR' };
     const filas = items.map((it, i) => {
       const izq = i % 2 === 0;
+      const img = '<div class="ci-hi"><img src="circuito-hoyo' + it.n + '.webp?v=1" alt="" decoding="async"><i class="ci-nb ci-nb-' + it.estado + '">' + it.n + '</i></div>';
       const txt = '<div class="ci-ht"><div class="ci-htt">' + esc(it.titulo) + '</div><i class="ci-hs ci-hs-' + it.estado + '">' + ETQ[it.estado] + '</i>'
         + (it.fecha ? '<div class="ci-hf">' + esc(it.fecha) + '</div>' : '') + it.lineas.map(L => '<div class="ci-hl' + (L.yo ? ' ci-yo' : '') + '">' + esc(L.t) + '</div>').join('') + '</div>';
-      return '<div class="ci-hy">' + (izq ? hoyo(it, i) + txt : txt + hoyo(it, i)) + '</div>';
+      return '<div class="ci-hy ' + (izq ? 'ci-hy-i' : 'ci-hy-d') + '">' + (izq ? img + txt : txt + img) + '</div>';
     }).join('');
     const hechos = Object.keys(podios).reduce((a, k) => a + (podios[k] || []).filter(Boolean).length, 0);
     const frase = hechos >= 16 ? 'Lola: «Los 16 ya están. ¡A la final!»' : hechos >= 8 ? 'Curro: «Mitad de plazas dadas. Ahora se pone bueno.»' : hechos > 0 ? 'Lola: «Ya hay clasificados. ¡Que no se escape ninguno!»' : 'Curro: «Todo por decidir. ¡A calentar!»';
