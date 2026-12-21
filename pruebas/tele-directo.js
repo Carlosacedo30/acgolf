@@ -68,10 +68,14 @@
     const v = [[Lp('l-birdie', rot), Cp('c-birdie', rot)]];
     if(aguila){
       v.push([Lp('x-aguila-b', rot)]);
+      v.push([Cp('r-directo-aguila-A', rot)]);   // voces nuevas 21-dic-2026
+      if(kn) v.push([Lp(['r-directo-aguila-B-pre', kn], rot)]);
       if(kn){ v.push([Cp('x-aguila-a1', rot), Lp(kn, rot), Cp('x-aguila-a2', rot)]); v.push([Cp('x-aguila-c1', rot), Lp(kn, rot)]); }
     } else {
       v.push([Lp('x-birdie-c', rot)]);
+      v.push([Cp('r-directo-birdie-B', rot)]);   // voces nuevas 21-dic-2026
       if(kn){
+        v.push([Lp(['r-directo-birdie-A-pre', kn, 'r-directo-birdie-A-post'], rot)]);
         v.push([Lp(['x-birdie-a1', kn, 'x-birdie-a2'], rot)]);
         v.push([Lp(kn, rot), Cp('x-birdie-b2', rot)]);
         v.push([Cp('x-birdie-d1', rot), Lp(kn, rot), Cp('x-birdie-d2', rot)]);
@@ -82,13 +86,25 @@
   }
   function pasosLider(kn, rot){
     const v = [[kn ? Lp(['l-manda', kn], rot) : null, Cp(azar(['c-eso-es-golf', 'c-como-un-tiro']), rot)].filter(Boolean)];
+    v.push([Cp('r-directo-lider-B', rot)]);   // voces nuevas 21-dic-2026 (sin nombre)
     if(kn){
+      v.push([Lp([kn, 'r-directo-lider-A'], rot)]);
       v.push([Lp(['x-lider-a1', kn, 'x-lider-a2'], rot)]);
       v.push([Lp(kn, rot), Cp('x-lider-b2', rot)]);
       v.push([Cp('x-lider-d1', rot), Lp(kn, rot), Cp('x-lider-d2', rot)]);
     }
     return azar(v);
   }
+  // Cambio de líder (aviso en directo): siempre una frase distinta; la de Curro no lleva nombre
+  function pasosCambio(kn, rot){
+    const v = [[Cp('r-directo-cambio-B', rot)]];
+    if(kn) v.push([Lp(['r-directo-cambio-A-pre', kn, 'r-directo-cambio-A-post'], rot)]);
+    v.push(pasosLider(kn, rot));
+    return azar(v);
+  }
+  const pasoEmpate = rot => azar([Cp('c-empate', rot), Cp('r-directo-empate-A', rot), Lp('r-directo-empate-B', rot)]);
+  const pasoMitad = rot => azar([Lp('l-mitad', rot), Lp('r-directo-mitad-A', rot), Cp('r-directo-mitad-B', rot)]);
+  const pasoUltimoHoyo = rot => azar([Lp('r-directo-ultimohoyo-A', rot), Cp('r-directo-ultimohoyo-B', rot)]);
   function pasosMalo(kn, rot){
     const v = [[Cp('c-atragantado', rot)], [Cp('x-malo-e', rot)]];
     if(kn){
@@ -99,7 +115,7 @@
     }
     return azar(v);
   }
-  const pasoFinal = rot => azar([Lp('l-final', rot), Lp('x-final-a', rot), Cp('x-final-b', rot), Lp('x-final-c', rot), Cp('x-final-d', rot)]);
+  const pasoFinal = rot => azar([Lp('l-final', rot), Lp('x-final-a', rot), Cp('x-final-b', rot), Lp('x-final-c', rot), Cp('x-final-d', rot), Cp('r-directo-final-A', rot), Lp('r-directo-final-B', rot)]);
 
   // ---------- Música de fondo (tv/musica.mp3 del servidor de pruebas): muy baja, en bucle, empieza con la primera voz ----------
   // Música con regulador de volumen (WebAudio): el iPhone no deja bajar el volumen de un <audio>.
@@ -495,8 +511,9 @@
     if(clipsHoyo.length){ L(clipsHoyo, dnd); pasos[pasos.length - 1].hoyo = true; }   // mientras se dice, sale la tarjeta del hoyo
     const mas = txt => clipsHoyo.length ? '<b>' + txt + '</b>' : dnd + ' · <b>' + txt + '</b>';
     if(hoyo <= 4) L('l-empieza', mas('está todo por decidir'));
+    else if(hoyo >= NH(t)) pasos.push(pasoUltimoHoyo(mas('¡último hoyo!')));
     else if(hoyo >= NH(t) - 3) pasos.push(pasoFinal(mas('¡se decide en los últimos hoyos!')));
-    else if(hoyo >= Math.ceil(NH(t) / 2)) L('l-mitad', mas('segunda mitad de la partida'));
+    else if(hoyo >= Math.ceil(NH(t) / 2)) pasos.push(pasoMitad(mas('segunda mitad de la partida')));
     else C(visitas % 2 ? 'c-eso-es-golf' : 'c-como-un-tiro', mas('la partida está en marcha'));
     // 3. El líder (en puntos si se juega por puntos, en neto si no)
     const l = t[0], k1 = claveNombre(l.n), esPtos = l.esPtos;
@@ -508,7 +525,7 @@
     if(t[1]){
       const dif = esPtos ? l.pts - t[1].pts : t[1].neto - l.neto, k2 = claveNombre(t[1].n);
       const rot2 = '2.º · <b>' + esc(largo(t[1].n)) + '</b> ' + marca(t[1]) + (dif === 0 ? ' · ¡empatados!' : ' · a ' + dif + (esPtos ? (dif === 1 ? ' punto' : ' puntos') : (dif === 1 ? ' golpe' : ' golpes')));
-      if(dif === 0) C('c-empate', rot2);
+      if(dif === 0) pasos.push(pasoEmpate(rot2));
       else { if(k2) L(['l-sigue', k2], rot2); if(dif >= 3) C('c-diferencia', rot2); else if(k2 && dif <= 1 && Math.random() < 0.5) L(['x-lider-e1', k2, 'x-lider-e2'], rot2); }
     }
     // 5. Birdies y hoyos para olvidar
@@ -516,9 +533,11 @@
     if(bir) { const r = (bir.d <= -2 ? 'Águila' : 'Birdie') + ' de <b>' + esc(largo(bir.n)) + '</b> en el hoyo ' + window.etqV(bir.h); pasosBirdie(claveNombre(bir.n), r, bir.d <= -2).forEach(x => pasos.push(x)); }
     // Hoyo malo: apagado en directo hasta tener frases sin nombre (21-dic-2026)
     // 6. Predicción y broma
-    C(visitas % 2 ? 'c-prediccion-greens' : 'c-prediccion-putts', 'La predicción de <b>Curro</b>');
+    pasos.push(azar([Cp('c-prediccion-greens', 'Curro se la juega'), Cp('c-prediccion-putts', 'Curro se la juega'), Cp('r-directo-prediccion-A', 'Curro se la juega'), Cp('r-directo-prediccion-B', 'Curro se la juega')]));
     // (quitada la broma del último: norma de Carlos, 21-dic-2026, nunca se menciona al último)
-    L('l-cierre', 'acgolf <b>TV</b> · seguimos en directo');
+    // Enlace para que la familia lo siga por WhatsApp (una vez por emisión) y cierre distinto cada vez
+    pasos.push(azar([Lp('r-directo-whatsapp-A', 'Comparte esta tele por <b>WhatsApp</b>'), Cp('r-directo-whatsapp-B', 'Comparte esta tele por <b>WhatsApp</b>')]));
+    pasos.push(azar([Lp('l-cierre', 'acgolf <b>TV</b> · seguimos en directo'), Cp('r-directo-cierre-A', 'acgolf <b>TV</b> · seguimos en directo'), Lp('r-directo-cierre-B', 'acgolf <b>TV</b> · seguimos en directo')]));
     return pasos;
   }
 
@@ -548,15 +567,18 @@
     if(ahora.lider && antes.lider && norm(ahora.lider) !== norm(antes.lider) && !ahora.empate){
       const k = claveNombre(ahora.lider), rot = '¡Nuevo líder! · <b>' + esc(largo(ahora.lider)) + '</b> ' + marcaT(t[0]);
       const rotU = ULT + rot;
-      avisos.push({ prio: 1, pasos: pasosLider(k, rotU) });
+      avisos.push({ prio: 1, pasos: pasosCambio(k, rotU) });
     } else if(ahora.empate && !antes.empate){
-      avisos.push({ prio: 2, pasos: [C(['c-empate'], ULT + '¡Empate arriba! · <b>' + esc(largo(t[0].n)) + '</b> y <b>' + esc(largo(t[1].n)) + '</b> ' + marcaT(t[0]))] });
+      avisos.push({ prio: 2, pasos: [pasoEmpate(ULT + '¡Empate arriba! · <b>' + esc(largo(t[0].n)) + '</b> y <b>' + esc(largo(t[1].n)) + '</b> ' + marcaT(t[0]))] });
     }
     const bir = nuevas.filter(x => x.d < 0).sort((a, b) => a.d - b.d)[0];
     if(bir){ const rb = ULT + (bir.d <= -2 ? '¡Águila' : '¡Birdie') + ' de <b>' + esc(largo(bir.n)) + '</b>! · hoyo ' + window.etqV(bir.h); avisos.push({ prio: 3, pasos: pasosBirdie(claveNombre(bir.n), rb, bir.d <= -2) }); }
     const malo = nuevas.filter(x => x.d >= 3).sort((a, b) => b.d - a.d)[0];
     // aviso de hoyo malo apagado (sin nombre y sin burla, 21-dic-2026)
     if(ahora.hoyo >= ahora.n - 3 && antes.hoyo < antes.n - 3) avisos.push({ prio: 4, pasos: [pasoFinal(ULT + 'Hoyo ' + window.etqV(ahora.num) + ' · <b>¡recta final!</b>')] });
+    const mit = Math.ceil(ahora.n / 2);
+    if(ahora.hoyo >= ahora.n && antes.hoyo < ahora.n) avisos.push({ prio: 4, pasos: [pasoUltimoHoyo(ULT + 'Hoyo ' + window.etqV(ahora.num) + ' · <b>¡último hoyo!</b>')] });
+    else if(ahora.hoyo >= mit && antes.hoyo < mit && ahora.hoyo < ahora.n - 3) avisos.push({ prio: 6, pasos: [pasoMitad(ULT + 'Mitad de la partida')] });
     antes = ahora;
     if(avisos.length > 3) avisos = avisos.sort((a, b) => a.prio - b.prio).slice(0, 3);
     siguienteAviso();
@@ -690,7 +712,7 @@
     const nombres = ['Jesus Jimenez Lopez de Lemus', 'Manuel Francisco Felipe Perez', 'Carlos Acedo Dominguez', 'Juan Perez Ruiz'];
     const extra = [[0,0,0,1,0,0,1,0,0,0,0,1,0,0,0,1,0,0], [1,0,1,0,0,1,0,1,0,0,1,0,1,0,0,1,0,1], [1,1,0,1,0,1,1,0,1,1,0,1,0,1,1,0,1,1], [2,1,1,2,0,1,2,1,1,2,1,1,2,0,1,2,1,2]];
     const par = [4,4,3,5,4,4,3,5,4, 4,4,3,5,4,4,3,5,4];
-    const scores = {}; nombres.forEach((n, i) => { scores[i] = {}; for(let h = 1; h <= 18; h++) scores[i][h] = par[h - 1] + extra[i][h - 1]; });
+    const scores = {}; nombres.forEach((n, i) => { scores[i] = {}; for(let h = 1; h <= (parseInt((String(location.hash).match(/tvdemo(\d+)/) || [])[1], 10) || 18); h++) scores[i][h] = par[h - 1] + extra[i][h - 1]; });
     const r = { code: 'DEMO00', course_id: 'hato-verde', course_name: 'Hato Verde', scoring_type: 'stroke', round_name: 'Partida de ejemplo', created_at: new Date().toISOString(),
       match_groups: [{ players: nombres, handicaps: [8, 10, 14, 18], scores, modo: 'individual' }] };
     document.body.classList.add('vv-comp'); EV.pantalla('DEMO00', r);
