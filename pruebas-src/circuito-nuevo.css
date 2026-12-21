@@ -122,3 +122,11 @@ html.in-on #cirPant .ci-edit .ci-bot{ margin-top:8px; width:100%; }
 #lgCampo .ci-nb2.ci-nb-juego{ border-color:#5B8CFF; } #lgCampo .ci-nb2.ci-nb-pronto{ border-color:#8A939B; }
 #lgCampo .ci-fl .ci-ht{ padding:0; text-align:left !important; }
 #lgCampo .ci-fl .ci-ht .ci-hs{ margin-left:0 !important; }
+
+/* Etiqueta junto a cada número del campo: nombre + estado (Carlos, 21-dic) */
+#lgCampo .ci-et{ position:absolute; transform:translateY(-50%); max-width:64%; box-sizing:border-box; padding:3px 7px 4px; border-radius:10px; background:rgba(10,12,16,.80); border:1.5px solid rgba(224,178,74,.6); text-align:left; }
+#lgCampo .ci-et-i{ text-align:right; }
+#lgCampo .ci-et b{ display:block; font:900 13.5px/1.1 Archivo, Arial, sans-serif; color:#F5D27A; overflow-wrap:anywhere; }
+#lgCampo .ci-et span{ display:block; margin-top:1px; font:800 12.5px/1.1 Archivo, Arial, sans-serif; letter-spacing:.03em; color:#fff; }
+#lgCampo .ci-et-fin span{ color:#F5B83D; } #lgCampo .ci-et-juego span{ color:#8DB8FF; } #lgCampo .ci-et-pronto span{ color:#D9DDE3; }
+@media (max-width:340px){ #lgCampo .ci-et{ padding:2px 5px 3px; } #lgCampo .ci-et b{ font-size:12.5px; line-height:1.05; } #lgCampo .ci-et span{ font-size:12px; margin-top:0; } }

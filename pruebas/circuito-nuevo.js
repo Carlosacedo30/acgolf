@@ -390,9 +390,13 @@
     // 21-dic-2026 (Carlos eligió el fondo n.º 4 de Higgsfield): el DIBUJO del campo es una imagen (8 hoyos en zigzag); los números van encima de cada bandera
     // y los DATOS van debajo en letra de verdad de 16-17 px (nunca dentro de la imagen), con el verde y el dorado de la app.
     const BAND = [[61.5, 8.9], [78.8, 18.6], [21.4, 29.5], [76.6, 38.0], [56.4, 48.9], [20.2, 60.5], [80.3, 68.0], [23.7, 80.6]];
-    const ETQ = { fin: 'TERMINADA', juego: 'EN JUEGO', pronto: 'POR JUGAR' };
-    const mapa = items.map((it, i) => { const b = BAND[i] || [50, 50 + i];
-      return '<i class="ci-nb ci-nb-' + it.estado + '" style="left:' + b[0] + '%;top:' + (b[1] + 2.4) + '%">' + it.n + '</i>'; }).join('');
+    const ETQ = { fin: 'TERMINADA', juego: 'EN CURSO', pronto: 'POR JUGAR' };
+    // Carlos (21-dic, 15:08): en el propio campo, junto a cada número, el NOMBRE de la competición y si está TERMINADA, EN CURSO o POR JUGAR.
+    const DY = [0, 0, 0, 0, 0, -3, 2.2, 0];
+    const mapa = items.map((it, i) => { const b = BAND[i] || [50, 50 + i], t = b[1] + 2.4, der = b[0] <= 50, tt = t + (DY[i] || 0);
+      const pos = der ? 'left:calc(' + b[0] + '% + 22px)' : 'right:calc(' + (100 - b[0]) + '% + 22px)';
+      return '<i class="ci-nb ci-nb-' + it.estado + '" style="left:' + b[0] + '%;top:' + t + '%">' + it.n + '</i>'
+        + '<div class="ci-et ci-et-' + it.estado + (der ? '' : ' ci-et-i') + '" style="' + pos + ';top:' + tt + '%"><b>' + esc(it.titulo) + '</b><span>' + ETQ[it.estado] + '</span></div>'; }).join('');
     const filas = items.map(it => '<div class="ci-fl"><i class="ci-nb2 ci-nb-' + it.estado + '">' + it.n + '</i><div class="ci-ht"><div class="ci-htt">' + esc(it.titulo)
       + '</div><i class="ci-hs ci-hs-' + it.estado + '">' + ETQ[it.estado] + '</i>' + (it.fecha ? '<div class="ci-hf">' + esc(it.fecha) + '</div>' : '')
       + it.lineas.map(L => '<div class="ci-hl' + (L.yo ? ' ci-yo' : '') + '">' + esc(L.t) + '</div>').join('') + '</div></div>').join('');
