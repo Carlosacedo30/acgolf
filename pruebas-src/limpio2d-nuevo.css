@@ -205,6 +205,9 @@ html.in-on body #sgPanel .sg-barra{ background:var(--ld-campo); border-color:var
 html.in-on body #sgPanel .sg-barra i, html.in-on body #sgPanel .sg-col i.v, html.in-on body #sgPanel .sg-lv{ background:#C9A54A; }
 html.in-on body #sgPanel .sg-emb-f, html.in-on body #sgPanel .sg-emb-f b, html.in-on body #sgPanel .sg-orig-t b{ color:var(--ld-tx); }
 html.in-on body #sgPanel :is(.sg-emb-f em, .sg-orig-t span, .sg-dia span){ color:var(--ld-suave); }
+/* Seguimiento: lo que va dentro de una tarjeta azul se lee claro (Carlos, 21-dic-2026: salía oscuro sobre oscuro) */
+html.in-on.lm-on body #sgPanel > :is(.sg-emb, .sg-orig, .sg-dias) :is(.sg-emb-f, .sg-emb-f span, .sg-emb-f b, .sg-orig-t b){ color:var(--ld-txc); }
+html.in-on.lm-on body #sgPanel > :is(.sg-emb, .sg-orig, .sg-dias) :is(.sg-emb-f em, .sg-orig-t span, .sg-dia span){ color:var(--ld-suavec); }
 html.in-on body #sgPanel .sg-tabla{ color:var(--ld-tx); }
 html.in-on body #sgPanel .sg-tabla th{ color:var(--ld-suave); border-bottom-color:var(--ld-linea); }
 html.in-on body #sgPanel .sg-tabla td{ border-bottom-color:var(--ld-linea); }
