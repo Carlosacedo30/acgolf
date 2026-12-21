@@ -40,6 +40,7 @@
   let podios = {};     // id del hueco → ['1.º', '2.º'] (en las Ryder: [mejor del equipo A, mejor del equipo B])
   let equiposRyder = {}; // id de la Ryder → [nombre equipo A, nombre equipo B]
   let cargado = false, cargando = false;
+  let nombresVivos = {};   // id del hueco → nombre de la liga o Ryder tal como se puso al organizarla (Carlos, 21-dic-2026)
   let ligasGrupo = [];   // ligas del grupo: [{ code, nombre }] para elegir cuál va en cada hueco
   let normasAbiertas = false;
   let eligiendo = null;  // hueco que el administrador está rellenando
@@ -55,11 +56,13 @@
     const cf = (ins && ins.cfg) || {};
     COMP.forEach(c => {
       Object.assign(c, ORIG[c.id]);
+      if(nombresVivos[c.id]) c.nombre = String(nombresVivos[c.id]).slice(0, 40);
       const e = cf[c.id]; if(!e || (e.tipo !== 'liga' && e.tipo !== 'ryder') || !e.nombre || !e.desde || !e.hasta) return;
       c.tipo = e.tipo; c.nombre = String(e.nombre).slice(0, 40); c.desde = e.desde; c.hasta = e.hasta; c.editado = true;
       c.txt = e.tipo === 'ryder' ? 'El mejor de cada grupo que la juega' : corta(e.desde) + ' a ' + corta(e.hasta) + ' · el mínimo lo marca la propia liga';
     });
   }
+  let hermanoDe = {};   // id del hueco → nombre del grupo hermano cuya liga ocupa ese hueco
   const estado = c => { const h = hoyIso(); return h > c.hasta ? 'fin' : (h >= c.desde ? 'juego' : 'pronto'); };
 
   // ---- Apuntarse al circuito (inscripción) ----
@@ -100,6 +103,16 @@
     return '⛳ CIRCUITO 2027 · Los Iscariotes\n\nAbrimos el circuito del año: 8 competiciones (4 ligas, 2 ligas de Los Gurumelos y 2 Ryder) y una gran final el domingo 5 de diciembre. Cada competición da 2 plazas: ¡los 2 mejores van a la final!\n\n👉 Para estar dentro, entra en la app y pulsa «Apuntarme al circuito»:\n'
       + baseUrl() + '?circuito=' + ins.code + '\n\n📅 Inscripción abierta hasta el ' + (ins.hasta ? larga(ins.hasta) : '2 de enero') + '.\n\nSolo para Los Iscariotes. ¡Os esperamos a todos!';
   }
+  // Mensaje para compartir cómo va el circuito (sin datos de nadie más que los nombres de los clasificados)
+  function mensajeCircuito(){
+    aplicar();
+    const lin = COMP.map((c, i) => {
+      const pod = podios[c.id] || [], est = { fin: 'terminada', juego: 'en juego', pronto: 'por jugar' }[estado(c)];
+      const q = c.tipo === 'ryder' ? pod.filter(Boolean).join(' y ') : pod.filter(Boolean).map((n, k) => (k + 1) + '.º ' + n).join(', ');
+      return (i + 1) + '. ' + c.nombre + ' · ' + est + (q ? ' · ' + q : '');
+    });
+    return '⛳ CIRCUITO 2027 · Los Iscariotes\n\n' + lin.join('\n') + '\n\nLa final: ' + larga(FINAL) + ' · los 16 mejores.\n👉 ' + baseUrl();
+  }
   function bloqueIns(){
     const adm = esAdmin();
     if(!ins){
@@ -123,10 +136,18 @@
     return t;
   }
 
+  // Cliente «hermano»: ligaResultados lee partidas con .from('rounds').select().in('code', …); aquí se piden con las funciones de la base de los grupos hermanos
+  function clienteHermano(client){
+    return {
+      from: () => ({ select: () => ({ in: async (col, codes) => { const r = await client.rpc('circuito_hermano_rondas', { p_codes: codes }); return { data: Array.isArray(r.data) ? r.data : [], error: r.error }; } }) }),
+      rpc: async (fn, args) => { if(fn === 'jugadores_con_cuenta'){ const r = await client.rpc('circuito_hermano_cuentas'); return { data: r.data, error: r.error }; } return client.rpc(fn, args); },
+    };
+  }
+
   // ---- Ryder: el mejor de cada equipo = mejor resultado NETO del día (golpes − hándicap de juego), decidido por Carlos el 19-dic-2026 ----
   async function ryderMejores(client){
     aplicar();
-    const sal = { podios: {}, eq: {}, listas: {} };
+    const sal = { podios: {}, eq: {}, listas: {}, nombres: {} };
     if(!window.acgolfRyder || typeof COURSES === 'undefined' || typeof hcpCampo !== 'function') return sal;
     const { data, error } = await client.from('rounds').select('id, code, match_groups, updated_at').eq('round_name', 'Ryder Cup').order('created_at', { ascending: false }).limit(30);
     if(error || !data) return sal;
@@ -150,6 +171,7 @@
       // Orden de cada equipo: mejor neto; si empatan, hándicap más bajo; si siguen empatados, menos golpes
       const orden = l => l.slice().sort((x, y) => (x.neto - y.neto) || (x.hc - y.hc) || (x.golpes - y.golpes)).map(x => x.nom);
       const LA = orden(lados.a), LB = orden(lados.b);
+      if(r.meta.titulo) sal.nombres[c.id] = r.meta.titulo;
       if(LA.length || LB.length){ sal.listas[c.id] = [LA, LB]; sal.eq[c.id] = [r.meta.nombreA || 'Equipo A', r.meta.nombreB || 'Equipo B']; }
     }
     return sal;
@@ -182,21 +204,27 @@
       const nuevo = {};
       await leerIns(); aplicar();
       const huecoDe = code => { const h = (ins && ins.huecos) || {}; return Object.keys(h).find(k => h[k] === code) || null; };
-      ligasGrupo = [];
-      for(const row of (data || [])){
+      ligasGrupo = []; nombresVivos = {}; hermanoDe = {};
+      // Grupo hermano (Carlos, 21-dic-2026): las ligas de Los Domingueros también cuentan; sus jugadores NO entran en este grupo, solo se leen sus resultados
+      let hermanas = []; try { const hr = await client.rpc('circuito_hermano_ligas'); if(!hr.error && Array.isArray(hr.data)) hermanas = hr.data; } catch(e){}
+      const clienteH = hermanas.length ? clienteHermano(client) : null;
+      const todas = (data || []).map(row => ({ row, cli: null })).concat(hermanas.map(row => ({ row, cli: clienteH, grupo: row.grupo })));
+      for(const { row, cli, grupo } of todas){
         const mg = Array.isArray(row.match_groups) ? row.match_groups : [];
         const meta = ((mg.find(g => g && g.meta) || {}).meta || {}).liga || {};
-        ligasGrupo.push({ code: row.code, nombre: meta.nombre || 'Liga' });
+        ligasGrupo.push({ code: row.code, nombre: meta.nombre || 'Liga', grupo: grupo || '' });
         const hueco = huecoDe(row.code) || meta.circuito; if(!hueco || nuevo[hueco]) continue;
+        if(meta.nombre) nombresVivos[hueco] = meta.nombre;
+        if(grupo) hermanoDe[hueco] = grupo;
         const l = ligaDesdeFila(row);
-        let res = {}; try { res = await ligaResultados(l); } catch(e){ console.error(e); }
+        let res = {}; try { res = await ligaResultados(l, cli || undefined); } catch(e){ console.error(e); }
         const toda = ligaTabla(l, res, l.regla || 'todas');
         // Norma de Carlos (19-dic-2026): en la liga manda su clasificación; si empatan a puntos, pasa el que ha dado menos golpes en total
         const bruto = {}; Object.keys(res).forEach(k => { if(k.charAt(0) === '_' || !Array.isArray(res[k])) return; res[k].forEach(f => { if(f && f.jugador != null) bruto[f.jugador] = (bruto[f.jugador] || 0) + (Number(f.bruto) || 0); }); });
         // Norma de Carlos (21-dic-2026): para optar a plaza vale el «Mínimo para clasificar» de cada liga (f.entra), no un número fijo
         nuevo[hueco] = toda.filter(f => f.entra && f.jugadas > 0).sort((x, y) => (y.puntos - x.puntos) || ((bruto[x.jugador] || 9999) - (bruto[y.jugador] || 9999))).map(f => f.jugador);
       }
-      try { const ry = await ryderMejores(client); Object.assign(nuevo, ry.listas); equiposRyder = ry.eq; } catch(e){ console.error('Circuito: Ryder', e); }
+      try { const ry = await ryderMejores(client); Object.assign(nuevo, ry.listas); equiposRyder = ry.eq; Object.assign(nombresVivos, ry.nombres || {}); } catch(e){ console.error('Circuito: Ryder', e); }
       podios = asignar(nuevo); cargado = true;
     } catch(e){ console.error('Circuito: no se pudo leer las ligas', e); cargado = true; }
     finally { cargando = false; }
@@ -217,7 +245,7 @@
     ['Mínimo en las ligas', 'Para optar a plaza hay que jugar el mínimo de jornadas que se puso al crear cada liga. En las ligas de 6 jornadas cuentan las 5 mejores.'],
     ['Una plaza por persona', 'Quien ya tiene plaza en la final no ocupa otra. La plaza pasa al siguiente de esa competición.'],
     ['Cómo apuntarse', 'Puedes apuntarte al circuito completo (las 8 competiciones) o a cada competición por separado, hasta su fecha límite. Si entras tarde en una liga, las jornadas que no jugaste cuentan 0.'],
-    ['Quién puede', 'Solo Los Iscariotes.']
+    ['Quién puede', 'Los Iscariotes. Las ligas de Los Domingueros, grupo hermano, aportan siempre 2 jugadores a la final.']
   ];
   function normasHtml(){
     return '<div class="ci-sec">NORMAS DEL CIRCUITO</div><div class="ci-lista">' + NORMAS.map((n, i) => '<div class="ci-fila ci-norma"><div class="ci-fh"><b>' + (i + 1) + '. ' + esc(n[0]) + '</b></div><div class="ci-tx">' + esc(n[1]) + '</div></div>').join('') + '</div>';
@@ -238,9 +266,9 @@
       let adm = '';
       if(c.tipo === 'liga' && esAdmin()){
         const code = (ins && ins.huecos && ins.huecos[c.id]) || '', lg = ligasGrupo.find(x => x.code === code);
-        adm = '<div class="ci-lig">' + (lg ? 'Liga: <b>' + esc(lg.nombre) + '</b>' : 'Aún sin liga elegida') + '</div>';
+        adm = '<div class="ci-lig">' + (lg ? 'Liga: <b>' + esc(lg.nombre) + '</b>' + (lg.grupo ? ' · ' + esc(lg.grupo) : '') : 'Aún sin liga elegida') + '</div>';
         if(eligiendo === c.id){
-          adm += '<div class="ci-elige">' + (ligasGrupo.length ? ligasGrupo.map(x => '<button type="button" class="ci-bot ci-fuera" data-liga="' + esc(x.code) + '" data-hueco="' + c.id + '">' + esc(x.nombre) + (x.code === code ? ' ✓' : '') + '</button>').join('') : '<div class="ci-tx">Aún no hay ligas creadas en el grupo.</div>')
+          adm += '<div class="ci-elige">' + (ligasGrupo.length ? ligasGrupo.map(x => '<button type="button" class="ci-bot ci-fuera" data-liga="' + esc(x.code) + '" data-hueco="' + c.id + '">' + esc(x.nombre) + (x.grupo ? ' · ' + esc(x.grupo) : '') + (x.code === code ? ' ✓' : '') + '</button>').join('') : '<div class="ci-tx">Aún no hay ligas creadas en el grupo.</div>')
             + (code ? '<button type="button" class="ci-mini" data-liga="" data-hueco="' + c.id + '">Quitar esta liga del hueco</button>' : '')
             + '<button type="button" class="ci-mini" data-cancelar="1">Cancelar</button></div>';
         } else adm += '<button type="button" class="ci-mini" data-elegir="' + c.id + '">' + (lg ? 'Cambiar liga' : 'Elegir liga') + '</button>';
@@ -259,14 +287,16 @@
         } else adm += '<button type="button" class="ci-mini" data-editar="' + c.id + '">✎ Editar el hoyo</button>';
       }
       let ap = '';
-      if(ins){
+      // Las ligas de Los Domingueros (grupo hermano) dan siempre 2 plazas: nadie de aquí se apunta a ellas
+      const esHermana = /^gur/.test(c.id) && !c.editado;
+      if(ins && !esHermana){
         const lista = (ins.comp && ins.comp[c.id]) || [], yoEstoy = lista.some(n => soyYo(n)), fin = (ins.cierres && ins.cierres[c.id]) || c.cierra || '', abierta = !!fin && hoyIso() <= fin;
         ap = '<div class="ci-apc"><span>' + (yoEstoy ? '✓ Estás apuntado' : (abierta ? 'No estás apuntado' : 'Inscripción cerrada')) + ' · ' + lista.length + ' apuntados</span>'
           + (abierta ? '<button type="button" class="ci-mini" data-comp="' + c.id + '" data-q="' + (yoEstoy ? 1 : 0) + '">' + (yoEstoy ? 'Quitarme' : 'Apuntarme') + '</button>' : '') + '</div>'
           + (abierta ? '<div class="ci-cie">Puedes apuntarte hasta el ' + larga(fin) + '</div>' : '')
           + (esAdmin() ? '<label class="ci-fl">Fecha límite para apuntarse <input type="date" data-cierre="' + c.id + '" value="' + esc(fin) + '" min="' + hoyIso() + '"></label>' : '');
       }
-      return '<div class="ci-fila"><div class="ci-fh"><b>' + esc(c.nombre) + '</b>' + fecha + '</div><div class="ci-tx">' + esc(c.txt) + '</div>' + sub + ap + adm + '</div>';
+      return '<div class="ci-fila"><div class="ci-fh"><b>' + esc(c.nombre) + '</b>' + fecha + '</div><div class="ci-tx">' + esc(c.txt) + '</div>' + (esHermana ? '<div class="ci-tx">Liga de ' + esc(hermanoDe[c.id] || 'Los Domingueros') + ' · grupo hermano · sus 2 primeros van a la final</div>' : '') + sub + ap + adm + '</div>';
     }).join('');
     const tu = yo.length
       ? '<div class="ci-k">TU CIRCUITO</div><div class="ci-g">Ahora tendrías plaza en la final</div><div class="ci-p">' + (yo[0].pos ? 'Vas ' + yo[0].pos + '.º en ' : 'Eres el mejor de tu equipo en ') + esc(yo[0].c.nombre) + '</div>'
@@ -277,6 +307,7 @@
       + bloqueIns()
       + '<div class="ci-sec">LAS 8 COMPETICIONES · 2 PLAZAS CADA UNA</div><div class="ci-lista">' + filas + '</div>'
       + '<button type="button" class="ci-bot ci-fuera" id="ciFinal">Ver la final · 16 plazas</button>'
+      + '<button type="button" class="ci-bot ci-fuera" id="ciCompartir">Compartir el circuito por WhatsApp</button>'
       + '<button type="button" class="ci-bot ci-fuera" id="ciNormas">' + (normasAbiertas ? 'Ocultar las normas' : 'Normas del circuito') + '</button>' + (normasAbiertas ? normasHtml() : '')
       + '<p class="ci-nota">Si alguien se clasifica dos veces, la plaza pasa al siguiente.</p>'
       + '<div class="ci-clas" id="ciClas" hidden></div></div>';
@@ -332,6 +363,7 @@
   caja.addEventListener('click', async ev => {
     if(ev.target.closest('#ciVolver')) cerrar();
     else if(ev.target.closest('#ciFinal')) pintarFinal();
+    else if(ev.target.closest('#ciCompartir')){ const u = 'https://wa.me/?text=' + encodeURIComponent(mensajeCircuito()); if(!window.open(u, '_blank')) location.href = u; }
     else if(ev.target.closest('#ciNormas')){ normasAbiertas = !normasAbiertas; pintar(); }
     else if(ev.target.closest('#ciApuntar')) llamar('circuito_ins_apuntar', { p_quitar: false });
     else if(ev.target.closest('#ciQuitarme')){ if(await acgolfConfirmar('¿Quitarte del circuito?')) llamar('circuito_ins_apuntar', { p_quitar: true }); }
@@ -354,12 +386,12 @@
   const CAMPO_DESDE = '2026-12-26';
   const FORZAR_CAMPO = DEMO || /[?&]campo=1/.test(location.search);
   function campoSvg(items){
-    // items: [{ n, titulo, estado:'fin'|'juego'|'pronto', fecha, lineas:[{t, yo}] }] · el dibujo es siempre el mismo (azar fijo)
-    // Corrección del 21-dic (expertos): letra de 14,5 como mínimo, nada encogido a la fuerza (los nombres largos se parten en 2 líneas), estado con PALABRA, datos en blanco.
+    // items: [{ n, titulo, estado:'fin'|'juego'|'pronto', fecha, lineas:[{t, yo}] }] · el dibujo de cada hoyo es siempre el mismo (azar fijo)
+    // 21-dic-2026 (Carlos: «letra grande, con corrector de diseño»): el texto es HTML de verdad (16-17 px reales en cualquier móvil, se parte solo en líneas
+    // y la fila crece si hace falta); solo el dibujo de cada hoyo es SVG. Estado con PALABRA, datos en blanco, tu nombre en dorado.
     let sem = 7; const rnd = () => { sem = (sem * 16807) % 2147483647; return (sem - 1) / 2147483646; };
     const rr = (a, b) => a + (b - a) * rnd(), pick = l => l[Math.floor(rnd() * l.length)];
-    const top = 64, rh = 120, W = 373, o = [], MAXC = 21;
-    const parte = t => { const w = String(t).split(' '), r = []; let l = ''; w.forEach(x => { if(l && (l + ' ' + x).length > MAXC){ r.push(l); l = x; } else l = l ? l + ' ' + x : x; }); if(l) r.push(l); return r; };
+    const W = 172, H = 120;
     const blob = (cx, cy, rx, ry, fill) => {
       const n = 9, pts = []; for(let i = 0; i < n; i++){ const a = 2 * Math.PI * i / n, r = 1 + rr(-.25, .25); pts.push([cx + rx * r * Math.cos(a), cy + ry * r * Math.sin(a)]); }
       let d = 'M' + ((pts[0][0] + pts[n - 1][0]) / 2).toFixed(1) + ',' + ((pts[0][1] + pts[n - 1][1]) / 2).toFixed(1);
@@ -368,42 +400,33 @@
     };
     const tree = (x, y, k) => '<circle cx="' + x + '" cy="' + (y + 2) + '" r="' + 7 * k + '" fill="#0b2a12"/><circle cx="' + x + '" cy="' + y + '" r="' + 6 * k + '" fill="#1f6b2e"/><circle cx="' + (x - 2) + '" cy="' + (y - 2) + '" r="' + 3 * k + '" fill="#2f8a3f"/>';
     const ANILLO = { fin: '#F5B83D', juego: '#5B8CFF', pronto: '#8A939B' };
-    const ETQ = { fin: ['TERMINADA', '#F5B83D', '#111316'], juego: ['EN JUEGO', '#2F5BD3', '#FFFFFF'], pronto: ['POR JUGAR', '#4A5058', '#FFFFFF'] };
-    const FF = 'Archivo, Arial, sans-serif';
-    items.forEach((it, i) => {
-      const y = top + i * rh, izq = i % 2 === 0, x0 = izq ? 8 : 193, x1 = izq ? 180 : 365, sg = izq ? 1 : -1;
-      const tee = [izq ? x0 + 16 : x1 - 16, y + 62], gr = [izq ? x1 - 24 : x0 + 24, y + 50 + pick([-6, 0, 6])];
-      const m1 = [tee[0] + sg * 40, y + 62 + pick([-26, 26])], m2 = [gr[0] - sg * 38, y + 50 + pick([-22, 22])];
+    const ETQ = { fin: 'TERMINADA', juego: 'EN JUEGO', pronto: 'POR JUGAR' };
+    const hoyo = (it, i) => {
+      const o = [], izq = i % 2 === 0, x0 = 4, x1 = 168, sg = izq ? 1 : -1, y = 0;
+      const tee = [izq ? x0 + 16 : x1 - 16, y + 66], gr = [izq ? x1 - 24 : x0 + 24, y + 54 + pick([-6, 0, 6])];
+      const m1 = [tee[0] + sg * 40, y + 66 + pick([-26, 26])], m2 = [gr[0] - sg * 38, y + 54 + pick([-22, 22])];
       const d = 'M' + tee[0] + ',' + tee[1] + ' C' + m1[0] + ',' + m1[1] + ' ' + m2[0] + ',' + m2[1] + ' ' + gr[0] + ',' + gr[1];
       o.push('<path d="' + d + '" fill="none" stroke="#3E8A33" stroke-width="30" stroke-linecap="round" opacity="' + (it.estado === 'fin' ? '.55' : '.9') + '"/><path d="' + d + '" fill="none" stroke="#56A845" stroke-width="20" stroke-linecap="round" opacity="' + (it.estado === 'fin' ? '.7' : '1') + '"/><path d="' + d + '" fill="none" stroke="#69BB55" stroke-width="9" stroke-linecap="round" opacity=".6"/>');
-      if(i === 2 || i === 5) o.push(blob((x0 + x1) / 2 + rr(-10, 10), y + (i === 2 ? 100 : 16), 26, 10, '#3E7FD0'));
-      for(let k = 0; k < 5; k++) o.push(tree(rr(x0 + 8, x1 - 8).toFixed(1), (pick([y + 12, y + 16, y + 98, y + 102]) + rr(-4, 4)).toFixed(1), pick([.8, 1, 1.15])));
+      if(i === 2 || i === 5) o.push(blob((x0 + x1) / 2 + rr(-10, 10), y + (i === 2 ? 104 : 14), 26, 10, '#3E7FD0'));
+      for(let k = 0; k < 5; k++) o.push(tree(rr(x0 + 8, x1 - 8).toFixed(1), (pick([y + 12, y + 16, y + 102, y + 106]) + rr(-4, 4)).toFixed(1), pick([.8, 1, 1.15])));
       o.push(blob(gr[0] - sg * 14, gr[1] + pick([-17, 17]), 9, 5.5, '#E8D49A'), blob(gr[0] - sg * 18, gr[1] + pick([-15, 15]), 7, 4.5, '#E8D49A'));
       o.push('<circle cx="' + gr[0] + '" cy="' + gr[1] + '" r="17" fill="#8ED16B" stroke="' + ANILLO[it.estado] + '" stroke-width="4"/><line x1="' + gr[0] + '" y1="' + (gr[1] + 4) + '" x2="' + gr[0] + '" y2="' + (gr[1] - 24) + '" stroke="#fff" stroke-width="2"/><path d="M' + gr[0] + ',' + (gr[1] - 24) + ' l14,5 l-14,5z" fill="' + (it.estado === 'fin' ? '#F5B83D' : '#E5484D') + '"/>');
       o.push('<rect x="' + (tee[0] - 9) + '" y="' + (tee[1] - 7) + '" width="18" height="14" rx="3" fill="#A7E08A" stroke="#E0B24A" stroke-width="1.5"/>');
-      o.push('<circle cx="' + tee[0] + '" cy="' + (tee[1] - 28) + '" r="16" fill="#0A0C10" stroke="#E0B24A" stroke-width="2.5"/><text x="' + tee[0] + '" y="' + (tee[1] - 22) + '" text-anchor="middle" font-family="' + FF + '" font-weight="900" font-size="18" fill="#fff">' + it.n + '</text>');
-      // Texto: siempre del mismo lado del dibujo, sin encoger
-      const tx = izq ? 196 : 177, anc = izq ? 'start' : 'end';
-      let ty = y + 20;
-      parte(it.titulo).forEach(l => { o.push('<text x="' + tx + '" y="' + ty + '" text-anchor="' + anc + '" font-family="' + FF + '" font-weight="900" font-size="15" fill="#F5D27A">' + esc(l) + '</text>'); ty += 17; });
-      const e = ETQ[it.estado], ew = e[0].length * 8.6 + 18, ex = izq ? tx : tx - ew;
-      o.push('<rect x="' + ex + '" y="' + (ty - 12) + '" width="' + ew + '" height="19" rx="9.5" fill="' + e[1] + '"/><text x="' + (ex + ew / 2) + '" y="' + (ty + 2) + '" text-anchor="middle" font-family="' + FF + '" font-weight="900" font-size="12.5" fill="' + e[2] + '">' + e[0] + '</text>');
-      ty += 20;
-      if(it.fecha){ o.push('<text x="' + tx + '" y="' + ty + '" text-anchor="' + anc + '" font-family="Arial, sans-serif" font-weight="600" font-size="14.5" fill="#F2F4F5">' + esc(it.fecha) + '</text>'); ty += 17; }
-      it.lineas.forEach(L => parte(L.t).forEach(l => { o.push('<text x="' + tx + '" y="' + ty + '" text-anchor="' + anc + '" font-family="Arial, sans-serif" font-weight="700" font-size="14.5" fill="' + (L.yo ? '#F5B83D' : '#F2F4F5') + '">' + esc(l) + '</text>'); ty += 16; }));
-    });
-    const yy = top + items.length * rh - 8, alto = yy + 74;
-    return '<svg viewBox="0 0 ' + W + ' ' + alto + '" width="100%" role="img" aria-label="Circuito 2027: el campo de 8 hoyos. Toca para ver el detalle" xmlns="http://www.w3.org/2000/svg" style="display:block">'
-      + '<rect x="1.5" y="1.5" width="' + (W - 3) + '" height="' + (alto - 3) + '" rx="20" fill="#1d4a26" stroke="#E0B24A" stroke-width="2.5"/>'
-      + '<path d="M1.5,54 V21.5 a20,20 0 0 1 20,-20 H' + (W - 21.5) + ' a20,20 0 0 1 20,20 V54z" fill="#0f2a4a"/>'
-      + '<text x="22" y="28" font-family="' + FF + '" font-weight="900" font-size="20" fill="#fff" letter-spacing="1.5">CIRCUITO 2027</text>'
-      + '<text x="' + (W - 22) + '" y="28" text-anchor="end" font-family="' + FF + '" font-weight="900" font-size="16" fill="#F5D27A">VER ›</text>'
-      + '<text x="22" y="47" font-family="Arial, sans-serif" font-weight="600" font-size="14" fill="#F2F4F5">8 hoyos · 2 plazas cada uno · 16 a la final</text>'
-      + o.join('')
-      + '<rect x="24" y="' + (yy + 2) + '" width="325" height="58" rx="29" fill="#0f2a4a" stroke="#E0B24A" stroke-width="2.5"/>'
-      + '<line x1="54" y1="' + (yy + 42) + '" x2="54" y2="' + (yy + 14) + '" stroke="#fff" stroke-width="3"/><path d="M54,' + (yy + 14) + ' l24,8 l-24,8z" fill="#E5484D"/>'
-      + '<text x="205" y="' + (yy + 28) + '" text-anchor="middle" font-family="' + FF + '" font-weight="900" font-size="15" fill="#fff">LA FINAL · 5 DIC 2027</text>'
-      + '<text x="205" y="' + (yy + 47) + '" text-anchor="middle" font-family="Arial, sans-serif" font-weight="600" font-size="14" fill="#F5D27A">Los 16 mejores del circuito</text></svg>';
+      o.push('<circle cx="' + tee[0] + '" cy="' + (tee[1] - 28) + '" r="16" fill="#0A0C10" stroke="#E0B24A" stroke-width="2.5"/><text x="' + tee[0] + '" y="' + (tee[1] - 22) + '" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-weight="900" font-size="18" fill="#fff">' + it.n + '</text>');
+      return '<svg class="ci-hd" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">' + o.join('') + '</svg>';
+    };
+    const filas = items.map((it, i) => {
+      const izq = i % 2 === 0;
+      const txt = '<div class="ci-ht"><div class="ci-htt">' + esc(it.titulo) + '</div><i class="ci-hs ci-hs-' + it.estado + '">' + ETQ[it.estado] + '</i>'
+        + (it.fecha ? '<div class="ci-hf">' + esc(it.fecha) + '</div>' : '') + it.lineas.map(L => '<div class="ci-hl' + (L.yo ? ' ci-yo' : '') + '">' + esc(L.t) + '</div>').join('') + '</div>';
+      return '<div class="ci-hy">' + (izq ? hoyo(it, i) + txt : txt + hoyo(it, i)) + '</div>';
+    }).join('');
+    const hechos = Object.keys(podios).reduce((a, k) => a + (podios[k] || []).filter(Boolean).length, 0);
+    const frase = hechos >= 16 ? 'Lola: «Los 16 ya están. ¡A la final!»' : hechos >= 8 ? 'Curro: «Mitad de plazas dadas. Ahora se pone bueno.»' : hechos > 0 ? 'Lola: «Ya hay clasificados. ¡Que no se escape ninguno!»' : 'Curro: «Todo por decidir. ¡A calentar!»';
+    return '<div class="ci-cp" role="img" aria-label="Circuito 2027: el campo de 8 hoyos. Toca para ver el detalle">'
+      + '<div class="ci-cab"><div class="ci-cab1"><b>CIRCUITO 2027</b><span>VER ›</span></div><div class="ci-cab2">8 hoyos · 2 plazas cada uno · 16 a la final</div></div>'
+      + '<div class="ci-hoyos">' + filas + '</div><div class="ci-frase">' + esc(frase) + '</div>'
+      + '<div class="ci-fin2"><svg viewBox="0 0 30 40" width="26" height="34" aria-hidden="true"><line x1="6" y1="36" x2="6" y2="4" stroke="#fff" stroke-width="3"/><path d="M6,4 l20,7 l-20,7z" fill="#E5484D"/></svg><div><b>LA FINAL · 5 DIC 2027</b><span>Los 16 mejores del circuito</span></div></div></div>';
   }
   function campoItems(){
     aplicar();
