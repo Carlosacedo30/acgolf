@@ -40,11 +40,7 @@
     const partido = conv, primeraHora = (conv.times.find((t, i) => (conv.groups[i] || []).length) || '08:40');
     closeConv();
     const liga9 = hoyosDeConv(partido);
-    window.prAbrirDesdePartido({
-      courseId: partido.courseId,
-      grupos,
-      hoyos: salidas,
-      alCrear: async code => {
+    const alCrear = async code => {
         // la partida queda unida al partido (la tarjeta del Inicio pasa a «Partida creada»)
         if(!conv || conv.code !== partido.code){ conv = partido; }
         await convMutate(c => { c.roundCode = code; return null; });
@@ -53,8 +49,9 @@
           try { await initSupabase().from('rounds').update({ created_at: new Date(partido.date + 'T' + primeraHora + ':00').toISOString() }).eq('code', code); } catch(e){}
         }
         if(typeof renderConvHome === 'function') renderConvHome();
-      }
-    });
+    };
+    alCrear.convCode = partido.code; // lo usa partida-unica.js: una sola partida por convocatoria
+    window.prAbrirDesdePartido({ courseId: partido.courseId, grupos, hoyos: salidas, alCrear });
     // Liga de 9 hoyos: la partida sale ya a 9 hoyos y con la media vuelta de la liga
     if(liga9 && liga9.hoyos === 9 && typeof cursoNueve === 'function'){
       prHoyos = 9; window.acgolfMitad = liga9.mitad === 'vuelta' ? 'vuelta' : 'ida';

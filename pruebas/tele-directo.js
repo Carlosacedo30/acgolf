@@ -22,7 +22,7 @@
   const esNueva = k => k.indexOf('x-') === 0 || NUEVOS.indexOf(k) >= 0;
   // Los números de hoyo y sus frases (x-hoyo-a, x-hoyo-b, x-h1…x-h18) viven en la carpeta voz-hoyos/ de la propia web
   const esHoyo = k => /^x-(hoyo-[ab]|h\d+)$/.test(k);
-  const urlVoz = k => esHoyo(k) ? 'voz-hoyos/' + k + '.mp3?v=2' : (esNueva(k) ? VOCES_X : VOCES) + k + '.mp3';
+  const urlVoz = k => /^r-/.test(k) ? 'tele-res/voz/' + k.slice(2) + '.mp3?v=1' : esHoyo(k) ? 'voz-hoyos/' + k + '.mp3?v=2' : (esNueva(k) ? VOCES_X : VOCES) + k + '.mp3';
   // Vídeos nuevos del plató (28-nov-2026): Lola y Curro oficiales juntos en la mesa; la boca se mueve solo cuando suena la voz
   const VIDEOS = { lola: ['tv-mesa-b.mp4?v=1'], curro: ['tv-mesa-curro.mp4?v=1'] };
 
@@ -48,7 +48,7 @@
   // Sin repetir (29-nov, Carlos): se recuerdan las últimas frases usadas (también de una emisión a otra) y siempre sale la que hace más tiempo que no suena.
   // La clave de cada frase no lleva el nombre del jugador: así rota el tipo de frase aunque cambie el nombre.
   let histAz = []; try { histAz = JSON.parse(localStorage.getItem('acgolfTeleHist') || '[]'); if(!Array.isArray(histAz)) histAz = []; } catch(e){ histAz = []; }
-  const sigAz = x => Array.isArray(x) ? x.map(sigAz).join('|') : (x && x.clips ? x.q + ':' + x.clips.filter(c => String(c).indexOf('n-') !== 0).join('+') : String(x));
+  const sigAz = x => Array.isArray(x) ? x.map(sigAz).join('|') : (x && x.clips ? x.q + ':' + (x.clip || '') + x.clips.filter(c => String(c).indexOf('n-') !== 0).join('+') : String(x));
   const azar = l => {
     const sg = l.map(sigAz), ult = sg.map(k => histAz.lastIndexOf(k)), min = Math.min.apply(null, ult);
     const cand = []; ult.forEach((u, i) => { if(u === min) cand.push(i); });
@@ -59,6 +59,10 @@
   };
   const Lp = (clips, rot) => ({ q: 'lola', clips: [].concat(clips).filter(Boolean), rot });
   const Cp = (clips, rot) => ({ q: 'curro', clips: [].concat(clips).filter(Boolean), rot });
+  // Vídeos con la boca ajustada a la voz (21-dic-2026): se ven tal cual, con su propio sonido. Si no se pueden reproducir, suena la frase de siempre (clips).
+  const CLIPS = 'tele-res/';
+  const Lv = (clip, rot, clips) => ({ q: 'lola', clip, clips: [].concat(clips || []).filter(Boolean), rot });
+  const Cv = (clip, rot, clips) => ({ q: 'curro', clip, clips: [].concat(clips || []).filter(Boolean), rot });
   const ULT = '<span class="uh">ÚLTIMA HORA</span>';
   function pasosBirdie(kn, rot, aguila){
     const v = [[Lp('l-birdie', rot), Cp('c-birdie', rot)]];
@@ -321,6 +325,17 @@
     };
     paso(); bocaT = setInterval(paso, 40);
   }
+  function tocarClip(nombre){
+    return new Promise(ok => {
+      const v = document.querySelector('#vvOverlay .vt-mesa video'); if(!v){ ok('error'); return; }
+      let hecho = false; const fin = r => { if(hecho) return; hecho = true; clearTimeout(t); v.onended = null; v.onerror = null; v.loop = true; v.muted = true; ok(r); };
+      const t = setTimeout(() => fin('error'), 12000);
+      pararBoca(); v.loop = false; v.muted = false; v.onended = () => fin('ok'); v.onerror = () => fin('error');
+      v.src = CLIPS + nombre + '.mp4?v=1';
+      try { v.currentTime = 0; } catch(e){}
+      const pr = v.play(); if(pr && pr.then) pr.then(() => {}, () => fin('error'));
+    });
+  }
   function rotulo(html){
     const r = document.querySelector('#vvOverlay .vt-rot'); if(!r) return;
     if(!html){ r.classList.remove('ver'); return; }
@@ -346,7 +361,15 @@
       if(cola !== mia) return;
       rotulo(p.rot || '');
       if(p.hoyo && window.acgolfTeleHoyo){ try { window.acgolfTeleHoyo(true); } catch(e){} }   // tarjeta del hoyo en grande
-      for(const k of p.clips){
+      let clipOk = false;
+      if(p.clip){
+        mesa(p.q);
+        clipOk = (await tocarClip(p.clip)) === 'ok';
+        if(cola !== mia) return;
+        if(clipOk){ suena = true; musica(true, true); }
+        mesa(null);
+      }
+      for(const k of (clipOk ? [] : p.clips)){
         if(cola !== mia) return;
         let s; try { s = await cargar(k); } catch(e){ delete cache[k]; try { s = await cargar(k); } catch(e2){ continue; } }   // si falla la bajada, se reintenta una vez
         if(cola !== mia) return;
@@ -372,25 +395,41 @@
     const marca = x => x.esPtos ? x.pts + ' pts' : signo(x.neto) + ' neto';
     const k = i => t[i] ? claveNombre(t[i].n) : null;
     const pasos = [];
+    const rap = 'acgolf <b>TV</b> · resumen final';
+    // Cada pieza tiene 3 versiones (A, B, C) y sale una distinta cada vez (la que hace más tiempo que no suena). La A lleva vídeo con la boca ajustada.
+    azar([
+      [Cv('ap-a-curro', rap, 'r-apertura-A-curro'), Lv('ap-a-lola', rap, 'r-apertura-A-lola')],
+      [Lp('r-apertura-B-lola', rap), Cp('r-apertura-B-curro', rap)],
+      [Cp('r-apertura-C-curro', rap), Lp('r-apertura-C-lola', rap)]
+    ]).forEach(x => pasos.push(x));
     const r1 = '🏆 <b>Gana ' + esc(largo(t[0].n)) + '</b> · ' + marca(t[0]);
-    pasos.push(Lp(k(0) ? ['x-fin-a1', k(0), 'x-fin-c2'] : [], r1));   // «el podio es tuyo» es para el 1.º (Carlos, 29-nov-2026)   // sin nombre grabado no se dice la frase a medias: solo se enseña
+    // 1.º: frase de antes + nombre + frase de después (3 versiones). Sin nombre grabado no se dice la frase a medias: solo se enseña.
+    pasos.push(Lp(k(0) ? azar([['r-ganador-A-pre', k(0), 'r-ganador-A-post'], ['r-ganador-B-pre', k(0), 'r-ganador-B-post'], ['r-ganador-C-pre', k(0), 'r-ganador-C-post'], ['x-fin-a1', k(0), 'x-fin-c2']]) : [], r1));   // «el podio es tuyo» es para el 1.º (Carlos, 29-nov-2026)
     if(t[1]){
       const r2 = '2.º · <b>' + esc(largo(t[1].n)) + '</b> · ' + marca(t[1]);
-      if(k(1)){ pasos.push(Cp('x-fin-b1', r2)); pasos.push(Lp(k(1), r2)); pasos.push(Cp('x-fin-b2', r2)); }
+      if(k(1)){ const v = azar(['A', 'B', 'C']); pasos.push(Cp('r-segundo-' + v + '-pre', r2)); pasos.push(Lp(k(1), r2)); pasos.push(Cp('r-segundo-' + v + '-post', r2)); }
       else pasos.push(Cp([], r2));
     }
     if(t[2]){
       const r3 = '3.º · <b>' + esc(largo(t[2].n)) + '</b> · ' + marca(t[2]);
-      if(k(2)){ pasos.push(Lp(['x-fin-c1', k(2)], r3)); }
+      if(k(2)){ const v = azar(['A', 'B', 'C']); pasos.push(Lp(['r-tercero-' + v + '-pre', k(2), 'r-tercero-' + v + '-post'], r3)); }
     }
     const pagan = t.length >= 2 ? Math.floor(t.length / 2) : 0;
     if(pagan > 0){
       const nombres = t.slice(t.length - pagan).map(x => '<b>' + esc(largo(x.n)) + '</b>').join(', ');
       const rc = '🍺 Hoy pagan las cervezas: ' + nombres;
-      pasos.push(Cp('x-cerv-a', rc)); pasos.push(Lp('x-cerv-b', rc));
+      azar([
+        [Cv('ce-a-curro', rc, 'r-cervezas-A-curro'), Lv('ce-a-lola', rc, 'r-cervezas-A-lola')],
+        [Lp('r-cervezas-B-lola', rc), Cp('r-cervezas-B-curro', rc)],
+        [Cp('r-cervezas-C-curro', rc), Lp('r-cervezas-C-lola', rc)]
+      ]).forEach(x => pasos.push(x));
     }
     const ra = 'acgolf <b>TV</b> · hasta la próxima';
-    pasos.push(Cp(azar(['x-adios-a', 'x-adios-c']), ra)); pasos.push(Lp('x-adios-b', ra));
+    azar([
+      [Cv('de-a-curro', ra, 'r-despedida-A-curro'), Lv('de-a-lola', ra, 'r-despedida-A-lola')],
+      [Lp('r-despedida-B-lola', ra), Cp('r-despedida-B-curro', ra)],
+      [Cp('r-despedida-C-curro', ra), Lp('r-despedida-C-lola', ra)]
+    ]).forEach(x => pasos.push(x));
     return pasos;
   }
   // Por qué hoyo va cada grupo (según su hoyo de salida; nunca se da por hecho 1→18)
