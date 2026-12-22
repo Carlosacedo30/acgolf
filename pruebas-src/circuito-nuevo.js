@@ -40,6 +40,7 @@
   let podios = {};     // id del hueco → ['1.º', '2.º'] (en las Ryder: [mejor del equipo A, mejor del equipo B])
   let equiposRyder = {}; // id de la Ryder → [nombre equipo A, nombre equipo B]
   let cargado = false, cargando = false;
+  let reales = {};        // id del hueco → { desde, hasta, fin, txt } según las jornadas de la liga enlazada
   let nombresVivos = {};   // id del hueco → nombre de la liga o Ryder tal como se puso al organizarla (Carlos, 21-dic-2026)
   let ligasGrupo = [];   // ligas del grupo: [{ code, nombre }] para elegir cuál va en cada hueco
   let normasAbiertas = false;
@@ -57,13 +58,16 @@
     COMP.forEach(c => {
       Object.assign(c, ORIG[c.id]);
       if(nombresVivos[c.id]) c.nombre = String(nombresVivos[c.id]).slice(0, 40);
-      const e = cf[c.id]; if(!e || (e.tipo !== 'liga' && e.tipo !== 'ryder') || !e.nombre || !e.desde || !e.hasta) return;
+      const rl = reales[c.id];
+      const e = cf[c.id]; if(rl){ c.desde = rl.desde; c.hasta = rl.hasta; c.txt = rl.txt; c.cerradaYa = rl.fin; }
+      else c.cerradaYa = false;
+      if(!e || (e.tipo !== 'liga' && e.tipo !== 'ryder') || !e.nombre || !e.desde || !e.hasta) return;
       c.tipo = e.tipo; c.nombre = String(e.nombre).slice(0, 40); c.desde = e.desde; c.hasta = e.hasta; c.editado = true;
       c.txt = e.tipo === 'ryder' ? 'El mejor de cada grupo que la juega' : corta(e.desde) + ' a ' + corta(e.hasta) + ' · el mínimo lo marca la propia liga';
     });
   }
   let hermanoDe = {};   // id del hueco → nombre del grupo hermano cuya liga ocupa ese hueco
-  const estado = c => { const h = hoyIso(); return h > c.hasta ? 'fin' : (h >= c.desde ? 'juego' : 'pronto'); };
+  const estado = c => { const h = hoyIso(); return c.cerradaYa || h > c.hasta ? 'fin' : (h >= c.desde ? 'juego' : 'pronto'); };
 
   // ---- Apuntarse al circuito (inscripción) ----
   let ins = null;   // { code, cerrada, hasta, players:[nombres] } o null si aún no está abierta
@@ -204,7 +208,7 @@
       const nuevo = {};
       await leerIns(); aplicar();
       const huecoDe = code => { const h = (ins && ins.huecos) || {}; return Object.keys(h).find(k => h[k] === code) || null; };
-      ligasGrupo = []; nombresVivos = {}; hermanoDe = {};
+      ligasGrupo = []; nombresVivos = {}; hermanoDe = {}; reales = {};
       // Grupo hermano (Carlos, 21-dic-2026): las ligas de Los Domingueros también cuentan; sus jugadores NO entran en este grupo, solo se leen sus resultados
       let hermanas = []; try { const hr = await client.rpc('circuito_hermano_ligas'); if(!hr.error && Array.isArray(hr.data)) hermanas = hr.data; } catch(e){}
       const clienteH = hermanas.length ? clienteHermano(client) : null;
@@ -219,9 +223,19 @@
         const l = ligaDesdeFila(row);
         let res = {}; try { res = await ligaResultados(l, cli || undefined); } catch(e){ console.error(e); }
         const toda = ligaTabla(l, res, l.regla || 'todas');
+        // Las fechas del hueco son las de la liga enlazada
+        const js = l.jornadas.slice().sort((a, b) => a.date < b.date ? -1 : 1);
+        if(js.length){
+          // Norma de Carlos (22-dic-2026): al entregarse las tarjetas de la última jornada, la liga queda TERMINADA y salen sus campeones
+          const ult = js[js.length - 1]; let fin = hoyIso() > ult.date;
+          const rc = (res._estado || {})[ligaCodigoJornada(l, ult.n)];
+          if(!fin && rc){ const { data: ce } = await client.rpc('partidas_cerradas', { p_codes: [rc] }); fin = Array.isArray(ce) && ce.includes(rc); }
+          reales[hueco] = { desde: js[0].date, hasta: ult.date, fin, txt: corta(js[0].date) + ' a ' + corta(ult.date) + ' · ' + js.length + ' jornadas' + (l.cuentan ? ' · cuentan ' + l.cuentan : '') };
+        }
         // Norma de Carlos (19-dic-2026): en la liga manda su clasificación; si empatan a puntos, pasa el que ha dado menos golpes en total
         const bruto = {}; Object.keys(res).forEach(k => { if(k.charAt(0) === '_' || !Array.isArray(res[k])) return; res[k].forEach(f => { if(f && f.jugador != null) bruto[f.jugador] = (bruto[f.jugador] || 0) + (Number(f.bruto) || 0); }); });
         // Norma de Carlos (21-dic-2026): para optar a plaza vale el «Mínimo para clasificar» de cada liga (f.entra), no un número fijo
+        if(!reales[hueco] || !reales[hueco].fin) continue;   // los nombres salen solo con la liga terminada
         nuevo[hueco] = toda.filter(f => f.entra && f.jugadas > 0).sort((x, y) => (y.puntos - x.puntos) || ((bruto[x.jugador] || 9999) - (bruto[y.jugador] || 9999))).map(f => f.jugador);
       }
       try { const ry = await ryderMejores(client); Object.assign(nuevo, ry.listas); equiposRyder = ry.eq; Object.assign(nombresVivos, ry.nombres || {}); } catch(e){ console.error('Circuito: Ryder', e); }
