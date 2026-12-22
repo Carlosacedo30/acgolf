@@ -66,6 +66,20 @@
       c.txt = e.tipo === 'ryder' ? 'El mejor de cada grupo que la juega' : corta(e.desde) + ' a ' + corta(e.hasta) + ' · el mínimo lo marca la propia liga';
     });
   }
+  // Norma de Carlos (22-dic-2026): Iscariotes y Domingueros comparten UN circuito; cada grupo restante tiene el suyo y no ve nada de los demás.
+  // Las 8 pruebas salen «Pendiente» y se rellenan al crear y enlazar cada liga o Ryder.
+  let grupo = null;   // { principal, iscariotes, mio, nombres:[...], puede } (función circuito_grupo)
+  const familia = () => DEMO || !!(grupo && grupo.iscariotes);
+  const principal = () => !grupo || grupo.principal !== false;
+  const puede = () => esAdmin() && (!grupo || !!grupo.puede);
+  const nombreCircuito = () => (grupo && grupo.nombres && grupo.nombres.length ? grupo.nombres.join(' y ') : (DEMO ? 'Los Iscariotes' : (grupo && grupo.mio) || 'Tu grupo'));
+  const hecha = c => !!(reales[c.id] || nombresVivos[c.id] || c.editado || (DEMO && podios[c.id]) || (c.id === 'ryder1' && familia()));
+  // Primero las pruebas ya creadas (por fecha) y después las pendientes
+  function pruebas(){
+    aplicar();
+    return COMP.slice().sort((a, b) => hecha(a) && hecha(b) ? (a.desde < b.desde ? -1 : a.desde > b.desde ? 1 : 0) : hecha(b) - hecha(a))
+      .map((c, i) => ({ c, n: i + 1, hecha: hecha(c), titulo: hecha(c) ? c.nombre : 'Prueba ' + (i + 1) }));
+  }
   let hermanoDe = {};   // id del hueco → nombre del grupo hermano cuya liga ocupa ese hueco
   const estado = c => { const h = hoyIso(); return c.cerradaYa || h > c.hasta ? 'fin' : (h >= c.desde ? 'juego' : 'pronto'); };
 
@@ -94,6 +108,7 @@
     }
     if(typeof initSupabase !== 'function') return;
     const c = initSupabase(); if(!c) return;
+    try { const g = await c.rpc('circuito_grupo'); grupo = (!g.error && g.data) || null; } catch(e){ grupo = null; }
     try { const { data } = await c.rpc('circuito_ins_leer'); ins = deFilaIns(data); } catch(e){ console.error(e); }
   }
   async function llamar(fn, args){
@@ -104,21 +119,21 @@
     ins = deFilaIns(data); pintar();
   }
   function mensajeWA(){
-    return '⛳ CIRCUITO 2027 · Los Iscariotes\n\nAbrimos el circuito del año: 8 competiciones (4 ligas, 2 ligas de Los Gurumelos y 2 Ryder) y una gran final el domingo 5 de diciembre. Cada competición da 2 plazas: ¡los 2 mejores van a la final!\n\n👉 Para estar dentro, entra en la app y pulsa «Apuntarme al circuito»:\n'
-      + baseUrl() + '?circuito=' + ins.code + '\n\n📅 Inscripción abierta hasta el ' + (ins.hasta ? larga(ins.hasta) : '2 de enero') + '.\n\nSolo para Los Iscariotes. ¡Os esperamos a todos!';
+    return '⛳ CIRCUITO 2027 · ' + nombreCircuito() + '\n\nAbrimos el circuito del año: 8 pruebas y una gran final el domingo 5 de diciembre. Cada competición da 2 plazas: ¡los 2 mejores van a la final!\n\n👉 Para estar dentro, entra en la app y pulsa «Apuntarme al circuito»:\n'
+      + baseUrl() + '?circuito=' + ins.code + '\n\n📅 Inscripción abierta hasta el ' + (ins.hasta ? larga(ins.hasta) : '2 de enero') + '.\n\n¡Os esperamos a todos!';
   }
   // Mensaje para compartir cómo va el circuito (sin datos de nadie más que los nombres de los clasificados)
   function mensajeCircuito(){
-    aplicar();
-    const lin = COMP.map((c, i) => {
+    const lin = pruebas().map(({ c, n: num, titulo }) => {
       const pod = podios[c.id] || [], est = { fin: 'terminada', juego: 'en juego', pronto: 'por jugar' }[estado(c)];
       const q = c.tipo === 'ryder' ? pod.filter(Boolean).join(' y ') : pod.filter(Boolean).map((n, k) => (k + 1) + '.º ' + n).join(', ');
-      return (i + 1) + '. ' + c.nombre + ' · ' + est + (q ? ' · ' + q : '');
+      return num + '. ' + titulo + ' · ' + (hecha(c) ? est : 'pendiente') + (q ? ' · ' + q : '');
     });
-    return '⛳ CIRCUITO 2027 · Los Iscariotes\n\n' + lin.join('\n') + '\n\nLa final: ' + larga(FINAL) + ' · los 16 mejores.\n👉 ' + baseUrl();
+    return '⛳ CIRCUITO 2027 · ' + nombreCircuito() + '\n\n' + lin.join('\n') + '\n\nLa final: ' + larga(FINAL) + ' · los 16 mejores.\n👉 ' + baseUrl();
   }
   function bloqueIns(){
-    const adm = esAdmin();
+    const adm = puede() && principal();
+    if(!principal()) return '';   // apuntarse se hace desde el grupo principal
     if(!ins){
       return '<div class="ci-tu ci-ins"><div class="ci-k">APUNTARSE AL CIRCUITO</div><div class="ci-g">Inscripción aún no abierta</div>'
         + '<div class="ci-p">' + (adm ? 'Ábrela y manda el enlace por WhatsApp.' : 'La abre el administrador. Cuando mande el enlace, podrás apuntarte.') + '</div>'
@@ -127,7 +142,7 @@
     const cer = insCerrada(), yoEstoy = estoyIns();
     let t = '<div class="ci-tu ci-ins"><div class="ci-k">APUNTARSE AL CIRCUITO</div>';
     t += '<div class="ci-g">' + (cer ? (yoEstoy ? '✓ Estás apuntado' : 'Inscripción cerrada') : (yoEstoy ? '✓ Estás apuntado' : 'Aún no estás apuntado')) + '</div>';
-    t += '<div class="ci-p">' + (cer ? 'La lista está cerrada.' : 'Inscripción abierta hasta el ' + (ins.hasta ? larga(ins.hasta) : '2 de enero') + '. Solo Los Iscariotes.') + '</div>';
+    t += '<div class="ci-p">' + (cer ? 'La lista está cerrada.' : 'Inscripción abierta hasta el ' + (ins.hasta ? larga(ins.hasta) : '2 de enero') + '.') + '</div>';
     if(!cer && !yoEstoy) t += '<button type="button" class="ci-bot" id="ciApuntar">Apuntarme al circuito</button>';
     if(!cer && yoEstoy) t += '<button type="button" class="ci-bot ci-sec2" id="ciQuitarme">Quitarme del circuito</button>';
     if(adm) t += '<button type="button" class="ci-bot ci-sec2" id="ciWa">Mandar por WhatsApp</button>'
@@ -153,7 +168,7 @@
     aplicar();
     const sal = { podios: {}, eq: {}, listas: {}, nombres: {} };
     if(!window.acgolfRyder || typeof COURSES === 'undefined' || typeof hcpCampo !== 'function') return sal;
-    const { data, error } = await client.from('rounds').select('id, code, match_groups, updated_at').eq('round_name', 'Ryder Cup').order('created_at', { ascending: false }).limit(30);
+    const { data, error } = principal() ? await client.from('rounds').select('id, code, match_groups, updated_at').eq('round_name', 'Ryder Cup').order('created_at', { ascending: false }).limit(30) : await client.rpc('circuito_ryder');
     if(error || !data) return sal;
     for(const row of data){
       let r; try { r = window.acgolfRyder.deFila(row); } catch(e){ continue; }
@@ -213,13 +228,15 @@
       let hermanas = []; try { const hr = await client.rpc('circuito_hermano_ligas'); if(!hr.error && Array.isArray(hr.data)) hermanas = hr.data; } catch(e){}
       const clienteH = hermanas.length ? clienteHermano(client) : null;
       const todas = (data || []).map(row => ({ row, cli: null })).concat(hermanas.map(row => ({ row, cli: clienteH, grupo: row.grupo })));
-      for(const { row, cli, grupo } of todas){
+      for(const { row, cli, grupo: deOtro } of todas){
         const mg = Array.isArray(row.match_groups) ? row.match_groups : [];
         const meta = ((mg.find(g => g && g.meta) || {}).meta || {}).liga || {};
-        ligasGrupo.push({ code: row.code, nombre: meta.nombre || 'Liga', grupo: grupo || '' });
+        ligasGrupo.push({ code: row.code, nombre: meta.nombre || 'Liga', grupo: deOtro || '' });
         const hueco = huecoDe(row.code) || meta.circuito; if(!hueco || nuevo[hueco]) continue;
         if(meta.nombre) nombresVivos[hueco] = meta.nombre;
-        if(grupo) hermanoDe[hueco] = grupo;
+        // «Grupo hermano» es siempre el que no es el principal, se mire desde donde se mire
+        const deHermano = principal() ? deOtro : (deOtro ? '' : ((grupo && grupo.mio) || 'Los Domingueros'));
+        if(deHermano) hermanoDe[hueco] = deHermano;
         const l = ligaDesdeFila(row);
         let res = {}; try { res = await ligaResultados(l, cli || undefined); } catch(e){ console.error(e); }
         const toda = ligaTabla(l, res, l.regla || 'todas');
@@ -251,7 +268,7 @@
 
   // Normas escritas del circuito (Carlos, 19-dic-2026). Si cambia una norma, se cambia aquí.
   const NORMAS = [
-    ['Qué es', 'Ocho competiciones de Los Iscariotes: la Liga de Navidad (ya terminada), 3 ligas en 2027, 2 ligas de Los Gurumelos y 2 Ryder Sevilla–Betis. Terminan en una gran final.'],
+    ['Qué es', 'Ocho pruebas (ligas o Ryder) que se van enlazando cuando se crean. Terminan en una gran final.'],
     ['La final', 'Domingo 5 de diciembre de 2027, a golpes y con el hándicap al 95 %.'],
     ['Plazas', 'Cada competición da 2 plazas. En total, 16 plazas para la final.'],
     ['Quién consigue plaza', 'En las ligas, los 2 primeros de la clasificación de la liga. En las Ryder, el mejor de cada equipo por resultado neto (golpes menos hándicap) de ese día.'],
@@ -259,18 +276,18 @@
     ['Mínimo en las ligas', 'Para optar a plaza hay que jugar el mínimo de jornadas que se puso al crear cada liga. En las ligas de 6 jornadas cuentan las 5 mejores.'],
     ['Una plaza por persona', 'Quien ya tiene plaza en la final no ocupa otra. La plaza pasa al siguiente de esa competición.'],
     ['Cómo apuntarse', 'Puedes apuntarte al circuito completo (las 8 competiciones) o a cada competición por separado, hasta su fecha límite. Si entras tarde en una liga, las jornadas que no jugaste cuentan 0.'],
-    ['Quién puede', 'Los Iscariotes. Las ligas de Los Domingueros, grupo hermano, aportan siempre 2 jugadores a la final.']
+    ['Quién puede', 'Los jugadores de este circuito.']
   ];
   function normasHtml(){
-    return '<div class="ci-sec">NORMAS DEL CIRCUITO</div><div class="ci-lista">' + NORMAS.map((n, i) => '<div class="ci-fila ci-norma"><div class="ci-fh"><b>' + (i + 1) + '. ' + esc(n[0]) + '</b></div><div class="ci-tx">' + esc(n[1]) + '</div></div>').join('') + '</div>';
+    return '<div class="ci-sec">NORMAS DEL CIRCUITO</div><div class="ci-lista">' + NORMAS.map(n => n[0] === 'Quién puede' && familia() ? [n[0], 'Los Iscariotes y Los Domingueros. Las ligas de Los Domingueros, grupo hermano, aportan siempre 2 jugadores a la final.'] : n).map((n, i) => '<div class="ci-fila ci-norma"><div class="ci-fh"><b>' + (i + 1) + '. ' + esc(n[0]) + '</b></div><div class="ci-tx">' + esc(n[1]) + '</div></div>').join('') + '</div>';
   }
   function pintar(){
     aplicar();
     const yo = [];
-    const filas = COMP.map(c => {
-      const est = estado(c), pod = podios[c.id] || null;
+    const filas = pruebas().map(({ c, n: num, hecha: ya, titulo }) => {
+      const est = ya ? estado(c) : 'pronto', pod = ya ? (podios[c.id] || null) : null;
       const et = { fin: 'Terminada', juego: 'En juego', pronto: 'Por jugar' }[est];
-      const fecha = c.tipo === 'ryder' ? '<i class="ci-et ci-f">' + corta(c.desde) + '</i>' : '<i class="ci-et ci-' + (est === 'fin' ? 'term' : est) + '">' + et + '</i>';
+      const fecha = !ya ? '<i class="ci-et ci-pronto">Pendiente</i>' : c.tipo === 'ryder' ? '<i class="ci-et ci-f">' + corta(c.desde) + '</i>' : '<i class="ci-et ci-' + (est === 'fin' ? 'term' : est) + '">' + et + '</i>';
       let sub = '';
       if(pod && pod.length){
         const eqs = c.tipo === 'ryder' ? (equiposRyder[c.id] || ['Equipo A', 'Equipo B']) : null;
@@ -278,7 +295,7 @@
         pod.forEach((n, i) => { if(soyYo(n)) yo.push({ c, pos: c.tipo === 'ryder' ? 0 : i + 1 }); });
       } else if(est !== 'pronto' && c.tipo === 'liga') sub = '<div class="ci-pod ci-nada">Aún sin clasificar</div>';
       let adm = '';
-      if(c.tipo === 'liga' && esAdmin()){
+      if(c.tipo === 'liga' && puede()){
         const code = (ins && ins.huecos && ins.huecos[c.id]) || '', lg = ligasGrupo.find(x => x.code === code);
         adm = '<div class="ci-lig">' + (lg ? 'Liga: <b>' + esc(lg.nombre) + '</b>' + (lg.grupo ? ' · ' + esc(lg.grupo) : '') : 'Aún sin liga elegida') + '</div>';
         if(eligiendo === c.id){
@@ -287,9 +304,9 @@
             + '<button type="button" class="ci-mini" data-cancelar="1">Cancelar</button></div>';
         } else adm += '<button type="button" class="ci-mini" data-elegir="' + c.id + '">' + (lg ? 'Cambiar liga' : 'Elegir liga') + '</button>';
       }
-      if(esAdmin()){
+      if(puede()){
         if(editando === c.id && edTmp){
-          adm += '<div class="ci-edit"><div class="ci-ed-t">EDITAR EL HOYO ' + (COMP.indexOf(c) + 1) + '</div>'
+          adm += '<div class="ci-edit"><div class="ci-ed-t">EDITAR LA PRUEBA ' + num + '</div>'
             + '<div class="ci-ed-l">QUÉ COMPETICIÓN ES</div><div class="ci-ed-p"><button type="button" class="ci-pill' + (edTmp.tipo === 'liga' ? ' ci-on' : '') + '" data-edtipo="liga">Liga</button><button type="button" class="ci-pill' + (edTmp.tipo === 'ryder' ? ' ci-on' : '') + '" data-edtipo="ryder">Ryder</button></div>'
             + '<div class="ci-ed-l">NOMBRE EN EL CAMPO</div><input type="text" class="ci-ed-i" id="ciEdNom" maxlength="40" value="' + esc(edTmp.nombre) + '">'
             + '<div class="ci-ed-l">EMPIEZA</div><input type="date" class="ci-ed-i" id="ciEdDesde" value="' + esc(edTmp.desde) + '">'
@@ -302,24 +319,24 @@
       }
       let ap = '';
       // Las ligas de Los Domingueros (grupo hermano) dan siempre 2 plazas: nadie de aquí se apunta a ellas
-      const esHermana = /^gur/.test(c.id) && !c.editado;
-      if(ins && !esHermana){
+      const esHermana = !!hermanoDe[c.id] || (familia() && /^gur/.test(c.id) && !c.editado);
+      if(ins && !esHermana && principal()){
         const lista = (ins.comp && ins.comp[c.id]) || [], yoEstoy = lista.some(n => soyYo(n)), fin = (ins.cierres && ins.cierres[c.id]) || c.cierra || '', abierta = !!fin && hoyIso() <= fin;
         ap = '<div class="ci-apc"><span>' + (yoEstoy ? '✓ Estás apuntado' : (abierta ? 'No estás apuntado' : 'Inscripción cerrada')) + ' · ' + lista.length + ' apuntados</span>'
           + (abierta ? '<button type="button" class="ci-mini" data-comp="' + c.id + '" data-q="' + (yoEstoy ? 1 : 0) + '">' + (yoEstoy ? 'Quitarme' : 'Apuntarme') + '</button>' : '') + '</div>'
           + (abierta ? '<div class="ci-cie">Puedes apuntarte hasta el ' + larga(fin) + '</div>' : '')
-          + (esAdmin() ? '<label class="ci-fl">Fecha límite para apuntarse <input type="date" data-cierre="' + c.id + '" value="' + esc(fin) + '" min="' + hoyIso() + '"></label>' : '');
+          + (puede() ? '<label class="ci-fl">Fecha límite para apuntarse <input type="date" data-cierre="' + c.id + '" value="' + esc(fin) + '" min="' + hoyIso() + '"></label>' : '');
       }
-      return '<div class="ci-fila"><div class="ci-fh"><b>' + esc(c.nombre) + '</b>' + fecha + '</div><div class="ci-tx">' + esc(c.txt) + '</div>' + (esHermana ? '<div class="ci-tx">Liga de ' + esc(hermanoDe[c.id] || 'Los Domingueros') + ' · grupo hermano · sus 2 primeros van a la final</div>' : '') + sub + ap + adm + '</div>';
+      return '<div class="ci-fila"><div class="ci-fh"><b>' + esc(titulo) + '</b>' + fecha + '</div><div class="ci-tx">' + esc(ya ? c.txt : 'Se enlaza cuando se cree la liga o la Ryder') + '</div>' + (esHermana && ya ? '<div class="ci-tx">Liga de ' + esc(hermanoDe[c.id] || 'Los Domingueros') + ' · grupo hermano · sus 2 primeros van a la final</div>' : '') + sub + ap + adm + '</div>';
     }).join('');
     const tu = yo.length
       ? '<div class="ci-k">TU CIRCUITO</div><div class="ci-g">Ahora tendrías plaza en la final</div><div class="ci-p">' + (yo[0].pos ? 'Vas ' + yo[0].pos + '.º en ' : 'Eres el mejor de tu equipo en ') + esc(yo[0].c.nombre) + '</div>'
       : '<div class="ci-k">TU CIRCUITO</div><div class="ci-g">Aún no tienes plaza en la final</div><div class="ci-p">Quedando entre los 2 primeros de una competición, vas a la final. En las ligas hay que jugar el mínimo de jornadas de esa liga.</div>';
     caja.innerHTML = '<div class="ci-in"><button type="button" class="ci-volver" id="ciVolver">‹ Volver</button>'
-      + '<h1 class="ci-t">Circuito 2027</h1><p class="ci-s">Los Iscariotes</p>'
+      + '<h1 class="ci-t">Circuito 2027</h1><p class="ci-s">' + esc(nombreCircuito()) + '</p>'
       + '<div class="ci-tu">' + tu + '<div class="ci-fin">Final: domingo ' + larga(FINAL) + '</div></div>'
       + bloqueIns()
-      + '<div class="ci-sec">LAS 8 COMPETICIONES · 2 PLAZAS CADA UNA</div><div class="ci-lista">' + filas + '</div>'
+      + '<div class="ci-sec">LAS 8 PRUEBAS · 2 PLAZAS CADA UNA</div><div class="ci-lista">' + filas + '</div>'
       + '<button type="button" class="ci-bot ci-fuera" id="ciFinal">Ver la final · 16 plazas</button>'
       + '<button type="button" class="ci-bot ci-fuera" id="ciCompartir">Compartir el circuito por WhatsApp</button>'
       + '<button type="button" class="ci-bot ci-fuera" id="ciNormas">' + (normasAbiertas ? 'Ocultar las normas' : 'Normas del circuito') + '</button>' + (normasAbiertas ? normasHtml() : '')
@@ -328,10 +345,10 @@
   }
   function pintarFinal(){
     const cl = document.getElementById('ciClas'); if(!cl) return;
-    const items = COMP.map(c => {
-      const pod = podios[c.id] || [];
+    const items = pruebas().map(({ c, hecha: ya, titulo }) => {
+      const pod = (ya && podios[c.id]) || [];
       const nom = i => pod[i] ? (soyYo(pod[i]) ? '<b>Tú</b>' : esc(pod[i])) : '<span class="ci-nada">Por decidir</span>';
-      return '<div class="ci-cl"><b>' + esc(c.nombre) + '</b><span>' + nom(0) + '</span><span>' + nom(1) + '</span></div>';
+      return '<div class="ci-cl"><b>' + esc(titulo) + '</b><span>' + nom(0) + '</span><span>' + nom(1) + '</span></div>';
     }).join('');
     cl.innerHTML = '<div class="ci-sec">LOS 16 DE LA FINAL</div><p class="ci-nota">Final a golpes con el hándicap al 95 %.</p>' + items;
     cl.hidden = !cl.hidden;
@@ -352,7 +369,7 @@
   });
   async function guardarHoyo(id, quitar){
     const c = COMP.find(x => x.id === id); if(!c) return;
-    const n = COMP.indexOf(c) + 1;
+    const n = (pruebas().find(x => x.c === c) || {}).n;
     if(!quitar){
       const e = edTmp || {}, nom = String(e.nombre || '').trim();
       if(!nom){ alert('Pon un nombre para el hoyo.'); return; }
@@ -419,19 +436,19 @@
       + '<div class="ci-fin2"><svg viewBox="0 0 30 40" width="26" height="34" aria-hidden="true"><line x1="6" y1="36" x2="6" y2="4" stroke="#fff" stroke-width="3"/><path d="M6,4 l20,7 l-20,7z" fill="#E5484D"/></svg><div><b>LA FINAL · 5 DIC 2027</b><span>Los 16 mejores del circuito</span></div></div></div>';
   }
   function campoItems(){
-    aplicar();
     const anyo = iso => String(iso).slice(0, 4);
-    return COMP.map((c, i) => {
-      const est = estado(c), pod = podios[c.id] || null;
+    return pruebas().map(({ c, n: num, hecha: ya, titulo }) => {
+      const est = ya ? estado(c) : 'pronto', pod = ya ? (podios[c.id] || null) : null;
       const nom = n => !n ? 'Por decidir' : (soyYo(n) ? 'Tú' : n);
       const yo = n => !!n && soyYo(n);
-      const fecha = c.tipo === 'ryder' ? corta(c.desde) + ' ' + anyo(c.desde) : corta(c.desde) + ' – ' + corta(c.hasta) + ' ' + anyo(c.hasta);
+      const fecha = !ya ? '' : c.tipo === 'ryder' ? corta(c.desde) + ' ' + anyo(c.desde) : corta(c.desde) + ' – ' + corta(c.hasta) + ' ' + anyo(c.hasta);
       const lineas = [];
       if(pod && pod.length){
         if(c.tipo === 'ryder'){ const eq = equiposRyder[c.id] || ['Equipo A', 'Equipo B']; lineas.push({ t: eq[0] + ': ' + nom(pod[0]), yo: yo(pod[0]) }, { t: eq[1] + ': ' + nom(pod[1]), yo: yo(pod[1]) }); }
         else { lineas.push({ t: '1.º ' + nom(pod[0]), yo: yo(pod[0]) }); if(pod[1]) lineas.push({ t: '2.º ' + nom(pod[1]), yo: yo(pod[1]) }); }
-      } else lineas.push({ t: c.tipo === 'ryder' ? 'Pasan el mejor de cada equipo' : (est === 'fin' ? 'Aún sin clasificar' : 'Pasan los 2 primeros'), yo: false });
-      return { n: i + 1, titulo: c.nombre.toUpperCase(), estado: est, fecha, lineas };
+      } else if(!ya) lineas.push({ t: 'Pendiente de crear', yo: false });
+      else lineas.push({ t: c.tipo === 'ryder' ? 'Pasan el mejor de cada equipo' : (est === 'fin' ? 'Aún sin clasificar' : 'Pasan los 2 primeros'), yo: false });
+      return { n: num, titulo: titulo.toUpperCase(), estado: est, fecha, lineas };
     });
   }
   function ponerCampo(){
@@ -460,7 +477,7 @@
     if(!tarj){
       tarj = document.createElement('div'); tarj.className = 'lg-card'; tarj.id = 'lgCircuito';
       tarj.innerHTML = '<button type="button" class="lg-row" id="lgCircuitoBtn"><span class="lg-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#E9CF8C" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V4M5 5h11l-2 3.5 2 3.5H5"/></svg></span>'
-      + '<span class="lg-tx"><b>Circuito 2027</b><span>8 competiciones y la final</span></span><i class="lg-fl" aria-hidden="true"></i></button>';
+      + '<span class="lg-tx"><b>Circuito 2027</b><span>8 pruebas y la final</span></span><i class="lg-fl" aria-hidden="true"></i></button>';
       tarj.querySelector('button').addEventListener('click', abrir);
     }
     // Siempre justo debajo de la cabecera (encima del árbol de Navidad y de las ligas)
