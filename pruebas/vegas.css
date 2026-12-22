@@ -7,3 +7,7 @@
 .ve-giro{ font-size:16px; font-weight:700; color:#FF9AA5; }
 .ve-res{ text-align:center; font-size:18px; }
 .ve-tabla th:nth-child(2), .ve-tabla td:nth-child(2){ width:34%; }
+
+/* El buscador de campos se abre por encima de Las Vegas */
+#veOverlay{ z-index:8990; }
+.ve-buscar{ margin-top:10px; }
