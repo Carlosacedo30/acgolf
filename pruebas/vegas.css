@@ -1,0 +1,9 @@
+/* © 2026 Carlos Acedo Domínguez. Todos los derechos reservados. Ver LICENSE. */
+/* Las Vegas usa el diseño de la Americana (americana.css); aquí solo lo que tiene de más */
+.ve-ct{ margin:18px 0 0; }
+.ve-eq{ display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 0 2px; }
+.ve-eq span{ font:800 15px 'Archivo', 'Barlow', sans-serif; letter-spacing:.06em; text-transform:uppercase; color:#E9CF8C; }
+.ve-eq b{ font:900 44px/1 'Archivo', sans-serif; color:#F4F1E8; }
+.ve-giro{ font-size:16px; font-weight:700; color:#FF9AA5; }
+.ve-res{ text-align:center; font-size:18px; }
+.ve-tabla th:nth-child(2), .ve-tabla td:nth-child(2){ width:34%; }
