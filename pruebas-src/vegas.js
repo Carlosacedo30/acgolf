@@ -13,8 +13,8 @@
   const yo = () => (window.miPerfil && window.miPerfil.player_name) || '';
   const soyYo = n => !!yo() && norm(n) === norm(yo());
   const campos = () => typeof COURSES < 'u' ? COURSES : [];
-  const campoDe = id => campos().find(c => c.id === id) || campos().find(c => c.id === 'hato-verde') || campos()[0];
-  const COMPARTIDO = ['campo','cuantos','salida','parejas','hcpModo','giro','birdie','anula','multi','diez','tope','arrastre','cuenta','conExtras','valor','jug','golpes','tocados','eleccion','doble','extras','cerrada','cerradaPor','creador','borrada'];
+  const campoDe = (id, datos) => campos().find(c => c.id === id) || (datos && datos.id === id ? datos : null) || campos().find(c => c.id === 'hato-verde') || campos()[0];
+  const COMPARTIDO = ['campo','campoDatos','cuantos','salida','parejas','hcpModo','giro','birdie','anula','multi','diez','tope','arrastre','cuenta','conExtras','valor','jug','golpes','tocados','eleccion','doble','extras','cerrada','cerradaPor','creador','borrada'];
 
   let grupo = null, p = null, fila = null, canal = null, ov = null, vista = 'lista', borrador = null, lista = [], aviso = '', volverA = 'lista', pidoBorrar = '', pend = 0, cola = Promise.resolve();
 
@@ -81,9 +81,9 @@
   // ---------- Datos de la partida ----------
   function estado(q){
     q = q || p;
-    const campo = campoDe(q.campo), n = q.cuantos === '18' ? 18 : 9, desde = q.cuantos === 'vuelta' ? 9 : 0, ini = n === 18 && Number(q.salida) === 10 ? 9 : 0;
+    const campo = campoDe(q.campo, q.campoDatos), n = q.cuantos === '18' ? 18 : 9, desde = q.cuantos === 'vuelta' ? 9 : 0, ini = n === 18 && Number(q.salida) === 10 ? 9 : 0;
     const reales = []; for(let i = 0; i < n; i++) reales.push(n === 18 ? (ini + i) % 18 : desde + i);
-    const par = reales.map(i => campo.par[i]), si = reales.map(i => Number((campo.hcp || [])[i]) || 99);
+    const par = reales.map(i => campo.par[i % campo.par.length]), si = reales.map(i => Number((campo.hcp || [])[i % campo.par.length]) || 99); // campos de 9 hoyos: se repiten
     const rango = []; si.map((v, i) => i).sort((a, b) => si[a] - si[b] || a - b).forEach((i, k) => { rango[i] = k + 1; });
     const jug = q.jug.map(j => { const h = typeof hcpCampo === 'function' ? hcpCampo(j.hcp, campo) : Math.round(j.hcp || 0); return { nombre:j.nombre, hcp: n === 9 ? Math.round(h / 2) : h }; });
     return Object.assign({}, q, { n, par, rango, reales, campo, jug });
@@ -150,6 +150,7 @@
     const notaPar = b.parejas === 'rotan' ? (cuatro ? 'Cada tercio del partido cambias de compañero.' : 'Cada tercio del partido va solo uno distinto.') : b.parejas === 'hoyo' ? (cuatro ? 'En cada hoyo elegís quién va con quién.' : 'En cada hoyo elegís quién va solo.') : fijas;
     let h = cab('alista') + '<div class="ame-etq">LAS VEGAS</div><h1 class="ame-tit">Nueva partida</h1><p class="ame-p">Las reglas vienen ya puestas. Cambia solo lo que quieras.</p>'
       + tarjeta('Campo', '<select class="ame-sel" data-cambia="campo">' + campos().map(c => '<option value="' + esc(c.id) + '"' + (c.id === b.campo ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('') + '</select>'
+        + '<button type="button" class="ame-sec ame-ancho ve-buscar" data-ve="buscarCampo">🔍 Buscar otro campo</button>'
         + pregunta('', 'cuantos', [['18','18 hoyos'],['ida','9 · ida'],['vuelta','9 · vuelta']]) + (b.cuantos === '18' ? pregunta('¿Por qué hoyo salís?', 'salida', [[1,'Por el 1'],[10,'Por el 10']]) : ''))
       + tarjeta('Jugadores', pregunta('', 'cuantosJug', [[4,'4 · parejas'],[3,'3 · uno solo']], cuatro ? '' : 'El que va solo repite su golpe: un 5 cuenta 55.') + idx.map(selJugador).join(''))
       + tarjeta('Parejas', pregunta('', 'parejas', [['fijas','Fijas'],['rotan','Rotan'],['hoyo','Cada hoyo']], notaPar))
@@ -268,7 +269,8 @@
     const c = initSupabase();
     if(!c){ b.msg = 'No hay conexión. Vuelve a probar.'; return pintar(); }
     const nh = b.cuantos === '18' ? 18 : 9;
-    const q = Object.assign({}, b, { salida: nh === 18 && Number(b.salida) === 10 ? 10 : 1, creador:yo(), jug:nombres.map(n => ({ nombre:n, hcp:hcpDe(n) })), golpes:new Array(nh).fill(null), tocados:Array.from({ length:nh }, () => nombres.map(() => false)), eleccion:{}, doble:{}, extras:{}, cerrada:false });
+    const elegido = campoDe(b.campo);
+    const q = Object.assign({}, b, { campoDatos: elegido.externo ? elegido : null, salida: nh === 18 && Number(b.salida) === 10 ? 10 : 1, creador:yo(), jug:nombres.map(n => ({ nombre:n, hcp:hcpDe(n) })), golpes:new Array(nh).fill(null), tocados:Array.from({ length:nh }, () => nombres.map(() => false)), eleccion:{}, doble:{}, extras:{}, cerrada:false });
     b.msg = 'Creando la partida…'; pintar();
     try{
       const { data, error } = await c.from('rounds').insert({ code:genRoundCode(), course_id:null, course_name:campoDe(b.campo).name, round_name:TAG, scoring_type:'stableford', match_groups:aGrupos(q) }).select(COLS).single();
@@ -294,6 +296,10 @@
     }
     if(k === 'pon'){ borrador[x] = y === 'true' ? true : y === 'false' ? false : /^\d+$/.test(y) && x !== 'cuantos' ? Number(y) : y; borrador.msg = ''; return pintar(); }
     if(k === 'menos' || k === 'mas'){ borrador.valor = Math.max(0, Math.round((borrador.valor + (k === 'mas' ? .05 : -.05)) * 100) / 100); return pintar(); }
+    if(k === 'buscarCampo'){ // el mismo buscador que «Crear partida»
+      if(window.acgolfCampos) window.acgolfCampos.elegir(curso => { borrador.campo = curso.id; borrador.msg = ''; pintar(); }, 'buscar');
+      return;
+    }
     if(k === 'empezar') return empezar();
     if(!p) return;
     if(k === 'revisar'){ p.hoyo = 0; vista = 'hoyo'; pintar(); return subir(); }

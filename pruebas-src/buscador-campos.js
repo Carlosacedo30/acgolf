@@ -293,7 +293,7 @@
   function pintar(){
     const body = $('bcBody'); if(!body) return;
     const nFav = Favoritos.leer().length;
-    const cerrarBtn = $('bcCerrar'); if(cerrarBtn) cerrarBtn.textContent = st.alElegir ? '‹ Volver a crear partida' : '‹ Volver al inicio';
+    const cerrarBtn = $('bcCerrar'); if(cerrarBtn) cerrarBtn.textContent = document.querySelector('#veOverlay:not([hidden])') ? '‹ Volver a Las Vegas' : st.alElegir ? '‹ Volver a crear partida' : '‹ Volver al inicio';
     let h = '<h2 class="bc-titulo">' + (st.alElegir ? 'Elige dónde jugáis' : 'Campos de golf') + '</h2>'
       + '<div class="bc-pestanas" role="tablist">'
       + '<button type="button" role="tab" class="bc-pest' + (st.pestana === 'buscar' ? ' on' : '') + '" aria-selected="' + (st.pestana === 'buscar') + '" data-pest="buscar">Buscar</button>'
