@@ -397,7 +397,7 @@
     if(client){
       try {
         const { data, error } = await client.from('rounds')
-          .select('code, course_name, round_name, match_groups, updated_at')
+          .select('code, course_name, round_name, match_groups, updated_at, created_at')
           .not('course_id', 'is', null)
           .order('updated_at', { ascending: false })
           .limit(15);
@@ -408,6 +408,8 @@
               courseName: r.course_name || '',
               roundName: r.round_name || '',
               date: r.updated_at,
+              // Partida de otro día (creada antes desde un partido): no está «en marcha» hasta 4 horas antes de salir
+              futura: new Date(r.created_at).getTime() > Date.now() + 4 * 3600 * 1000,
               players: (r.match_groups || []).flatMap(g => (g.players || []).filter(Boolean)),
               finished: isRoundFinished(r.match_groups),
             }))

@@ -15,8 +15,13 @@
     const box = document.getElementById('homeEnMarcha');
     if(!box) return;
     const limite = Date.now() - HOME_EN_MARCHA_HORAS * 3600 * 1000;
-    const r = (recent || []).find(x => x.finished === false && x.date && new Date(x.date).getTime() >= limite);
+    const r = (recent || []).find(x => x.finished === false && !x.futura && x.date && new Date(x.date).getTime() >= limite);
     homeEnMarchaCode = r ? r.code : null;
+    // Un partido, una sola tarjeta: con la partida en marcha no sale además su «Hoy juegas»
+    if(window.acgolfEnMarcha !== homeEnMarchaCode){
+      window.acgolfEnMarcha = homeEnMarchaCode;
+      if(typeof renderConvHome === 'function') renderConvHome();
+    }
     if(!r){ box.innerHTML = ''; homeAhoraTitulo(); return; }
     const quien = (r.players || []).map(n => String(n).split(' ')[0]);
     box.innerHTML =

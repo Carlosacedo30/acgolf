@@ -69,7 +69,7 @@
     ordenar();
     const isAdmin = !!getAdminKey();
     convSyncActiva(conv);
-    const lista = convActivas;
+    const lista = convActivas.filter(c => !(c.roundCode && c.roundCode === window.acgolfEnMarcha));
     // Cualquier jugador con cuenta puede organizar un partido con sus amigos
     const puedeOrganizar = isAdmin || !!window.miPerfilId;
     // Cada grupo con SU logo (por su nombre). Si no tiene logo propio, su escudo de grupo.

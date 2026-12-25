@@ -288,7 +288,7 @@
     let cont = document.getElementById('vvExtras');
     if(!cont){ cont = document.createElement('div'); cont.id = 'vvExtras'; box.insertAdjacentElement('afterend', cont); }
     const ahora = Date.now(), lista = recent || [];
-    const enMarcha = lista.filter(x => x.finished === false && x.date && new Date(x.date).getTime() >= ahora - 6 * 3600 * 1000);
+    const enMarcha = lista.filter(x => x.finished === false && !x.futura && x.date && new Date(x.date).getTime() >= ahora - 6 * 3600 * 1000);
     const otras = enMarcha.slice(1);                 // la primera ya la enseña «Partida en marcha»
     const hechas = lista.filter(x => x.finished && x.date && new Date(x.date).getTime() >= ahora - 12 * 3600 * 1000);
     const resumenes = [];
@@ -330,7 +330,7 @@
       const res = orig.apply(this, arguments);
       try {
         const limite = Date.now() - 6 * 3600 * 1000;
-        const r = (recent || []).find(x => x.finished === false && x.date && new Date(x.date).getTime() >= limite);
+        const r = (recent || []).find(x => x.finished === false && !x.futura && x.date && new Date(x.date).getTime() >= limite);
         if(r) ajustarPortada(r);
         extrasPortada(recent);
       } catch(e){}
