@@ -293,8 +293,9 @@
     body.innerHTML = '<button type="button" class="ry-volver" id="ryVolver">‹ Marcador</button><div class="ry-tit">Hoja de salidas</div>'
       + '<p class="ry-p ry-centro">' + esc(fechaLarga(m.date)) + ' · ' + esc(campoDe(m.courseId).name) + '</p>'
       + partidas(ryder).map(p => {
+          const num = 1 + partidas(ryder).filter(q => q.idx[0] < p.idx[0]).length;
           const n = p.idx.reduce((t, i) => t + jugadoresDe(i).length, 0);
-          return '<div class="ry-hs"><div class="ry-hs-t">' + (p.hora ? esc(p.hora) + ' · ' : '') + 'Hoyo ' + p.salida + '</div>'
+          return '<div class="ry-hs"><div class="ry-hs-t">Partida ' + num + ' · ' + (p.hora ? esc(p.hora) + ' · ' : '') + 'Hoyo ' + p.salida + '</div>'
             + p.idx.map(i => { const d = ryder.duelos[i]; return '<div class="ry-hs-f"><span style="--c:' + esc(m.colorA) + '">' + esc(lado(d.a)) + '</span><i>contra</i><span style="--c:' + esc(m.colorB) + '">' + esc(lado(d.b)) + '</span></div>'; }).join('')
             + (n > 4 && admin() ? '<div class="ry-hs-mal">Hay ' + n + ' jugadores a la misma hora y hoyo</div>' : '') + '</div>';
         }).join('');
@@ -830,7 +831,8 @@
           : '')
         + '<div class="ry-msg" id="ryMsg"></div><button type="button" class="ry-btn" id="rySig">Siguiente: emparejar</button>';
     } else {
-      h += '<p class="ry-p">La app ha emparejado por hándicap. Para cambiar a alguien, elígelo en la lista: se intercambia con el que estaba en ese sitio, dentro de la misma modalidad.</p>';
+      h += '<p class="ry-p">La app ha emparejado por hándicap. Los dos partidos de cada <b>Partida</b> salen juntos. Para cambiar a alguien, elígelo en la lista: se intercambia con el que estaba en ese sitio, dentro de la misma modalidad.</p>';
+      let numPartida = 0;
       ORDEN_MODOS.forEach(t => {
         const idx = b.duelos.map((d, i) => i).filter(i => b.duelos[i].tipo === t);
         if(!idx.length) return;
@@ -838,9 +840,14 @@
         const LA = deLado('a'), LB = deLado('b');
         const sel = (i, k, j, lista, color) => '<select class="ry-sel" data-i="' + i + '" data-k="' + k + '" data-j="' + j + '" style="color:' + esc(color) + ';--c:' + esc(color) + '">'
           + lista.map(n => '<option value="' + esc(n) + '"' + (n === b.duelos[i][k][j] ? ' selected' : '') + '>' + esc(corto(n)) + '</option>').join('') + '</select>';
-        h += '<div class="ry-sesion">' + MODOS[t].nombre + '<small>' + MODOS[t].explica + '</small></div><div class="ry-lista">'
-          + idx.map(i => '<div class="ry-par"><div class="ry-par-l">' + b.duelos[i].a.map((n, j) => sel(i, 'a', j, LA, b.colorA)).join('') + '</div>'
-            + '<span class="ry-vs">contra</span><div class="ry-par-l">' + b.duelos[i].b.map((n, j) => sel(i, 'b', j, LB, b.colorB)).join('') + '</div>' + salidaBtns(i, b.duelos[i].salida) + '</div>').join('') + '</div>';
+        const grupos = []; let libres = 0;
+        idx.forEach(i => { const j = b.duelos[i].a.length + b.duelos[i].b.length; if(j > libres){ grupos.push([]); libres = 4; } grupos[grupos.length - 1].push(i); libres -= j; });
+        const hor = horario({ meta: { hora: b.hora }, duelos: b.duelos });
+        h += '<div class="ry-sesion">' + MODOS[t].nombre + '<small>' + MODOS[t].explica + '</small></div>'
+          + grupos.map(g => { const s = b.duelos[g[0]].salida === 10 ? 10 : 1; return '<div class="ry-partida"><div class="ry-partida-t">Partida ' + (++numPartida) + (hor[g[0]].hora ? ' · ' + esc(hor[g[0]].hora) : '') + '</div><div class="ry-lista">'
+            + g.map(i => '<div class="ry-par"><div class="ry-par-l">' + b.duelos[i].a.map((n, j) => sel(i, 'a', j, LA, b.colorA)).join('') + '</div>'
+              + '<span class="ry-vs">contra</span><div class="ry-par-l">' + b.duelos[i].b.map((n, j) => sel(i, 'b', j, LB, b.colorB)).join('') + '</div></div>').join('') + '</div>'
+            + salidaBtns(g.join(','), s) + '</div>'; }).join('');
       });
       if(!b.duelos.length) h += '<p class="ry-aviso">No sale ningún partido: revisa los equipos y las modalidades.</p>';
       if(b.sobran.length) h += '<p class="ry-aviso">Se quedan sin jugar (los equipos no tienen los mismos jugadores): ' + esc(b.sobran.join(' · ')) + '. Vuelve atrás para cuadrarlos si quieres.</p>';
@@ -870,7 +877,7 @@
       const ov = $('ryOverlay'), sc = ov.scrollTop; pintar(); ov.scrollTop = sc;
     });
     body.querySelectorAll('.ry-sal').forEach(x => x.onclick = () => {
-      b.duelos[+x.dataset.i].salida = +x.dataset.h;
+      x.dataset.i.split(',').forEach(i => { b.duelos[+i].salida = +x.dataset.h; });
       const ov = $('ryOverlay'), sc = ov.scrollTop; pintar(); ov.scrollTop = sc;
     });
     body.querySelectorAll('.ry-sel').forEach(s => s.onchange = () => {
