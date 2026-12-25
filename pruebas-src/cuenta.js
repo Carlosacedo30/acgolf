@@ -1918,17 +1918,37 @@
   let recuperando = /type=recovery/.test(location.hash);
   if(client) client.auth.onAuthStateChange(ev => { if(ev === 'PASSWORD_RECOVERY'){ recuperando = true; pantallaNuevaClave(); } });
 
+  // ---------- Entrar sin cobertura: último perfil que contestó el servidor ----------
+  const PERFIL_GUARDADO = 'acgolfPerfilGuardado';
+  const esFalloRed = e => !!e && /failed to fetch|load failed|network|fetch|tiempo de espera|timeout/i.test(String((e && (e.message || e.name)) || e));
+  function perfilGuardado(){
+    try { // solo vale si la sesión sigue en el móvil (al cerrar sesión desaparece)
+      if(!Object.keys(localStorage).some(k => /(^|:)sb-.+-auth-token$/.test(k))) return null;
+      return JSON.parse(localStorage.getItem(PERFIL_GUARDADO));
+    } catch(e){ return null; }
+  }
+  const conLimite = (p, ms) => Promise.race([Promise.resolve(p), new Promise(ok => setTimeout(() => ok({ data: null, error: { message: 'tiempo de espera' } }), ms))]);
+
   (async function arrancar(){
     if(!client){ mostrar(cabecera('Sin conexión', 'No se ha podido conectar. Revisa la cobertura.') + '<button type="button" class="cg-btn" onclick="location.reload()">Reintentar</button>'); return; }
     let session = null, sinCuentaAviso = '';
-    try { ({ data:{ session } } = await client.auth.getSession()); } catch(e){}
+    const copia = perfilGuardado(), espera = navigator.onLine === false ? 1500 : 8000;
+    let falloSesion = null;
+    try {
+      const r = await (copia ? conLimite(client.auth.getSession(), espera) : client.auth.getSession());
+      session = (r && r.data && r.data.session) || null; falloSesion = r && r.error;
+    } catch(e){ falloSesion = e; }
+    if(!session && copia && (esFalloRed(falloSesion) || navigator.onLine === false)) session = { user: { id: copia.uid, email: copia.perfil.email, user_metadata: {} } };
     if(session && session.user && session.user.user_metadata && session.user.user_metadata.nombre) nombreMeta = String(session.user.user_metadata.nombre);
     if(recuperando && session){ pantallaNuevaClave(); return; }
     if(enlaceFallido && !session){ pantallaEnlaceFallido(); return; }
     // Ya no se puede jugar sin registro: una sesión anónima antigua se cierra
     if(session && session.user && session.user.is_anonymous){ try { await client.auth.signOut(); } catch(e){} session = null; sinCuentaAviso = 'Esta app ahora es solo con cuenta. Crea la tuya, es gratis y se hace en un minuto.'; }
     if(!session){ try { localStorage.removeItem('acgolfEsAdmin'); } catch(e){} if(yaEntroAntes() || codigoAdmin()) pantallaEntrar(sinCuentaAviso); else pantallaCrear(sinCuentaAviso); return; }
-    const { data: perfil, error } = await client.rpc('mi_perfil');
+    const mia = copia && copia.uid === session.user.id ? copia : null;
+    let { data: perfil, error } = await (mia ? conLimite(client.rpc('mi_perfil'), espera) : client.rpc('mi_perfil'));
+    if(error && mia && (esFalloRed(error) || navigator.onLine === false)){ perfil = mia.perfil; error = null; }
+    else if(!error && perfil){ try { localStorage.setItem(PERFIL_GUARDADO, JSON.stringify({ uid: session.user.id, perfil })); } catch(e){} }
     if(error){ mostrar(cabecera('Sin conexión', traducir(error)) + '<button type="button" class="cg-btn" onclick="location.reload()">Reintentar</button>'); return; }
     // Cuenta nueva (con Google o con correo): se apunta aquí para que cuente siempre, venga por donde venga
     if(!perfil){ evento('registro'); pantallaCompletar(session.user && session.user.email); return; }

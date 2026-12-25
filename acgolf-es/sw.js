@@ -23,6 +23,14 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if(req.method !== 'GET') return;
   const url = new URL(req.url);
+  // La librería de la base de datos (versión fija): guardada, para que la app abra sin cobertura
+  if(url.hostname === 'cdn.jsdelivr.net' && url.pathname.includes('supabase-js')){
+    e.respondWith(caches.match(req).then(g => g || fetch(req).then(res => {
+      if(res && res.ok){ const copia = res.clone(); caches.open(CACHE).then(c => c.put(req, copia)); }
+      return res;
+    })));
+    return;
+  }
   if(url.origin !== location.origin) return;
 
   // La página: internet con un límite de 2,5 s; si no, la guardada

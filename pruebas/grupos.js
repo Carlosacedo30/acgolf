@@ -76,6 +76,7 @@ function gpPendPoner(id, dato){
 }
 function gpApuntarPendiente(){
   if(!currentRoundId || !gpBase) return; // sin copia del servidor no se sabe qué falta: no tocar lo guardado
+  if(window.acgolfPartidaAlDia) window.acgolfPartidaAlDia(currentRoundId, gpBase);
   const grupos = {};
   gpCambios().forEach(c => {
     Object.keys(c.scores || {}).forEach(p => {
