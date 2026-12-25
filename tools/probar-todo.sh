@@ -12,7 +12,8 @@ servir(){ (cd "$1" && exec python3 -m http.server "$2" >/dev/null 2>&1) & PIDS+=
 pasar(){ local nombre="$1"; shift
   if timeout 200 "$@" > "$TMP/log" 2>&1; then echo "BIEN   $nombre"; else echo "FALLO  $nombre"; grep -E "^(MAL|FALLO)|Error" "$TMP/log" | head -5 | sed 's/^/         /'; fallos=$((fallos+1)); fi; }
 recorrido(){ # $1 = carpeta de la web, $2 = título
-  rm -rf "$TMP/web"; cp -r "$1" "$TMP/web"; cp $T/recorrido/fake.js "$TMP/web/"
+  rm -rf "$TMP/web"; cp -r "$1" "$TMP/web"; cp $T/recorrido/fake.js $T/recorrido/archivo-900.woff2 "$TMP/web/"
+  sed -i 's#</head>#<style>@font-face{font-family:Archivo;font-weight:900;src:url(archivo-900.woff2)}</style></head>#' "$TMP/web/index.html"   # la letra real: sin internet saldría otra más estrecha
   sed -i 's#<script src="https[^"]*supabase-js@[^>]*></script>#<script src="fake.js"></script>#' "$TMP/web/index.html"
   grep -q 'src="fake.js"' "$TMP/web/index.html" || { echo "FALLO  $2: no se pudo poner la base falsa"; fallos=$((fallos+1)); return; }
   servir "$TMP/web" 8901
@@ -20,6 +21,7 @@ recorrido(){ # $1 = carpeta de la web, $2 = título
   pasar "$2: Ryder sin cobertura" node $T/recorrido/ryder-sin-cobertura.js
   pasar "$2: Ryder por el hoyo 10" node $T/recorrido/ryder-hoyo-salida.js
   pasar "$2: Ryder hándicaps, dos móviles y enlace" node $T/recorrido/ryder-avisos.js
+  pasar "$2: Ryder, el Inicio del día" node $T/recorrido/ryder-inicio-dia.js
   pasar "$2: 9 hoyos" node $T/recorrido/nueve-hoyos.js
   kill "${PIDS[-1]}"; wait "${PIDS[-1]}" 2>/dev/null; unset 'PIDS[-1]'; }
 pasar "Las Vegas: cuentas" node $T/las-vegas.js

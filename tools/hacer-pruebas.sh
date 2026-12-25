@@ -1062,7 +1062,7 @@ s = open(p, encoding='utf-8').read()
 assert s.count('</head>') == 1 and s.count('<div class="pr-banda">Pruebas</div>') == 1
 # Letra Playfair Display (cursiva dorada de la fecha y del puesto), cargada igual que Archivo
 s = s.replace('</head>', '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,600&display=swap">\n<link rel="stylesheet" href="inicio-nuevo.css?v=13">\n<link rel="stylesheet" href="jugar-nuevo.css?v=1">\n<link rel="stylesheet" href="liga-nueva.css?v=1">\n<link rel="stylesheet" href="arbol-navidad.css?v=2">\n<link rel="stylesheet" href="cuenta-nueva.css?v=2">\n<link rel="stylesheet" href="cuenta-lista.css?v=3">\n</head>', 1)
-s = s.replace('<div class="pr-banda">Pruebas</div>', '<script src="inicio-nuevo.js?v=7"></script>\n<script src="otros-grupos.js?v=10"></script>\n<script src="jugar-nuevo.js?v=5"></script>\n<script src="liga-nueva.js?v=1"></script>\n<script src="arbol-navidad.js?v=5"></script>\n<script src="cuenta-nueva.js?v=7"></script>\n<div class="pr-banda">Pruebas</div>', 1)
+s = s.replace('<div class="pr-banda">Pruebas</div>', '<script src="inicio-nuevo.js?v=7"></script>\n<script src="otros-grupos.js?v=11"></script>\n<script src="jugar-nuevo.js?v=5"></script>\n<script src="liga-nueva.js?v=1"></script>\n<script src="arbol-navidad.js?v=5"></script>\n<script src="cuenta-nueva.js?v=7"></script>\n<div class="pr-banda">Pruebas</div>', 1)
 open(p, 'w', encoding='utf-8').write(s)
 EOF
 
@@ -1073,7 +1073,7 @@ s = open(p, encoding='utf-8').read()
 assert s.count('</head>') == 1 and s.count('<div class="pr-banda">Pruebas</div>') == 1
 s = s.replace('</head>', '<link rel="stylesheet" href="ryder-inscripcion.css?v=3">\n</head>', 1)
 s = s.replace('<div class="pr-banda">Pruebas</div>', '<script src="ryder-inscripcion.js?v=13"></script>\n<div class="pr-banda">Pruebas</div>', 1)
-s = s.replace('</head>', '<link rel="stylesheet" href="ryder-tele.css?v=3">\n</head>', 1)
+s = s.replace('</head>', '<link rel="stylesheet" href="ryder-tele.css?v=4">\n</head>', 1)
 s = s.replace('<div class="pr-banda">Pruebas</div>', '<script src="ryder-tele.js?v=3"></script>\n<div class="pr-banda">Pruebas</div>', 1)
 s = s.replace('</head>', '<link rel="stylesheet" href="liga-inscripcion.css?v=1">\n</head>', 1)
 s = s.replace('<div class="pr-banda">Pruebas</div>', '<script src="liga-inscripcion.js?v=1"></script>\n<div class="pr-banda">Pruebas</div>', 1)
@@ -1461,7 +1461,7 @@ assert s.count('</head>') == 1 and 'reglas-de-estilo.css' not in s
 s = s.replace('</head>', '<link rel="stylesheet" href="reglas-de-estilo.css?v=1">\n</head>', 1)
 for nom in ['americana.js', 'como-jugue.js', 'limpio-nuevo.js', 'ultima-partida.js']:
     assert nom in s, nom
-    s = re.sub(re.escape(nom) + r'\?v=(\d+)', lambda m, n=nom: n + '?v=' + str(int(m.group(1)) + 30), s)
+    s = re.sub(re.escape(nom) + r'\?v=(\d+)', lambda m, n=nom: n + '?v=' + str(int(m.group(1)) + (31 if n == 'limpio-nuevo.js' else 30)), s)
 open(p, 'w', encoding='utf-8').write(s)
 PYEOF
 
