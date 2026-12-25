@@ -61,6 +61,75 @@ function gpMezclar(remoto){
   matchGroups = res;
 }
 
+// ---------- Golpes apuntados sin cobertura ----------
+// Lo que aún no ha subido se guarda en el móvil, por NOMBRE de jugador (si mientras tanto se quita a alguien,
+// no se escribe en la casilla de otro). Así no se pierde al recargar ni al salir de la partida.
+const GP_PEND = 'acgolfGolpesPendientes';
+const GP_CADUCA = 3 * 24 * 3600 * 1000; // a los 3 días ya no se sube: la partida habrá terminado
+function gpPendLeer(){ try { return JSON.parse(localStorage.getItem(GP_PEND)) || {}; } catch(e){ return {}; } }
+function gpPendPoner(id, dato){
+  try {
+    const todo = gpPendLeer();
+    if(dato) todo[id] = dato; else delete todo[id];
+    localStorage.setItem(GP_PEND, JSON.stringify(todo));
+  } catch(e){}
+}
+function gpApuntarPendiente(){
+  if(!currentRoundId || !gpBase) return; // sin copia del servidor no se sabe qué falta: no tocar lo guardado
+  const grupos = {};
+  gpCambios().forEach(c => {
+    Object.keys(c.scores || {}).forEach(p => {
+      const nombre = (matchGroups[c.gi].players || [])[p];
+      if(nombre) (grupos[c.gi] = grupos[c.gi] || {})[nombre] = c.scores[p];
+    });
+  });
+  gpPendPoner(currentRoundId, Object.keys(grupos).length ? { t: Date.now(), grupos } : null);
+}
+// De nombres a la posición que tiene hoy cada jugador en la partida del servidor
+function gpPendCasillas(remoto, porNombre, gi){
+  const scores = {};
+  Object.keys(porNombre).forEach(nombre => {
+    const p = ((remoto[gi] && remoto[gi].players) || []).indexOf(nombre);
+    if(p >= 0) scores[p] = porNombre[nombre];
+  });
+  return scores;
+}
+
+// Sube lo pendiente de partidas que ya no están abiertas (se salió o se recargó la app)
+let gpEnviando = false;
+async function gpSubirPendientes(){
+  const client = initSupabase();
+  if(!client || gpEnviando || navigator.onLine === false) return;
+  gpEnviando = true;
+  const todo = gpPendLeer();
+  for(const id of Object.keys(todo)){
+    if(id === currentRoundId) continue; // la abierta se sube con su guardado normal
+    const d = todo[id];
+    if(!d || Date.now() - d.t > GP_CADUCA){ gpPendPoner(id, null); continue; }
+    try {
+      const { data, error } = await client.from('rounds').select('match_groups').eq('id', id).maybeSingle();
+      if(error) throw error;
+      if(data){
+        const remoto = normalizeMatchGroups(data.match_groups);
+        for(const gi of Object.keys(d.grupos)){
+          const scores = gpPendCasillas(remoto, d.grupos[gi], +gi);
+          if(!Object.keys(scores).length) continue;
+          const r = await client.rpc('save_round_group', { p_id: id, p_group: +gi, p_players: null, p_handicaps: null, p_scores: scores });
+          if(r.error) throw r.error;
+        }
+      }
+      const ahora = gpPendLeer()[id];
+      if(ahora && ahora.t === d.t) gpPendPoner(id, null);
+    } catch(e){
+      if(/cerrada|entregada|ya no se puede/i.test(String((e && e.message) || e))){
+        gpPendPoner(id, null);
+        if(window.acgolfAvisoCerrada) window.acgolfAvisoCerrada();
+      }
+    }
+  }
+  gpEnviando = false;
+}
+
 // Vuelve a pintar el grupo que se está viendo
 function gpPintar(){
   const g = matchGroups[activeGroup] || matchGroups[0];
@@ -117,6 +186,7 @@ async function gpSubir(){
         Object.keys(c.scores).forEach(p => { b.scores[p] = Object.assign({}, b.scores[p] || {}, c.scores[p]); });
       }
     }
+    gpApuntarPendiente(); // lo ya subido sale de la lista de pendientes
     setSyncStatus('live');
   } catch(e){
     console.error('No se pudo guardar la partida', e);
@@ -134,6 +204,7 @@ function saveRoundState(){
   matchGroups[activeGroup].scores = collectGroupScores();
   saveLocalBackup();
   if(!currentRoundId) return;
+  gpApuntarPendiente();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(gpSubir, 600);
 }
@@ -170,7 +241,20 @@ function subscribeToRound(id){
   joinSharedRound = async function(){
     gpBase = null;
     const r = await unirse.apply(this, arguments);
-    if(r && r.ok) gpBase = gpClon(matchGroups);
+    if(r && r.ok){
+      const pend = gpPendLeer()[currentRoundId];
+      gpBase = gpClon(matchGroups);
+      if(pend){ // había golpes sin subir de esta partida: se recuperan y se suben
+        Object.keys(pend.grupos).forEach(gi => {
+          const g = matchGroups[gi]; if(!g) return;
+          const casillas = gpPendCasillas(matchGroups, pend.grupos[gi], +gi);
+          g.scores = g.scores || {};
+          Object.keys(casillas).forEach(p => { g.scores[p] = Object.assign({}, g.scores[p] || {}, casillas[p]); });
+        });
+        gpPintar();
+        gpSubir();
+      }
+    }
     return r;
   };
   leaveCurrentRound = function(){ gpBase = null; return salir.apply(this, arguments); };
@@ -178,7 +262,10 @@ function subscribeToRound(id){
 
 // Al volver a la app (pantalla encendida) o recuperar internet: ponerse al día y subir lo pendiente
 document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && currentRoundId) gpRecargar().then(()=> gpSubir()); });
-window.addEventListener('online', ()=>{ if(currentRoundId) gpRecargar().then(()=> gpSubir()); });
+window.addEventListener('online', ()=>{ if(currentRoundId) gpRecargar().then(()=> gpSubir()); gpSubirPendientes(); });
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) gpSubirPendientes(); });
+setTimeout(gpSubirPendientes, 4000);      // al abrir la app
+setInterval(gpSubirPendientes, 30000);    // y de vez en cuando, mientras quede algo
 
 // Hándicaps de otras partidas abiertas: tocar solo los grupos que cambian, nunca los golpes
 async function syncOpenRoundsHandicaps(){
