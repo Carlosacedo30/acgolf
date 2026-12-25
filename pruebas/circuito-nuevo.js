@@ -94,8 +94,6 @@
     const g = mg.find(x => x && x.meta) || {}, m = g.meta || {};
     return { code: row.code, huecos: (m.huecos && typeof m.huecos === 'object') ? m.huecos : {}, comp: (m.comp && typeof m.comp === 'object') ? m.comp : {}, cierres: (m.cierres && typeof m.cierres === 'object') ? m.cierres : {}, cfg: (m.cfg && typeof m.cfg === 'object') ? m.cfg : {}, cerrada: !!m.cerrada, hasta: m.hasta || '', players: Array.isArray(g.players) ? g.players.slice() : [] };
   }
-  const insCerrada = () => !!ins && (ins.cerrada || (ins.hasta && hoyIso() > ins.hasta));
-  const estoyIns = () => !!ins && ins.players.some(n => soyYo(n));
   async function leerIns(){
     if(DEMO){
       const q = (location.search.match(/[?&]ins=(\w+)/) || [])[1] || 'pend';
@@ -118,43 +116,16 @@
     if(error){ alert(String(error.message || 'No se pudo hacer.').replace(/^.*?:\s*/, '')); return; }
     ins = deFilaIns(data); pintar();
   }
-  function mensajeWA(){
-    return '⛳ CIRCUITO 2027 · ' + nombreCircuito() + '\n\nAbrimos el circuito del año: 8 pruebas y una gran final el domingo 5 de diciembre. Cada competición da 2 plazas: ¡los 2 mejores van a la final!\n\n👉 Para estar dentro, entra en la app y pulsa «Apuntarme al circuito»:\n'
-      + baseUrl() + '?circuito=' + ins.code + '\n\n📅 Inscripción abierta hasta el ' + (ins.hasta ? larga(ins.hasta) : '2 de enero') + '.\n\n¡Os esperamos a todos!';
-  }
   // Mensaje para compartir cómo va el circuito (sin datos de nadie más que los nombres de los clasificados)
   function mensajeCircuito(){
     const lin = pruebas().map(({ c, n: num, titulo }) => {
       const pod = podios[c.id] || [], est = { fin: 'terminada', juego: 'en juego', pronto: 'por jugar' }[estado(c)];
       const q = c.tipo === 'ryder' ? pod.filter(Boolean).join(' y ') : pod.filter(Boolean).map((n, k) => (k + 1) + '.º ' + n).join(', ');
-      return num + '. ' + titulo + ' · ' + (hecha(c) ? est : 'pendiente') + (q ? ' · ' + q : '');
+      const dia = c.tipo === 'ryder' && estado(c) !== 'fin' ? ' el ' + larga(c.desde) : '';
+      return num + '. ' + titulo + ' · ' + (hecha(c) ? est + dia : 'sin crear') + (q ? ' · ' + (estado(c) === 'fin' ? '' : 'de momento ') + q : '');
     });
     return '⛳ CIRCUITO 2027 · ' + nombreCircuito() + '\n\n' + lin.join('\n') + '\n\nLa final: ' + larga(FINAL) + ' · los 16 mejores.\n👉 ' + baseUrl();
   }
-  function bloqueIns(){
-    const adm = puede() && principal();
-    if(!principal()) return '';   // apuntarse se hace desde el grupo principal
-    if(!ins){
-      return '<div class="ci-tu ci-ins"><div class="ci-k">APUNTARSE AL CIRCUITO</div><div class="ci-g">Inscripción aún no abierta</div>'
-        + '<div class="ci-p">' + (adm ? 'Ábrela y manda el enlace por WhatsApp.' : 'La abre el administrador. Cuando mande el enlace, podrás apuntarte.') + '</div>'
-        + (adm ? '<button type="button" class="ci-bot" id="ciAbrirIns">Abrir la inscripción</button>' : '') + '</div>';
-    }
-    const cer = insCerrada(), yoEstoy = estoyIns();
-    let t = '<div class="ci-tu ci-ins"><div class="ci-k">APUNTARSE AL CIRCUITO</div>';
-    t += '<div class="ci-g">' + (cer ? (yoEstoy ? '✓ Estás apuntado' : 'Inscripción cerrada') : (yoEstoy ? '✓ Estás apuntado' : 'Aún no estás apuntado')) + '</div>';
-    t += '<div class="ci-p">' + (cer ? 'La lista está cerrada.' : 'Inscripción abierta hasta el ' + (ins.hasta ? larga(ins.hasta) : '2 de enero') + '.') + '</div>';
-    if(!cer && !yoEstoy) t += '<button type="button" class="ci-bot" id="ciApuntar">Apuntarme al circuito</button>';
-    if(!cer && yoEstoy) t += '<button type="button" class="ci-bot ci-sec2" id="ciQuitarme">Quitarme del circuito</button>';
-    if(adm) t += '<button type="button" class="ci-bot ci-sec2" id="ciWa">Mandar por WhatsApp</button>'
-      + '<button type="button" class="ci-bot ci-sec2" id="' + (cer ? 'ciReabrir' : 'ciCerrarIns') + '">' + (cer ? 'Abrir la lista otra vez' : 'Cerrar la lista') + '</button>';
-    t += '</div>';
-    t += '<div class="ci-sec">APUNTADOS · ' + ins.players.length + '</div><div class="ci-lista">'
-      + (ins.players.length ? ins.players.map(n => '<div class="ci-fila ci-ap"><div class="ci-fh"><b>' + esc(n) + (soyYo(n) ? ' <i class="ci-et ci-f">Tú</i>' : '') + '</b>'
-        + (adm ? '<button type="button" class="ci-mini" data-quitar="' + esc(n) + '">Quitar</button>' : '') + '</div></div>').join('')
-        : '<div class="ci-fila"><div class="ci-tx">Todavía no hay nadie apuntado.</div></div>') + '</div>';
-    return t;
-  }
-
   // Cliente «hermano»: ligaResultados lee partidas con .from('rounds').select().in('code', …); aquí se piden con las funciones de la base de los grupos hermanos
   function clienteHermano(client){
     return {
@@ -209,9 +180,15 @@
     return sal;
   }
 
-  async function cargar(){
-    if(cargando) return; cargando = true;
+  let enCurso = null, fallo = false;
+  function cargar(){
+    if(!enCurso) enCurso = leerTodo().finally(() => { enCurso = null; });
+    return enCurso;
+  }
+  async function leerTodo(){
+    cargando = true;
     try {
+      fallo = false;
       if(DEMO){ ligasGrupo = [{ code: 'A1', nombre: 'Liga de Navidad' }, { code: 'A2', nombre: 'Los Gurumelos 1' }]; podios = JSON.parse(JSON.stringify(DEMO_PODIO)); equiposRyder = JSON.parse(JSON.stringify(DEMO_EQ)); cargado = true; return; }
       if(typeof initSupabase !== 'function' || typeof ligaDesdeFila !== 'function') return;
       const client = initSupabase(); if(!client) return;
@@ -257,7 +234,7 @@
       }
       try { const ry = await ryderMejores(client); Object.assign(nuevo, ry.listas); equiposRyder = ry.eq; Object.assign(nombresVivos, ry.nombres || {}); } catch(e){ console.error('Circuito: Ryder', e); }
       podios = asignar(nuevo); cargado = true;
-    } catch(e){ console.error('Circuito: no se pudo leer las ligas', e); cargado = true; }
+    } catch(e){ console.error('Circuito: no se pudo leer las ligas', e); fallo = true; }
     finally { cargando = false; }
   }
 
@@ -275,27 +252,37 @@
     ['Si hay empate', 'En las ligas pasa el que haya dado menos golpes en total. En las Ryder, el que tenga el hándicap más bajo y, si siguen empatados, el que haya dado menos golpes.'],
     ['Mínimo en las ligas', 'Para optar a plaza hay que jugar el mínimo de jornadas que se puso al crear cada liga. En las ligas de 6 jornadas cuentan las 5 mejores.'],
     ['Una plaza por persona', 'Quien ya tiene plaza en la final no ocupa otra. La plaza pasa al siguiente de esa competición.'],
-    ['Cómo apuntarse', 'Puedes apuntarte al circuito completo (las 8 competiciones) o a cada competición por separado, hasta su fecha límite. Si entras tarde en una liga, las jornadas que no jugaste cuentan 0.'],
+    ['Cómo apuntarse', 'No hay que apuntarse al circuito: te apuntas a cada liga o Ryder cuando su organizador abre la inscripción en su grupo. Si entras tarde en una liga, las jornadas que no jugaste cuentan 0.'],
     ['Quién puede', 'Los jugadores de este circuito.']
   ];
   function normasHtml(){
     return '<div class="ci-sec">NORMAS DEL CIRCUITO</div><div class="ci-lista">' + NORMAS.map(n => n[0] === 'Quién puede' && familia() ? [n[0], 'Los Iscariotes y Los Domingueros. Las ligas de Los Domingueros, grupo hermano, aportan siempre 2 jugadores a la final.'] : n).map((n, i) => '<div class="ci-fila ci-norma"><div class="ci-fh"><b>' + (i + 1) + '. ' + esc(n[0]) + '</b></div><div class="ci-tx">' + esc(n[1]) + '</div></div>').join('') + '</div>';
   }
+  const DIA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  const conDia = iso => 'el ' + DIA[new Date(iso + 'T12:00:00').getDay()] + ' ' + larga(iso);
+  function cuando(c, ya, est){
+    if(!ya) return familia() ? 'Fechas previstas: ' + (c.desde === c.hasta ? corta(c.desde) : corta(c.desde) + ' a ' + corta(c.hasta)) + '.' : 'Se enlaza cuando se cree la liga o la Ryder.';
+    if(c.tipo === 'ryder') return (est === 'fin' ? 'Se jugó ' : 'Se juega ') + conDia(c.desde) + '.';
+    return c.txt;
+  }
+  let gestion = false;   // los botones del administrador salen solo al pulsar «Gestionar el circuito»
   function pintar(){
     aplicar();
-    const yo = [];
+    const yo = [], conPlaza = [];
     const filas = pruebas().map(({ c, n: num, hecha: ya, titulo }) => {
       const est = ya ? estado(c) : 'pronto', pod = ya ? (podios[c.id] || null) : null;
       const et = { fin: 'Terminada', juego: 'En juego', pronto: 'Por jugar' }[est];
-      const fecha = !ya ? '<i class="ci-et ci-pronto">Pendiente</i>' : c.tipo === 'ryder' ? '<i class="ci-et ci-f">' + corta(c.desde) + '</i>' : '<i class="ci-et ci-' + (est === 'fin' ? 'term' : est) + '">' + et + '</i>';
+      const fecha = !ya ? '<i class="ci-et ci-pronto">Sin crear</i>' : '<i class="ci-et ci-' + (est === 'fin' ? 'term' : est) + '">' + et + '</i>';
       let sub = '';
-      if(pod && pod.length){
-        const eqs = c.tipo === 'ryder' ? (equiposRyder[c.id] || ['Equipo A', 'Equipo B']) : null;
-        sub = '<div class="ci-pod">' + pod.map((n, i) => (eqs ? esc(eqs[i]) + ': ' : (i + 1) + '.º ') + (!n ? '<span class="ci-nada">Por decidir</span>' : (soyYo(n) ? '<b>Tú</b>' : esc(n)))).join(' · ') + '</div>';
-        pod.forEach((n, i) => { if(soyYo(n)) yo.push({ c, pos: c.tipo === 'ryder' ? 0 : i + 1 }); });
-      } else if(est !== 'pronto' && c.tipo === 'liga') sub = '<div class="ci-pod ci-nada">Aún sin clasificar</div>';
+      const eqs = c.tipo === 'ryder' ? (equiposRyder[c.id] || ['Equipo A', 'Equipo B']) : null;
+      if(pod && pod.some(Boolean)){
+        sub = '<div class="ci-pq">' + (est === 'fin' ? 'Con plaza en la final:' : 'Si acabara ahora, pasarían:') + '</div>'
+          + '<div class="ci-pod">' + pod.map((n, i) => (eqs ? esc(eqs[i]) + ': ' : (i + 1) + '.º ') + (!n ? '<span class="ci-nada">Por decidir</span>' : (soyYo(n) ? '<b>' + esc(n) + '</b>' : esc(n)))).join('<br>') + '</div>';
+        pod.forEach((n, i) => { if(!n) return; const d = { c, n, titulo, fin: est === 'fin', pos: c.tipo === 'ryder' ? 0 : i + 1 }; if(d.fin && !conPlaza.some(x => norm(x.n) === norm(n))) conPlaza.push(d); if(soyYo(n)) yo.push(d); });
+      } else if(est === 'fin') sub = '<div class="ci-pq">Terminada, aún sin clasificados.</div>';
+      else sub = '<div class="ci-pq">' + (c.tipo === 'ryder' ? 'Pasa a la final el mejor de cada equipo' : 'Pasan a la final los 2 primeros') + (ya ? '. Se sabrá al terminar.' : '.') + '</div>';
       let adm = '';
-      if(c.tipo === 'liga' && puede()){
+      if(c.tipo === 'liga' && puede() && gestion){
         const code = (ins && ins.huecos && ins.huecos[c.id]) || '', lg = ligasGrupo.find(x => x.code === code);
         adm = '<div class="ci-lig">' + (lg ? 'Liga: <b>' + esc(lg.nombre) + '</b>' + (lg.grupo ? ' · ' + esc(lg.grupo) : '') : 'Aún sin liga elegida') + '</div>';
         if(eligiendo === c.id){
@@ -304,54 +291,43 @@
             + '<button type="button" class="ci-mini" data-cancelar="1">Cancelar</button></div>';
         } else adm += '<button type="button" class="ci-mini" data-elegir="' + c.id + '">' + (lg ? 'Cambiar liga' : 'Elegir liga') + '</button>';
       }
-      if(puede()){
+      if(puede() && gestion){
         if(editando === c.id && edTmp){
           adm += '<div class="ci-edit"><div class="ci-ed-t">EDITAR LA PRUEBA ' + num + '</div>'
             + '<div class="ci-ed-l">QUÉ COMPETICIÓN ES</div><div class="ci-ed-p"><button type="button" class="ci-pill' + (edTmp.tipo === 'liga' ? ' ci-on' : '') + '" data-edtipo="liga">Liga</button><button type="button" class="ci-pill' + (edTmp.tipo === 'ryder' ? ' ci-on' : '') + '" data-edtipo="ryder">Ryder</button></div>'
             + '<div class="ci-ed-l">NOMBRE EN EL CAMPO</div><input type="text" class="ci-ed-i" id="ciEdNom" maxlength="40" value="' + esc(edTmp.nombre) + '">'
             + '<div class="ci-ed-l">EMPIEZA</div><input type="date" class="ci-ed-i" id="ciEdDesde" value="' + esc(edTmp.desde) + '">'
             + '<div class="ci-ed-l">TERMINA</div><input type="date" class="ci-ed-i" id="ciEdHasta" value="' + esc(edTmp.hasta) + '">'
-            + '<div class="ci-tx">Los apuntados y las plazas se mantienen. Hasta que no pulses Guardar no cambia nada.</div>'
+            + '<div class="ci-tx">Hasta que no pulses Guardar no cambia nada.</div>'
             + '<button type="button" class="ci-bot" data-edguardar="' + c.id + '">Guardar el hoyo</button>'
             + (c.editado ? '<button type="button" class="ci-bot ci-fuera" data-edquitar="' + c.id + '">Volver a lo de siempre</button>' : '')
             + '<button type="button" class="ci-bot ci-fuera" data-edcancel="1">Cancelar</button></div>';
         } else adm += '<button type="button" class="ci-mini" data-editar="' + c.id + '">✎ Editar el hoyo</button>';
       }
-      let ap = '';
-      // Las ligas de Los Domingueros (grupo hermano) dan siempre 2 plazas: nadie de aquí se apunta a ellas
       const esHermana = !!hermanoDe[c.id] || (familia() && /^gur/.test(c.id) && !c.editado);
-      if(ins && !esHermana && principal()){
-        const lista = (ins.comp && ins.comp[c.id]) || [], yoEstoy = lista.some(n => soyYo(n)), fin = (ins.cierres && ins.cierres[c.id]) || c.cierra || '', abierta = !!fin && hoyIso() <= fin;
-        ap = '<div class="ci-apc"><span>' + (yoEstoy ? '✓ Estás apuntado' : (abierta ? 'No estás apuntado' : 'Inscripción cerrada')) + ' · ' + lista.length + ' apuntados</span>'
-          + (abierta ? '<button type="button" class="ci-mini" data-comp="' + c.id + '" data-q="' + (yoEstoy ? 1 : 0) + '">' + (yoEstoy ? 'Quitarme' : 'Apuntarme') + '</button>' : '') + '</div>'
-          + (abierta ? '<div class="ci-cie">Puedes apuntarte hasta el ' + larga(fin) + '</div>' : '')
-          + (puede() ? '<label class="ci-fl">Fecha límite para apuntarse <input type="date" data-cierre="' + c.id + '" value="' + esc(fin) + '" min="' + hoyIso() + '"></label>' : '');
-      }
-      return '<div class="ci-fila"><div class="ci-fh"><b>' + esc(titulo) + '</b>' + fecha + '</div><div class="ci-tx">' + esc(ya ? c.txt : 'Se enlaza cuando se cree la liga o la Ryder') + '</div>' + (esHermana && ya ? '<div class="ci-tx">Liga de ' + esc(hermanoDe[c.id] || 'Los Domingueros') + ' · grupo hermano · sus 2 primeros van a la final</div>' : '') + sub + ap + adm + '</div>';
+      return '<div class="ci-fila"><div class="ci-fh"><b>' + esc(titulo) + '</b>' + fecha + '</div><div class="ci-tx">' + esc(cuando(c, ya, est)) + '</div>' + (esHermana && ya ? '<div class="ci-tx">Liga de ' + esc(hermanoDe[c.id] || 'Los Domingueros') + ' · grupo hermano</div>' : '') + sub + adm + '</div>';
     }).join('');
-    const tu = yo.length
-      ? '<div class="ci-k">TU CIRCUITO</div><div class="ci-g">Ahora tendrías plaza en la final</div><div class="ci-p">' + (yo[0].pos ? 'Vas ' + yo[0].pos + '.º en ' : 'Eres el mejor de tu equipo en ') + esc(yo[0].c.nombre) + '</div>'
-      : '<div class="ci-k">TU CIRCUITO</div><div class="ci-g">Aún no tienes plaza en la final</div><div class="ci-p">Quedando entre los 2 primeros de una competición, vas a la final. En las ligas hay que jugar el mínimo de jornadas de esa liga.</div>';
+    const fija = yo.find(d => d.fin), va = yo[0];
+    const tu = fija
+      ? '<div class="ci-k">TU CIRCUITO</div><div class="ci-g">✓ Tienes plaza en la final</div><div class="ci-p">' + (fija.pos ? 'Quedaste ' + fija.pos + '.º en ' : 'Fuiste el mejor de tu equipo en ') + esc(fija.titulo) + '.</div>'
+      : va ? '<div class="ci-k">TU CIRCUITO</div><div class="ci-g">Vas camino de la final</div><div class="ci-p">Si ' + esc(va.titulo) + ' acabara ahora, tendrías plaza. Aún no es seguro.</div>'
+      : '<div class="ci-k">TU CIRCUITO</div><div class="ci-g">Aún no tienes plaza en la final</div><div class="ci-p">Te la dan quedando entre los 2 primeros de una liga, o siendo el mejor de tu equipo en una Ryder.</div>';
+    const lista = '<div class="ci-sec">YA TIENEN PLAZA · ' + conPlaza.length + ' DE 16</div><div class="ci-lista">'
+      + (conPlaza.length ? conPlaza.map(d => '<div class="ci-fila ci-pz"><b>' + esc(d.n) + '</b><span>' + esc(d.titulo) + '</span></div>').join('') : '<div class="ci-fila ci-tx">Todavía nadie.</div>') + '</div>';
+    if(!cargado){
+      caja.innerHTML = '<div class="ci-in"><button type="button" class="ci-volver" id="ciVolver">‹ Volver</button><h1 class="ci-t">Circuito 2027</h1><div class="ci-tu"><div class="ci-p">' + (fallo ? 'No se ha podido leer el circuito. Comprueba la conexión y vuelve a entrar.' : 'Cargando…') + '</div></div></div>';
+      return;
+    }
     caja.innerHTML = '<div class="ci-in"><button type="button" class="ci-volver" id="ciVolver">‹ Volver</button>'
       + '<h1 class="ci-t">Circuito 2027</h1><p class="ci-s">' + esc(nombreCircuito()) + '</p>'
-      + '<div class="ci-tu">' + tu + '<div class="ci-fin">Final: domingo ' + larga(FINAL) + '</div></div>'
-      + bloqueIns()
+      + '<div class="ci-tu">' + tu + '<div class="ci-fin">La final se juega ' + conDia(FINAL) + ' de 2027</div></div>'
+      + lista
       + '<div class="ci-sec">LAS 8 PRUEBAS · 2 PLAZAS CADA UNA</div><div class="ci-lista">' + filas + '</div>'
-      + '<button type="button" class="ci-bot ci-fuera" id="ciFinal">Ver la final · 16 plazas</button>'
       + '<button type="button" class="ci-bot ci-fuera" id="ciCompartir">Compartir el circuito por WhatsApp</button>'
       + '<button type="button" class="ci-bot ci-fuera" id="ciNormas">' + (normasAbiertas ? 'Ocultar las normas' : 'Normas del circuito') + '</button>' + (normasAbiertas ? normasHtml() : '')
-      + '<p class="ci-nota">Si alguien se clasifica dos veces, la plaza pasa al siguiente.</p>'
-      + '<div class="ci-clas" id="ciClas" hidden></div></div>';
-  }
-  function pintarFinal(){
-    const cl = document.getElementById('ciClas'); if(!cl) return;
-    const items = pruebas().map(({ c, hecha: ya, titulo }) => {
-      const pod = (ya && podios[c.id]) || [];
-      const nom = i => pod[i] ? (soyYo(pod[i]) ? '<b>Tú</b>' : esc(pod[i])) : '<span class="ci-nada">Por decidir</span>';
-      return '<div class="ci-cl"><b>' + esc(titulo) + '</b><span>' + nom(0) + '</span><span>' + nom(1) + '</span></div>';
-    }).join('');
-    cl.innerHTML = '<div class="ci-sec">LOS 16 DE LA FINAL</div><p class="ci-nota">Final a golpes con el hándicap al 95 %.</p>' + items;
-    cl.hidden = !cl.hidden;
+      + (gestion && !ins && puede() && principal() ? '<button type="button" class="ci-bot" id="ciAbrirIns">Empezar el circuito de este grupo</button>' : '')
+      + (puede() ? '<button type="button" class="ci-gest" id="ciGestion">' + (gestion ? 'Terminar de gestionar' : 'Gestionar el circuito (administrador)') + '</button>' : '')
+      + '</div>';
   }
 
   function abrir(){
@@ -375,8 +351,7 @@
       if(!nom){ alert('Pon un nombre para el hoyo.'); return; }
       if(!e.desde || !e.hasta){ alert('Elige las fechas de inicio y de fin.'); return; }
       if(e.hasta < e.desde){ alert('La fecha de fin no puede ser antes que la de inicio.'); return; }
-      const apun = ((ins && ins.comp && ins.comp[id]) || []).length;
-      if(!await acgolfConfirmar('¿Cambiar el hoyo ' + n + '?\n\nDe «' + (c.tipo === 'ryder' ? 'Ryder' : 'Liga') + ' · ' + c.nombre + '» a «' + (e.tipo === 'ryder' ? 'Ryder' : 'Liga') + ' · ' + nom + '».\n\nLos ' + apun + ' apuntados se mantienen. Las plazas se recalculan solas.')) return;
+      if(!await acgolfConfirmar('¿Cambiar el hoyo ' + n + '?\n\nDe «' + (c.tipo === 'ryder' ? 'Ryder' : 'Liga') + ' · ' + c.nombre + '» a «' + (e.tipo === 'ryder' ? 'Ryder' : 'Liga') + ' · ' + nom + '».\n\nLas plazas se recalculan solas.')) return;
       if(DEMO){ demoCfg[id] = { tipo: e.tipo, nombre: nom, desde: e.desde, hasta: e.hasta }; if(ins) ins.cfg = demoCfg; }
       else await llamar('circuito_hueco_cfg', { p_hueco: id, p_tipo: e.tipo, p_nombre: nom, p_desde: e.desde, p_hasta: e.hasta });
     } else {
@@ -387,21 +362,12 @@
     editando = null; edTmp = null; aplicar(); pintar();
     cargado = false; cargar().then(() => { pintar(); });
   }
-  caja.addEventListener('change', ev => {
-    const i = ev.target.closest && ev.target.closest('[data-cierre]');
-    if(i && i.value) llamar('circuito_cierre', { p_comp: i.getAttribute('data-cierre'), p_fecha: i.value });
-  });
-  caja.addEventListener('click', async ev => {
+  caja.addEventListener('click', ev => {
     if(ev.target.closest('#ciVolver')) cerrar();
-    else if(ev.target.closest('#ciFinal')) pintarFinal();
+    else if(ev.target.closest('#ciGestion')){ gestion = !gestion; eligiendo = null; editando = null; edTmp = null; pintar(); }
     else if(ev.target.closest('#ciCompartir')){ const u = 'https://wa.me/?text=' + encodeURIComponent(mensajeCircuito()); if(!window.open(u, '_blank')) location.href = u; }
     else if(ev.target.closest('#ciNormas')){ normasAbiertas = !normasAbiertas; pintar(); }
-    else if(ev.target.closest('#ciApuntar')) llamar('circuito_ins_apuntar', { p_quitar: false });
-    else if(ev.target.closest('#ciQuitarme')){ if(await acgolfConfirmar('¿Quitarte del circuito?')) llamar('circuito_ins_apuntar', { p_quitar: true }); }
-    else if(ev.target.closest('#ciAbrirIns') || ev.target.closest('#ciReabrir')) llamar('circuito_ins_admin', { p_accion: 'abrir' });
-    else if(ev.target.closest('#ciCerrarIns')){ if(await acgolfConfirmar('¿Cerrar la lista? Nadie más podrá apuntarse.')) llamar('circuito_ins_admin', { p_accion: 'cerrar' }); }
-    else if(ev.target.closest('[data-quitar]')){ const n = ev.target.closest('[data-quitar]').getAttribute('data-quitar'); if(await acgolfConfirmar('¿Quitar a ' + n + ' del circuito?')) llamar('circuito_ins_admin', { p_accion: 'quitar', p_nombre: n }); }
-    else if(ev.target.closest('[data-comp]')){ const b = ev.target.closest('[data-comp]'); llamar('circuito_comp_apuntar', { p_comp: b.getAttribute('data-comp'), p_quitar: b.getAttribute('data-q') === '1' }); }
+    else if(ev.target.closest('#ciAbrirIns')) llamar('circuito_ins_admin', { p_accion: 'abrir' });
     else if(ev.target.closest('[data-elegir]')){ eligiendo = ev.target.closest('[data-elegir]').getAttribute('data-elegir'); pintar(); }
     else if(ev.target.closest('[data-cancelar]')){ eligiendo = null; pintar(); }
     else if(ev.target.closest('[data-editar]')){ const id = ev.target.closest('[data-editar]').getAttribute('data-editar'), c = COMP.find(x => x.id === id); editando = id; eligiendo = null; edTmp = { tipo: c.tipo, nombre: c.nombre, desde: c.desde, hasta: c.hasta }; pintar(); }
@@ -410,11 +376,10 @@
     else if(ev.target.closest('[data-edguardar]')) guardarHoyo(ev.target.closest('[data-edguardar]').getAttribute('data-edguardar'), false);
     else if(ev.target.closest('[data-edquitar]')) guardarHoyo(ev.target.closest('[data-edquitar]').getAttribute('data-edquitar'), true);
     else if(ev.target.closest('[data-hueco]')){ const b = ev.target.closest('[data-hueco]'); eligiendo = null; llamar('circuito_hueco', { p_hueco: b.getAttribute('data-hueco'), p_code: b.getAttribute('data-liga') || null }).then(() => cargar().then(pintar)); }
-    else if(ev.target.closest('#ciWa')){ const u = 'https://wa.me/?text=' + encodeURIComponent(mensajeWA()); if(!window.open(u, '_blank')) location.href = u; }
   });
 
   // ---- El campo de 8 hoyos (dibujo aprobado por Carlos el 21-dic-2026): sale en la pestaña Liga, en el sitio del árbol de Navidad, desde el 26-dic-2026 ----
-  const CAMPO_DESDE = '2026-12-26';
+  const CAMPO_DESDE = '2026-12-25';
   const FORZAR_CAMPO = DEMO || /[?&]campo=1/.test(location.search);
   function campoSvg(items){
     // items: [{ n, titulo, estado:'fin'|'juego'|'pronto', fecha, lineas:[{t, yo}] }]
@@ -424,7 +389,7 @@
     const filas = items.map((it, i) => {
       const izq = i % 2 === 0;
       const img = '<div class="ci-hi"><img src="circuito-hoyo' + it.n + '.webp?v=1" alt="" decoding="async"><i class="ci-nb ci-nb-' + it.estado + '">' + it.n + '</i></div>';
-      const txt = '<div class="ci-ht"><div class="ci-htt">' + esc(it.titulo) + '</div><i class="ci-hs ci-hs-' + it.estado + '">' + ETQ[it.estado] + '</i>'
+      const txt = '<div class="ci-ht"><div class="ci-htt">' + esc(it.titulo) + '</div><i class="ci-hs ci-hs-' + it.estado + '">' + (it.sinCrear ? 'SIN CREAR' : ETQ[it.estado]) + '</i>'
         + (it.fecha ? '<div class="ci-hf">' + esc(it.fecha) + '</div>' : '') + it.lineas.map(L => '<div class="ci-hl' + (L.yo ? ' ci-yo' : '') + '">' + esc(L.t) + '</div>').join('') + '</div>';
       return '<div class="ci-hy ' + (izq ? 'ci-hy-i' : 'ci-hy-d') + '">' + (izq ? img + txt : txt + img) + '</div>';
     }).join('');
@@ -439,7 +404,7 @@
     const anyo = iso => String(iso).slice(0, 4);
     return pruebas().map(({ c, n: num, hecha: ya, titulo }) => {
       const est = ya ? estado(c) : 'pronto', pod = ya ? (podios[c.id] || null) : null;
-      const nom = n => !n ? 'Por decidir' : (soyYo(n) ? 'Tú' : n);
+      const nom = n => !n ? 'Por decidir' : n;
       const yo = n => !!n && soyYo(n);
       const fecha = !ya ? '' : c.tipo === 'ryder' ? corta(c.desde) + ' ' + anyo(c.desde) : corta(c.desde) + ' – ' + corta(c.hasta) + ' ' + anyo(c.hasta);
       const lineas = [];
@@ -447,8 +412,8 @@
         if(c.tipo === 'ryder'){ const eq = equiposRyder[c.id] || ['Equipo A', 'Equipo B']; lineas.push({ t: eq[0] + ': ' + nom(pod[0]), yo: yo(pod[0]) }, { t: eq[1] + ': ' + nom(pod[1]), yo: yo(pod[1]) }); }
         else { lineas.push({ t: '1.º ' + nom(pod[0]), yo: yo(pod[0]) }); if(pod[1]) lineas.push({ t: '2.º ' + nom(pod[1]), yo: yo(pod[1]) }); }
       } else if(!ya) lineas.push({ t: 'Pendiente de crear', yo: false });
-      else lineas.push({ t: c.tipo === 'ryder' ? 'Pasan el mejor de cada equipo' : (est === 'fin' ? 'Aún sin clasificar' : 'Pasan los 2 primeros'), yo: false });
-      return { n: num, titulo: titulo.toUpperCase(), estado: est, fecha, lineas };
+      else lineas.push({ t: c.tipo === 'ryder' ? 'Pasa el mejor de cada equipo' : (est === 'fin' ? 'Aún sin clasificar' : 'Pasan los 2 primeros'), yo: false });
+      return { n: num, titulo: titulo.toUpperCase(), estado: est, fecha, lineas, sinCrear: !ya };
     });
   }
   function ponerCampo(){
@@ -482,6 +447,7 @@
     }
     // Siempre justo debajo de la cabecera (encima del árbol de Navidad y de las ligas)
     if(tarj.previousElementSibling !== cab) cab.after(tarj);
+    tarj.hidden = FORZAR_CAMPO || hoyIso() >= CAMPO_DESDE;
   }
   ponerFila();
 

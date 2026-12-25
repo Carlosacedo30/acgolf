@@ -10,6 +10,7 @@ def ok(c, t):
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(); pg = await b.new_page(viewport={'width':393,'height':1900}, locale='es-ES')
+        await pg.clock.set_fixed_time('2026-12-20T12:00:00+01:00')   # el árbol se quita el 25-dic-2026: se prueba con una fecha en la que se veía
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto(URL, wait_until='domcontentloaded'); await pg.wait_for_timeout(2500)
         await pg.evaluate('''() => { const lg=document.getElementById('lgPant'); lg.hidden=false; lg.style.display='block';
