@@ -219,6 +219,7 @@
       leagueHandicapUpdateScheduled = false; // ronda distinta: permitir recalcular la liga cuando esta termine
       roundName = data.round_name || '';
       matchGroups = (data.match_groups && data.match_groups.length) ? normalizeMatchGroups(data.match_groups) : matchGroups;
+      if(window.acgolfCargarCampo) await window.acgolfCargarCampo(data.course_id);
       const course = COURSES.find(c => c.id === data.course_id);
       selectedCourse = course || (data.course_name ? {
         id: data.course_id || 'custom',
