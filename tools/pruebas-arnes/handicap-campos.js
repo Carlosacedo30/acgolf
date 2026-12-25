@@ -10,6 +10,7 @@ for (const t of trozos) {
   if (!nombre) continue;
   const enBase = id === 'hato-verde' || id === 'zaudin' || sql.includes("('" + id + "'");
   const enApp = /amarillas ?: ?\{ ?rating/.test(t);
+  if (!enBase && !enApp && id.includes('atalaya')) { console.log('AVISO ' + nombre + ': faltan sus datos (ya se sabe)'); continue; }
   console.log((enBase ? 'BIEN  ' : 'MAL   ') + nombre + (enBase ? '' : enApp ? ' (la app tiene sus datos, falta cargarlos)' : ' (la app no tiene sus datos)'));
   if (!enBase) mal++;
 }

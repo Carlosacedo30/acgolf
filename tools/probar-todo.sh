@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Pasa TODAS las pruebas automáticas antes de publicar. No toca ninguna base de datos.
+#   bash tools/probar-todo.sh                 → prueba la web de pruebas
+#   bash tools/probar-todo.sh /ruta/paquete   → además, el recorrido con el paquete de acgolf.es ya montado
+# Sale con error si algo falla: entonces NO se publica.
+cd "$(dirname "$0")/.." || exit 1
+export NODE_PATH="${NODE_PATH:-$(npm root -g)}"
+T=tools/pruebas-arnes; TMP=$(mktemp -d); fallos=0; PIDS=()
+trap 'kill "${PIDS[@]}" 2>/dev/null; rm -rf "$TMP"' EXIT
+for pt in 8833 8901; do if (exec 3<>/dev/tcp/127.0.0.1/$pt) 2>/dev/null; then echo "FALLO  el puerto $pt está ocupado: ciérralo y repite"; exit 1; fi; done
+servir(){ (cd "$1" && exec python3 -m http.server "$2" >/dev/null 2>&1) & PIDS+=($!); sleep 1; }
+pasar(){ local nombre="$1"; shift
+  if timeout 200 "$@" > "$TMP/log" 2>&1; then echo "BIEN   $nombre"; else echo "FALLO  $nombre"; grep -E "^(MAL|FALLO)|Error" "$TMP/log" | head -5 | sed 's/^/         /'; fallos=$((fallos+1)); fi; }
+recorrido(){ # $1 = carpeta de la web, $2 = título
+  rm -rf "$TMP/web"; cp -r "$1" "$TMP/web"; cp $T/recorrido/fake.js "$TMP/web/"
+  sed -i 's#<script src="https[^"]*supabase-js@[^>]*></script>#<script src="fake.js"></script>#' "$TMP/web/index.html"
+  grep -q 'src="fake.js"' "$TMP/web/index.html" || { echo "FALLO  $2: no se pudo poner la base falsa"; fallos=$((fallos+1)); return; }
+  servir "$TMP/web" 8901
+  pasar "$2: golpes sin cobertura" node $T/recorrido/golpes-sin-cobertura.js
+  pasar "$2: Ryder sin cobertura" node $T/recorrido/ryder-sin-cobertura.js
+  pasar "$2: 9 hoyos" node $T/recorrido/nueve-hoyos.js
+  kill "${PIDS[-1]}"; wait "${PIDS[-1]}" 2>/dev/null; unset 'PIDS[-1]'; }
+pasar "Las Vegas: cuentas" node $T/las-vegas.js
+pasar "Campos: regulan hándicap" node $T/handicap-campos.js
+pasar "Ryder: desempate y HCP Fed" node $T/ryder-hcp-fed-desempate.js pruebas
+pasar "Ryder: preparar y editar" node $T/ryder-preparar-editar.js
+pasar "Página «Todo lo que hace»" python3 $T/funciones-web.py
+servir pruebas 8833
+pasar "Marcador de liga" node $T/marcador-liga.js 8833
+pasar "Control de partida" node $T/control-partida.js 8833
+pasar "Árbol de Navidad" python3 $T/arbol-imagen.py
+recorrido pruebas "Pruebas"
+if [ -n "$1" ]; then recorrido "$1" "acgolf.es"; fi
+echo; if [ $fallos = 0 ]; then echo "TODO BIEN: se puede publicar."; else echo "$fallos FALLOS: NO publicar."; exit 1; fi
