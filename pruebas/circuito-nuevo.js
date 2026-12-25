@@ -416,6 +416,7 @@
       return { n: num, titulo: titulo.toUpperCase(), estado: est, fecha, lineas, sinCrear: !ya };
     });
   }
+  let ultimoIntento = 0;
   function ponerCampo(){
     const lg = pantLiga, cab = lg && lg.querySelector('.lg-cab'); if(!cab) return;
     let c = document.getElementById('lgCampo');
@@ -427,10 +428,11 @@
     }
     const tarj = document.getElementById('lgCircuito') || cab;
     if(c.parentNode !== lg || c.previousElementSibling !== tarj) tarj.after(c);
+    if(!cargado && !cargando && Date.now() - ultimoIntento > 15000){ ultimoIntento = Date.now(); cargar().then(ponerCampo); }
+    if(!cargado || cargando){ if(!c.__h) c.hidden = true; return; }   // se queda lo que había hasta tener los datos completos
     const html = campoSvg(campoItems());
     if(c.__h !== html){ c.innerHTML = html; c.__h = html; }
     c.hidden = false;
-    if(!cargado && !cargando) cargar().then(() => { if(!c.hidden){ const h = campoSvg(campoItems()); if(c.__h !== h){ c.innerHTML = h; c.__h = h; } } });
   }
   window.acgolfCampoSvg = campoSvg;
   setInterval(ponerCampo, 900);
@@ -439,6 +441,7 @@
   function ponerFila(){
     const cab = pantLiga.querySelector('.lg-cab'); if(!cab) return;
     let tarj = document.getElementById('lgCircuito');
+    if(FORZAR_CAMPO || hoyIso() >= CAMPO_DESDE){ if(tarj) tarj.remove(); return; }
     if(!tarj){
       tarj = document.createElement('div'); tarj.className = 'lg-card'; tarj.id = 'lgCircuito';
       tarj.innerHTML = '<button type="button" class="lg-row" id="lgCircuitoBtn"><span class="lg-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#E9CF8C" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V4M5 5h11l-2 3.5 2 3.5H5"/></svg></span>'
@@ -447,7 +450,6 @@
     }
     // Siempre justo debajo de la cabecera (encima del árbol de Navidad y de las ligas)
     if(tarj.previousElementSibling !== cab) cab.after(tarj);
-    tarj.hidden = FORZAR_CAMPO || hoyIso() >= CAMPO_DESDE;
   }
   ponerFila();
 
