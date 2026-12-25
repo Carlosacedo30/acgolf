@@ -19,12 +19,14 @@ recorrido(){ # $1 = carpeta de la web, $2 = título
   pasar "$2: golpes sin cobertura" node $T/recorrido/golpes-sin-cobertura.js
   pasar "$2: Ryder sin cobertura" node $T/recorrido/ryder-sin-cobertura.js
   pasar "$2: Ryder por el hoyo 10" node $T/recorrido/ryder-hoyo-salida.js
+  pasar "$2: Ryder hándicaps, dos móviles y enlace" node $T/recorrido/ryder-avisos.js
   pasar "$2: 9 hoyos" node $T/recorrido/nueve-hoyos.js
   kill "${PIDS[-1]}"; wait "${PIDS[-1]}" 2>/dev/null; unset 'PIDS[-1]'; }
 pasar "Las Vegas: cuentas" node $T/las-vegas.js
 pasar "Campos: regulan hándicap" node $T/handicap-campos.js
 pasar "Ryder: desempate y HCP Fed" node $T/ryder-hcp-fed-desempate.js pruebas
 pasar "Ryder: preparar y editar" node $T/ryder-preparar-editar.js
+pasar "Ryder: correo" node --experimental-strip-types tools/pruebas-arnes/ryder-correo.mjs
 pasar "Página «Todo lo que hace»" python3 $T/funciones-web.py
 servir pruebas 8833
 pasar "Marcador de liga" node $T/marcador-liga.js 8833
