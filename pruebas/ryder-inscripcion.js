@@ -10,7 +10,8 @@
   const COLORES = ['#D7263D', '#2E9E4F'];
   const PALETA = [['#C8102E','Rojo'],['#1F4E9C','Azul'],['#0A9B4E','Verde'],['#E0A800','Amarillo'],['#6B3FA0','Morado'],['#E06A1B','Naranja'],['#2B2F36','Negro'],['#0E8C9A','Turquesa']];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-  const admin = () => !!(window.miPerfil && window.miPerfil.es_admin);
+  // Manda solo el administrador del grupo QUE ORGANIZA la Ryder, estando en ese grupo (cada grupo, sus competiciones)
+  const admin = () => !!(window.miPerfil && window.miPerfil.es_admin && (!r || !r.grupoId || r.grupoId === window.miPerfil.grupo_id));
   const yo = () => (window.miPerfil && window.miPerfil.player_name) || '';
   const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
   const base = () => location.origin + location.pathname;
@@ -21,7 +22,7 @@
   let elegido = '';      // equipo que venía en el enlace (se guarda sin acentos ni espacios)
   let creando = false;
   let editando = false;   // el administrador cambia el día y el campo
-  let noPermitido = false; // la Ryder es solo para tres grupos
+   // la Ryder es solo para tres grupos
   let pedida = false;    // se pidió una inscripción concreta (por enlace)
   const esInvitado = () => document.documentElement.classList.contains('es-invitado');
   const PEND = 'acgolfRyderPendiente';
@@ -36,7 +37,7 @@
     const meta = (mg.find(g => g && g.meta) || {}).meta || {};
     const eqs = mg.filter(g => g && g.equipo).slice(0, 2).map((g, i) => ({ nombre: String(g.nombre || ('Equipo ' + (i + 1))), color: g.color || COLORES[i], capitan: String(g.capitan || ''), players: Array.isArray(g.players) ? g.players.slice() : [] }));
     while(eqs.length < 2) eqs.push({ nombre: 'Equipo ' + (eqs.length + 1), color: COLORES[eqs.length], capitan: '', players: [] });
-    return { id: row.id, code: row.code, updatedAt: row.updated_at, hcpFed: (meta.hcp_fed && typeof meta.hcp_fed === 'object') ? meta.hcp_fed : {}, normas: (meta.normas && typeof meta.normas === 'object') ? meta.normas : {}, titulo: meta.titulo || '', fecha: meta.fecha || '', campo: meta.campo || '', cerrada: !!meta.cerrada, abierta: (meta.abierta === undefined ? undefined : !!meta.abierta), equipos: eqs };
+    return { id: row.id, grupoId: row.grupo_id || (r && r.id === row.id ? r.grupoId : undefined), code: row.code, updatedAt: row.updated_at, hcpFed: (meta.hcp_fed && typeof meta.hcp_fed === 'object') ? meta.hcp_fed : {}, normas: (meta.normas && typeof meta.normas === 'object') ? meta.normas : {}, titulo: meta.titulo || '', fecha: meta.fecha || '', campo: meta.campo || '', cerrada: !!meta.cerrada, abierta: (meta.abierta === undefined ? undefined : !!meta.abierta), equipos: eqs };
   }
   function aGrupos(x){
     return x.equipos.map((e, i) => ({ equipo: String(i + 1), nombre: e.nombre, color: e.color, capitan: e.capitan || '', players: e.players, handicaps: [], scores: {} }))
@@ -52,7 +53,6 @@
   const datosTxt = x => 'Fecha: ' + (fechaLarga(x.fecha) || 'por confirmar') + ' · Campo: ' + (x.campo || 'por confirmar');
 
   // Se lee con una función de la base: así la ven jugadores de cualquier grupo (el mismo WhatsApp va a varios grupos)
-  const ULTIMA = 'acgolfRyderUltima';
   async function traer(code){
     const client = initSupabase(); if(!client) return null;
     const { data, error } = await client.rpc('ryder_ins_leer', { p_code: code || null });
@@ -197,13 +197,9 @@
         + '<button type="button" class="ri-btn ri-pri" data-ri="cuenta">Crear mi cuenta</button></div>';
       return;
     }
-    if(!r && noPermitido){
-      o.innerHTML = '<div class="ri-in">' + cabecera(null) + '<div class="ri-vacio">Esta Ryder es solo para los jugadores del grupo que la organiza. Pídele al organizador que la abra a otros grupos.</div></div>';
-      return;
-    }
     if(!r){
       o.innerHTML = '<div class="ri-in">' + cabecera(null) + '<div class="ri-vacio">' + (pedida
-        ? 'No encontramos esta inscripción.<br>Puede que el organizador la haya borrado o que el enlace esté cortado. Pídele que te lo mande otra vez.'
+        ? 'No encontramos esta inscripción.<br>Puede que sea de un grupo en el que no estás, que el organizador la haya borrado o que el enlace esté cortado. Pídele que te lo mande otra vez.'
         : 'Todavía no hay ninguna inscripción abierta.') + '</div>'
         + (admin() ? '<button type="button" class="ri-btn ri-pri" data-ri="nueva">Abrir una inscripción</button>' : '') + '</div>';
       return;
@@ -504,10 +500,8 @@
     o.innerHTML = '<div class="ri-in"><div class="ri-vacio">Cargando…</div></div>';
     pedida = !!code && !!porEnlace;
     if(esInvitado()){ r = null; pedida = false; pintar(); return; }
-    noPermitido = false;
     try { r = await traer(code || null); if(!r && code && !porEnlace) r = await traer(null); } catch(e){ r = null; }
-    if(!r){ try { const c = initSupabase(); if(c){ const { data } = await c.rpc('ryder_ins_permitido'); noPermitido = (data === false); } } catch(e){} }
-    if(r){ vigilar(); try { localStorage.setItem(ULTIMA, r.code); } catch(e){} }
+    if(r){ vigilar() }
     borrarPend();
     if(r && aNormas && (admin() || miEquipoCap(r) >= 0)){ const mi = miEquipoCap(r), n = mi >= 0 ? (r.normas[mi + 1] || {}) : {}; selN = { p1: n.p1 || '', p4: n.p4 || '', p6: n.p6 || '' }; verNormas = true; }
     pintar();
@@ -516,7 +510,7 @@
     if(ov) ov.hidden = true; document.body.style.overflow = '';
     if(/[?&]ryder=/.test(location.search)){ try { history.replaceState(null, '', location.pathname); } catch(e){} }
   }
-  window.acgolfRyderIns = { _imagen: x => imagenPantalla(x || r), abrir: () => { let u = ''; try { u = localStorage.getItem(ULTIMA) || ''; } catch(e){} return abrir(u || null, ''); }, abrirCodigo: code => abrir(code, '', true), nueva: async () => { await abrir(null, ''); if(!r){ creando = true; pintar(); } else { editando = false; } }, cerrar };
+  window.acgolfRyderIns = { _imagen: x => imagenPantalla(x || r), abrir: () => abrir(null, ''), abrirCodigo: code => abrir(code, '', true), nueva: async () => { await abrir(null, ''); if(!r){ creando = true; pintar(); } else { editando = false; } }, cerrar };
 
   // Enlace de WhatsApp: ?ryder=CODIGO&equipo=betis. Se recuerda en el móvil (como la invitación del grupo) porque quien
   // no tiene cuenta tiene que registrarse y confirmar su correo, y en esa vuelta el enlace se pierde. Se abre en cuanto hay sesión.
