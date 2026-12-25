@@ -38,11 +38,11 @@
   function cartel(){
     const sc = document.querySelector('.screen.active[data-screen="3"] .screen-content');
     let c = document.getElementById('mtTerminada');
-    const quiere = !!sc && terminada();
+    const quiere = !!sc && terminada() && !sc.querySelector('.mk-cerrada:not(#mtTerminada)');   // si ya sale «Tarjeta entregada», no se repite
     if(!quiere){ if(c) c.remove(); return; }
     if(c) return;
     c = document.createElement('div'); c.id = 'mtTerminada'; c.className = 'mk-cerrada';
-    c.innerHTML = '✓ Tarjeta entregada. Así quedó la partida.';
+    c.innerHTML = '✓ Todos los golpes apuntados. Así quedó la partida.';
     const ref = document.getElementById('holeViewSection') || document.getElementById('marcadorVivo');
     if(ref && ref.parentNode) ref.parentNode.insertBefore(c, ref); else sc.insertBefore(c, sc.firstChild);
   }

@@ -385,7 +385,7 @@
       if(caja){
         caja.querySelectorAll('.stroke-box').forEach(e => { e.disabled = true; e.onclick = null; e.onkeydown = null; });
         const nota = document.createElement('div'); nota.className = 'mk-cerrada';
-        nota.innerHTML = '✓ Partida terminada. Tarjeta entregada: los golpes ya no se pueden cambiar.';
+        nota.innerHTML = '✓ Tarjeta entregada: los golpes ya no se pueden cambiar.';
         caja.parentNode.insertBefore(nota, caja);
       }
     }

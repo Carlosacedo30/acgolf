@@ -1538,3 +1538,13 @@ for n in ['rondas-compartidas','convocatoria','partida-rapida','partida-unica','
     assert c, n
 open(f,'w',encoding='utf-8').write(s)
 PY
+
+# Aviso de errores y «Modo administrador» solo para administradores (25-dic)
+cp pruebas-src/errores-app.js pruebas-src/errores-app.css pruebas/
+python3 - <<'PY'
+f='pruebas/index.html'; s=open(f,encoding='utf-8').read()
+assert '</head>' in s
+# va en la cabecera, para enterarse también de los fallos al cargar
+s=s.replace('</head>','<link rel="stylesheet" href="errores-app.css?v=1">\n<script src="errores-app.js?v=1"></script>\n</head>',1)
+open(f,'w',encoding='utf-8').write(s)
+PY
