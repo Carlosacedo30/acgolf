@@ -504,7 +504,7 @@
           }).join('');
           const t = fila ? (fila.esPtos ? fila.pts : signo(fila.neto)) : '·';
           const hcp = fila ? '<small class="hc">hcp ' + fila.hc + '</small>' : '';
-          return '<tr><td class="nom">' + esc(corto(n)) + hcp + '</td>' + celdas + '<td class="tot">' + t + '</td></tr>';
+          return '<tr><td class="nom' + (corto(n).length > 6 ? ' nl' : '') + '">' + esc(corto(n)) + hcp + '</td>' + celdas + '<td class="tot">' + t + '</td></tr>';
         }).join('');
         return '<table class="vv-bl' + (oculta ? ' oculta' : '') + '" data-b="' + b + '">'
           + (bloqueActual > 0 && nHoyos(g) > 9 ? '<caption>' + (b === 0 ? 'Primeros 9 hoyos' : 'Últimos 9 hoyos') + '</caption>' : '')

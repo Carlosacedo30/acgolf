@@ -218,6 +218,8 @@
 .tv-mj{ display:flex; justify-content:space-between; align-items:baseline; gap:2cqw; border-top:1px solid rgba(233,207,140,.45); padding:1.1cqw 0; font:800 3.3cqw 'Archivo',sans-serif; text-transform:uppercase; }
 .tv-mj:first-of-type{ margin-top:2cqw; }
 .tv-mj span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+/* nombre y apellidos enteros: sin separar las letras */
+.tv-lt .tv-mj span{ margin:0; font:800 2.5cqw 'Archivo',sans-serif; letter-spacing:0; }
 .tv-mj u{ text-decoration:none; font-size:2cqw; letter-spacing:.12em; color:#E9CF8C; }
 .tv-mj em{ font-style:normal; color:#E9CF8C; white-space:nowrap; font-size:2.8cqw; }
 /* 30-nov: mientras sale la presentación «acgolf TV» (~2 s) el botón de pantalla completa se esconde, para que no quede tapado por ella */
