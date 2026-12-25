@@ -90,13 +90,115 @@
       Object.assign({ equipo: 'A', players: r.A }, v()), Object.assign({ equipo: 'B', players: r.B }, v())]
       .concat(r.duelos.map(d => Object.assign({ duelo: true, tipo: d.tipo, a: d.a, b: d.b, ha: d.ha, hb: d.hb, fa: d.fa || [], fb: d.fb || [], ga: d.ga, gb: d.gb, cerrado: !!d.cerrado, players: d.a.concat(d.b) }, v())));
   }
+  // ---------- Sin cobertura: copia de la Ryder en el móvil y golpes pendientes de enviar ----------
+  const COPIA = 'acgolfRyderGuardada', PEND = 'acgolfRyderPendientes', ULTIMO = 'acgolfRyderUltimoDuelo';
+  const leerL = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch(e){ return {}; } };
+  const ponerL = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
+  function guardarCopia(fila){
+    const todo = leerL(COPIA);
+    todo[fila.code] = { t: Date.now(), fila };
+    Object.keys(todo).sort((a, b) => todo[b].t - todo[a].t).slice(2).forEach(k => delete todo[k]);
+    ponerL(COPIA, todo);
+  }
+  const ultimaCopia = () => Object.values(leerL(COPIA)).sort((a, b) => b.t - a.t)[0];
+  const claveDuelo = d => d.a.join('|') + '|' + d.b.join('|');
+  // Pone encima los golpes que este móvil aún no ha podido enviar
+  function conPendientes(r){
+    Object.values(leerL(PEND)[r.code] || {}).forEach(x => {
+      const d = r.duelos.find(d => claveDuelo(d) === x.duelo); if(!d || d.cerrado) return;
+      x.a.forEach((v, j) => { (d.ga[j] = d.ga[j] || [])[x.h] = v; });
+      x.b.forEach((v, j) => { (d.gb[j] = d.gb[j] || [])[x.h] = v; });
+    });
+    return r;
+  }
+  function apuntar(d, h, a, b){
+    const todo = leerL(PEND), c = ryder.code;
+    (todo[c] = todo[c] || {})[claveDuelo(d) + ':' + h] = { duelo: claveDuelo(d), h, a, b, t: Date.now() };
+    ponerL(PEND, todo);
+    conPendientes(ryder);
+  }
+  const sinEnviar = d => Object.values(leerL(PEND)[ryder.code] || {}).filter(x => x.duelo === claveDuelo(d)).length;
+  // Consulta con límite de tiempo, para no quedarse esperando sin red
+  const conLimite = q => Promise.race([Promise.resolve(q), new Promise(ok => setTimeout(() => ok({ data: null, error: { message: 'tiempo de espera' } }), navigator.onLine === false ? 300 : 6000))])
+    .catch(e => ({ data: null, error: e }));
+  const COLS = 'id, code, round_name, match_groups, updated_at';
   async function traerUltima(){
     const client = initSupabase(); if(!client) return null;
-    const { data, error } = await client.from('rounds').select('id, code, match_groups, updated_at')
-      .eq('round_name', TAG).order('created_at', { ascending: false }).limit(1);
-    if(error || !data || !data.length) return null;
-    return deFila(data[0]);
+    const { data, error } = await conLimite(client.from('rounds').select(COLS).eq('round_name', TAG).order('created_at', { ascending: false }).limit(1));
+    if(error){ const x = ultimaCopia(); return x ? conPendientes(deFila(x.fila)) : null; }
+    if(!data || !data.length) return null;
+    guardarCopia(data[0]);
+    return conPendientes(deFila(data[0]));
   }
+  // Solo del servidor (para escribir nunca se usa la copia)
+  async function traerRed(code){
+    const client = initSupabase(); if(!client) return { error: true };
+    const { data, error } = await conLimite(client.from('rounds').select(COLS).eq('code', code).maybeSingle());
+    return { fila: data, error };
+  }
+  // Guarda en el servidor sin pisar lo de otro móvil. Devuelve true si se ha podido
+  async function escribir(code, fn){
+    const client = initSupabase(); if(!client) return false;
+    for(let i = 0; i < 4; i++){
+      const { fila, error: e1 } = await traerRed(code);
+      if(e1 || !fila) return false;
+      const fresca = deFila(fila);
+      fn(fresca);
+      const ahora = new Date().toISOString();
+      const grupos = aGrupos(fresca);
+      const { data, error } = await conLimite(client.from('rounds').update({ match_groups: grupos, updated_at: ahora })
+        .eq('id', fresca.id).eq('updated_at', fresca.updatedAt).select('id'));
+      if(error){ console.error(error); return false; }
+      if(data && data.length){
+        fresca.updatedAt = ahora;
+        guardarCopia({ id: fresca.id, code, round_name: TAG, match_groups: grupos, updated_at: ahora });
+        if(ryder && ryder.code === code) ryder = fresca;
+        return true;
+      }
+    }
+    return false;
+  }
+  let subiendo = null;
+  function subir(){
+    if(subiendo) return subiendo;
+    subiendo = (async () => {
+      for(let vuelta = 0; vuelta < 3; vuelta++){
+        const todo = leerL(PEND), codes = Object.keys(todo);
+        if(!codes.length || navigator.onLine === false) break;
+        for(const code of codes){
+          const enviados = {}, rechazados = [];
+          Object.keys(todo[code]).forEach(k => { if(Date.now() - todo[code][k].t < 3 * 86400000) enviados[k] = todo[code][k]; });
+          const ok = !Object.keys(enviados).length || await escribir(code, r => {
+            rechazados.length = 0;
+            Object.values(enviados).forEach(x => {
+              const d = r.duelos.find(d => claveDuelo(d) === x.duelo); if(!d) return;
+              if(d.cerrado){ rechazados.push(x.h + 1); return; }
+              x.a.forEach((v, j) => { (d.ga[j] = d.ga[j] || [])[x.h] = v; });
+              x.b.forEach((v, j) => { (d.gb[j] = d.gb[j] || [])[x.h] = v; });
+            });
+          });
+          if(!ok) return;
+          // se quitan solo los enviados que no han cambiado mientras tanto
+          const ahora = leerL(PEND);
+          Object.keys(todo[code]).forEach(k => { if(ahora[code] && JSON.stringify(ahora[code][k]) === JSON.stringify(todo[code][k])) delete ahora[code][k]; });
+          if(ahora[code] && !Object.keys(ahora[code]).length) delete ahora[code];
+          ponerL(PEND, ahora);
+          if(rechazados.length) alert('El partido ya estaba finalizado: no se han enviado los golpes del hoyo ' + rechazados.join(', ') + '.');
+        }
+      }
+    })().catch(e => console.error(e)).then(() => {
+      subiendo = null;
+      const ov = $('ryOverlay'); if(ov && !ov.hidden && ryder && (vista === 'duelo' || vista === 'marcador')) pintar();
+    });
+    return subiendo;
+  }
+  const subirSiHay = () => { if(Object.keys(leerL(PEND)).length) subir(); };
+  window.addEventListener('online', () => setTimeout(subirSiHay, 1500));
+  document.addEventListener('visibilitychange', () => { if(!document.hidden) subirSiHay(); });
+  setTimeout(subirSiHay, 4000);
+  setInterval(subirSiHay, 30000);
+  // Para el botón «Sin cobertura · Seguir el partido» del Inicio
+  window.acgolfRyderGuardada = () => { const u = leerL(ULTIMO); return u.code && leerL(COPIA)[u.code] ? u : null; };
   const terminada = r => !!(r.duelos && r.duelos.length && r.duelos.every(d => d.cerrado));
   async function traerTerminadas(){
     const client = initSupabase(); if(!client) return [];
@@ -105,23 +207,15 @@
     return data.map(deFila).filter(terminada);
   }
   async function traer(code){
-    const client = initSupabase(); if(!client) return null;
-    const { data } = await client.from('rounds').select('id, code, match_groups, updated_at').eq('code', code).maybeSingle();
-    return data ? deFila(data) : null;
+    let { fila, error } = await traerRed(code);
+    if(error) fila = (leerL(COPIA)[code] || {}).fila;
+    else if(fila && fila.round_name === TAG) guardarCopia(fila);
+    return fila ? conPendientes(deFila(fila)) : null;
   }
-  // Cambia la Ryder sin pisar lo que haya guardado otro móvil a la vez
+  // Cambia la Ryder (necesita cobertura)
   async function cambiar(fn){
-    const client = initSupabase(); if(!client || !ryder) return false;
-    for(let i = 0; i < 4; i++){
-      const fresca = await traer(ryder.code);
-      if(!fresca) break;
-      fn(fresca);
-      const ahora = new Date().toISOString();
-      const { data, error } = await client.from('rounds').update({ match_groups: aGrupos(fresca), updated_at: ahora })
-        .eq('id', fresca.id).eq('updated_at', fresca.updatedAt).select('id');
-      if(error){ console.error(error); break; }
-      if(data && data.length){ fresca.updatedAt = ahora; ryder = fresca; return true; }
-    }
+    if(!ryder) return false;
+    if(await escribir(ryder.code, fn)) return true;
     alert('No se pudo guardar. Revisa la conexión y vuelve a probar.');
     return false;
   }
@@ -131,7 +225,7 @@
     canal = client.channel('ryder-' + ryder.id)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'rounds', filter: 'id=eq.' + ryder.id }, p => {
         if(!p.new) return;
-        ryder = deFila(p.new);
+        ryder = conPendientes(deFila(p.new));
         if(!ventana().hidden && vista !== 'crear') pintar();
       }).subscribe();
   }
@@ -505,6 +599,7 @@
   function abrirDuelo(i){
     if(!ryder || !ryder.duelos[i]) return;
     dueloIdx = i; vista = 'duelo';
+    if(juegaEn(ryder.duelos[i]) && !ryder.duelos[i].cerrado) ponerL(ULTIMO, { code: ryder.code, i, t: Date.now() });
     const d = ryder.duelos[i], n = campoDe(ryder.meta.courseId).par.length;
     const hecho = h => [d.ga, d.gb].every((G, k) => bolas(d, k ? 'b' : 'a').every((b, j) => (G[j] || [])[h] != null));
     hoyoSel = 0; while(hoyoSel < n - 1 && hecho(hoyoSel)) hoyoSel++;
@@ -542,7 +637,8 @@
       + (cerrado ? '<div class="ry-cerrada">🔒 Partido finalizado</div><p class="ry-p ry-centro">' + esc(e.lider ? 'Gana ' + (e.lider === 'A' ? lado(d.a) : lado(d.b)) + ' · ' + e.grande + ' · 1 punto para el equipo' : 'Empate · medio punto para cada equipo') + '</p>'
           + (admin() ? '<button type="button" class="ry-btn ghost" id="ryReabrir">Reabrir el partido (administrador)</button>' : '')
         : !puedo ? '<p class="ry-p ry-centro">Solo pueden anotar los jugadores de este partido.</p>'
-        : (e.terminado && !hayHoyo ? '<p class="ry-p">El partido ya está decidido. Podéis seguir apuntando, pero no cambia el resultado.</p>' : '')
+        : (sinEnviar(d) ? '<p class="ry-p ry-centro">📵 Guardado en tu móvil, se enviará con cobertura (' + sinEnviar(d) + ')</p>' : '')
+        + (e.terminado && !hayHoyo ? '<p class="ry-p">El partido ya está decidido. Podéis seguir apuntando, pero no cambia el resultado.</p>' : '')
         + '<button type="button" class="ry-btn" id="ryGuardar">Guardar hoyo ' + (hoyoSel + 1) + '</button>'
         + (hayHoyo ? '<button type="button" class="ry-btn ghost" id="ryQuitar">Borrar este hoyo</button>' : '')
         + (e.terminado ? '<button type="button" class="ry-btn ry-fin" id="ryFin">Finalizar partido</button>' : ''));
@@ -554,27 +650,24 @@
       l[j] = Math.max(1, Math.min(15, l[j] + (+b.dataset.d)));
       pintar();
     });
-    if($('ryGuardar')) $('ryGuardar').onclick = async ev => {
+    if($('ryGuardar')) $('ryGuardar').onclick = () => {
       if(!juegaEn(ryder.duelos[dueloIdx] || d)) return;
-      const b = ev.target; b.disabled = true; b.textContent = 'Guardando…';
-      const hh = hoyoSel, c = cuentas, i = dueloIdx;
-      const ok = await cambiar(r => {
-        const x = r.duelos[i]; if(!x) return;
-        c.a.forEach((v, j) => { (x.ga[j] = x.ga[j] || [])[hh] = v; });
-        c.b.forEach((v, j) => { (x.gb[j] = x.gb[j] || [])[hh] = v; });
-      });
+      const hh = hoyoSel;
+      apuntar(ryder.duelos[dueloIdx], hh, cuentas.a.slice(), cuentas.b.slice());   // primero en el móvil
       cuentas = null;
-      // Al anotar el último hoyo (el 18), vuelve sola al marcador para ver la puntuación.
-      // Si el partido ya está decidido antes, se deja seguir jugando los hoyos que falten.
-      if(ok && hh >= g.n - 1){ pintar(); return; }   // en el 18 se queda aquí para pulsar «Finalizar partido"
-      if(ok && hh < g.n - 1) hoyoSel = hh + 1;
+      // en el 18 se queda para pulsar «Finalizar partido»; si ya está decidido antes, se puede seguir
+      if(hh < g.n - 1) hoyoSel = hh + 1;
       pintar();
+      subir();
     };
     const poner = async (v, texto) => {
       const si = window.acgolfConfirmar ? await window.acgolfConfirmar(texto) : await acgolfConfirmar(texto);
       if(!si) return;
-      const i = dueloIdx; await cambiar(r => { if(r.duelos[i]) r.duelos[i].cerrado = v; });
-      if(v){ vista = 'marcador'; } pintar();
+      const i = dueloIdx;
+      await subir();
+      if(v && sinEnviar(ryder.duelos[i])){ alert('Para finalizar necesitas cobertura: quedan golpes por enviar.'); return; }
+      const ok = await cambiar(r => { if(r.duelos[i]) r.duelos[i].cerrado = v; });
+      if(v && ok){ vista = 'marcador'; } pintar();
     };
     if($('ryFin')) $('ryFin').onclick = () => poner(true, '¿Seguro que quieres finalizar este partido? Después ya no se podrán cambiar los golpes.');
     if($('ryReabrir')) $('ryReabrir').onclick = () => poner(false, '¿Reabrir este partido para poder cambiar los golpes?');
@@ -582,7 +675,9 @@
       const sq = window.acgolfConfirmar ? await window.acgolfConfirmar('¿Borrar los golpes del hoyo ' + (hoyoSel + 1) + '?') : await acgolfConfirmar('¿Borrar los golpes del hoyo ' + (hoyoSel + 1) + '?');
       if(!sq) return;
       const hh = hoyoSel, i = dueloIdx;
-      await cambiar(r => { const x = r.duelos[i]; if(!x) return; x.ga.concat(x.gb).forEach(l => { if(l) l[hh] = null; }); });
+      const x = ryder.duelos[i];
+      apuntar(x, hh, g.BA.map(() => null), g.BB.map(() => null));
+      subir();
       cuentas = null; pintar();
     };
   }

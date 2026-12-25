@@ -38,9 +38,14 @@
 
   // ---------- Botón «Seguir la partida» cuando no hay cobertura ----------
   const reciente = () => Object.values(leer()).filter(x => Date.now() - x.t < 12 * 3600 * 1000).sort((a, b) => b.t - a.t)[0];
+  // Lo último que se abrió: una partida normal o el partido de la Ryder
+  function masNuevo(){
+    const x = reciente(), y = window.acgolfRyderGuardada && window.acgolfRyderGuardada();
+    return y && Date.now() - y.t < 12 * 3600 * 1000 && (!x || y.t > x.t) ? { ryder: y } : x;
+  }
   let boton = null;
   function pintar(){
-    const x = reciente();
+    const x = masNuevo();
     const inicio = document.querySelector('.screen.active');
     const ver = !!x && navigator.onLine === false && !!inicio && inicio.dataset.screen === '0' && !!window.miPerfil;
     if(!ver){ if(boton) boton.hidden = true; return; }
@@ -50,12 +55,14 @@
       boton.id = 'sinRedSeguir';
       boton.style.cssText = 'display:block;width:calc(100% - 32px);margin:0 16px 14px;position:relative;z-index:5;padding:16px;border-radius:999px;border:0;background:linear-gradient(180deg,#EBCF85,#C9A24B);color:#111316;font:800 18px/1.25 Archivo, Barlow, sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35)';
       boton.addEventListener('click', async () => {
-        const y = reciente(); if(!y) return;
+        const y = masNuevo(); if(!y) return;
+        if(y.ryder){ window.acgolfRyder.abrirPartido(y.ryder.code, y.ryder.i); return; }
         const r = await joinSharedRound(y.fila.code);
         if(r && r.ok){ boton.hidden = true; goTo(3); }
       });
     }
-    boton.textContent = 'Sin cobertura · Seguir la partida ›';
+    const texto = x.ryder ? 'Sin cobertura · Seguir mi Ryder ›' : 'Sin cobertura · Seguir la partida ›';
+    if(boton.textContent !== texto) boton.textContent = texto;
     // Va dentro del Inicio (no flotando): así no tapa nada
     const crear = Array.from(inicio.querySelectorAll('button')).find(b => b !== boton && /^crear partida$/i.test(b.textContent.trim()) && b.offsetParent);
     if(crear){ if(crear.previousElementSibling !== boton) crear.parentNode.insertBefore(boton, crear); }
