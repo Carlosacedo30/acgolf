@@ -32,7 +32,9 @@ function Q(table){
   const run=()=>{
     if(off()) return NET;
     const d=load(); const rows=d.t[table]=d.t[table]||[]; let out;
-    const ok=r=>st.f.every(f=>f(r));
+    // como en la base real: la Ryder de otro grupo no se ve hasta cambiar a ese grupo
+    const ajena=r=>table==='rounds'&&r.round_name==='Ryder Cup'&&r.grupo_id&&r.grupo_id!==(me(d)||{}).grupo;
+    const ok=r=>!ajena(r)&&st.f.every(f=>f(r));
     const now=new Date().toISOString();
     if(st.op==='insert'||st.op==='upsert'){
       out=[].concat(st.payload).map(p=>{const r=Object.assign({id:uid(),created_at:now,updated_at:now},clone(p)); if(p.id){const i=rows.findIndex(x=>x.id===p.id); if(i>=0){Object.assign(rows[i],clone(p));return rows[i];}} rows.push(r);return r;});
@@ -69,6 +71,8 @@ const R={
   guardar_golpes_grupo:(d,a)=>{const r=(d.t.rounds||[]).find(r=>r.id===a.p_id); if(r){r.match_groups[a.p_grupo].scores=a.p_scores; r.updated_at=new Date().toISOString(); save(d);} return null;},
   delete_round:(d,a)=>{d.t.rounds=(d.t.rounds||[]).filter(r=>r.code!==a.p_code);save(d);return true;},
   partidas_cerradas:()=>[],
+  ryder_grupo:(d,a)=>{const r=(d.t.rounds||[]).find(r=>r.code===a.p_code&&r.round_name==='Ryder Cup'); const g=r&&d.groups.find(g=>g.id===r.grupo_id); return g&&g.members.some(m=>m.u===d.session)?g.id:null;},
+  cambiar_grupo:(d,a)=>{me(d).grupo=a.p_grupo;save(d);return true;},
 };
 const client={
   from:Q,
