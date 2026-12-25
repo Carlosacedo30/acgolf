@@ -482,6 +482,10 @@ html.in-on .vv .vv-tab table{ table-layout:fixed; width:100%; }
 html.in-on .vv .vv-tab table tr:first-child > :first-child{ width:22%; }
 html.in-on .vv .vv-tab table tr:first-child > :last-child{ width:15%; }
 html.in-on .vv .vv-tab td.nom{ width:auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* Nombres largos («Francisco») en la tarjeta del hoyo: letra algo menor para que se lean enteros */
+html.in-on .vv td.nom.nl, html.in-on.lm-on .vv td.nom.nl{ font-size:11.5px; letter-spacing:-.01em; }
+@media (min-width:380px){ html.in-on .vv td.nom.nl, html.in-on.lm-on .vv td.nom.nl{ font-size:12.5px; } }
+@media (max-width:340px){ html.in-on .vv td.nom.nl, html.in-on.lm-on .vv td.nom.nl{ font-size:10.5px; letter-spacing:-.02em; } }
 html.in-on .vv .vv-tab td.tot{ width:auto; }
 /* acgolf TV: el rótulo «Lola y Curro» se centra a la izquierda del botón de pantalla completa */
 html .vt-mesa span{ padding-right:28px; }
