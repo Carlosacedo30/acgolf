@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
 const PUERTO = process.argv[2] || '8836', CAP = process.argv[3];
 (async () => {
   const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
-  const p = await b.newPage({ viewport: { width: 390, height: 780 } }); const errs = []; p.on('pageerror', e => errs.push(String(e)));
+  const p = await b.newPage({ viewport: { width: 390, height: 780 }, locale: 'es-ES' }); const errs = []; p.on('pageerror', e => errs.push(String(e)));
   await p.addInitScript(() => { window.__acgolfSinAnuncio = true; try { sessionStorage.setItem('acgolfApertura', '1'); localStorage.setItem('acgolfGuia', JSON.stringify({ saltar: 2 })); localStorage.setItem('acgolfPromoBolas2026', '1'); } catch(e){} });
   await p.goto('http://localhost:' + PUERTO + '/index.html'); await p.waitForTimeout(3500);
   await p.evaluate(() => {
