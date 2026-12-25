@@ -22,6 +22,7 @@ export type Aviso = {
   hcp?: string | null; hcp_rival?: string | null;
   recibe?: number | null; recibe_rival?: number | null;
   partido: number;
+  hora?: string; salida?: number; con?: string;
 };
 export type Cabecera = { code: string; campo?: string; fecha?: string; titulo?: string };
 
@@ -30,13 +31,15 @@ export function correoRyder(c: Cabecera, a: Aviso, web: string) {
   const titulo = c.titulo || "Ryder Cup";
   const dia = fechaBonita(c.fecha);
   const campo = c.campo ? mayus(c.campo) : "";
-  const donde = [dia, campo ? "Club " + campo : ""].filter(Boolean).join(" · ");
+  const donde = [dia, campo && !/^club\b/i.test(campo) ? "Club " + campo : campo].filter(Boolean).join(" · ");
   const primero = String(a.nombre || "").trim().split(/\s+/)[0] || "jugador";
   const mio = colorOk(a.color, "#D7263D");
   const suyo = colorOk(a.color_rival, "#2E9E4F");
 
   // Golpes: solo se dicen si la app los ha calculado
   const lineas: string[] = [];
+  if (a.salida) lineas.push(`<b>${a.hora ? `Sales a las ${a.hora}` : "Sales"} por el hoyo ${a.salida}</b>`);
+  if (a.con) lineas.push(`En tu partida también van: ${a.con}`);
   lineas.push(`Hándicap: tú ${coma(a.hcp)} · rival ${coma(a.hcp_rival)}`);
   const tengo = a.recibe != null, tiene = a.recibe_rival != null;
   if (tengo && tiene) {
