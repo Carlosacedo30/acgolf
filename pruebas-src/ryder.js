@@ -96,11 +96,13 @@
   const ponerL = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
   function guardarCopia(fila){
     const todo = leerL(COPIA);
-    todo[fila.code] = { t: Date.now(), fila };
+    todo[fila.code] = { t: Date.now(), g: miGrupo(), fila };
     Object.keys(todo).sort((a, b) => todo[b].t - todo[a].t).slice(2).forEach(k => delete todo[k]);
     ponerL(COPIA, todo);
   }
-  const ultimaCopia = () => Object.values(leerL(COPIA)).sort((a, b) => b.t - a.t)[0];
+  const miGrupo = () => (window.miPerfil && window.miPerfil.grupo_id) || '';
+  // Sin red, solo la copia de una Ryder del grupo en el que estás (cada grupo, sus competiciones)
+  const ultimaCopia = () => Object.values(leerL(COPIA)).filter(x => x.g && x.g === miGrupo()).sort((a, b) => b.t - a.t)[0];
   const claveDuelo = d => d.a.join('|') + '|' + d.b.join('|');
   // Pone encima los golpes que este móvil aún no ha podido enviar
   function conPendientes(r){

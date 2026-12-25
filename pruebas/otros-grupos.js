@@ -121,11 +121,11 @@
       const eq = (f.match_groups || []).filter(g => g && g.equipo);
       const mio = eq.find(g => (g.players || []).some(n => norm(n) === yo)); if(!mio) return null;
       const cuando = meta.fecha ? fecha(meta.fecha) + ' ' + new Date(meta.fecha + 'T12:00:00').toLocaleDateString('es-ES', { month: 'long' }) : 'Fecha por confirmar';
-      return { code: f.code, fecha: meta.fecha || '', titulo: tituloRyder(f.match_groups), equipo: mio.nombre, color: mio.color || '#C6F24E', sub: 'Vas con el ' + mio.nombre + ' · ' + cuando + (meta.campo ? ' · ' + meta.campo : '') };
+      return { grupo: f.grupo || '', code: f.code, fecha: meta.fecha || '', titulo: tituloRyder(f.match_groups), equipo: mio.nombre, color: mio.color || '#C6F24E', sub: 'Vas con el ' + mio.nombre + ' · ' + cuando + (meta.campo ? ' · ' + meta.campo : '') };
     }).filter(Boolean);
     nodos.ryder.forEach(n => n.remove());
     nodos.ryder = items.map(a => {
-      const n = nodo('<button type="button" class="og-card og-juego"><span class="og-etq">Juegas la Ryder</span><span class="og-tit">' + esc(a.titulo) + '</span><span class="og-sub"><i class="og-pt" style="background:' + esc(a.color) + '"></i>' + esc(a.sub) + '</span><i class="in-fl" aria-hidden="true"></i></button>', esFecha(a.fecha) ? a.fecha : '', '');
+      const n = nodo('<button type="button" class="og-card og-juego"><span class="og-etq">Juegas la Ryder' + (a.grupo ? ' · ' + esc(a.grupo) : '') + '</span><span class="og-tit">' + esc(a.titulo) + '</span><span class="og-sub"><i class="og-pt" style="background:' + esc(a.color) + '"></i>' + esc(a.sub) + '</span><i class="in-fl" aria-hidden="true"></i></button>', esFecha(a.fecha) ? a.fecha : '', '');
       n._ryder = a; return n;
     });
     colocar();

@@ -27,6 +27,7 @@ pasar "Campos: regulan hándicap" node $T/handicap-campos.js
 pasar "Ryder: desempate y HCP Fed" node $T/ryder-hcp-fed-desempate.js pruebas
 pasar "Ryder: preparar y editar" node $T/ryder-preparar-editar.js
 pasar "Ryder: correo" node --experimental-strip-types tools/pruebas-arnes/ryder-correo.mjs
+pasar "Ryder: solo en su grupo" node $T/ryder-solo-su-grupo.js
 pasar "Página «Todo lo que hace»" python3 $T/funciones-web.py
 servir pruebas 8833
 pasar "Marcador de liga" node $T/marcador-liga.js 8833
