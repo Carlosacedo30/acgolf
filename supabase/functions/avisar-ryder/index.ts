@@ -47,6 +47,13 @@ Deno.serve(async (req) => {
   if (error) return res({ error: error.message }, 400);
   const para = (a.para || []) as any[];
   const sin = (a.sin || []) as any[];
+  // Hora, hoyo de salida y compañeros de partida: los calcula la app, partido a partido
+  for (const p of para) {
+    const x = (numeros[p.partido] || {}) as any;
+    if (/^\d{1,2}:\d{2}$/.test(String(x.hora ?? ""))) p.hora = String(x.hora);
+    if (x.salida === 1 || x.salida === 10) p.salida = x.salida;
+    if (typeof x.con === "string") p.con = x.con.slice(0, 200);
+  }
   const cab = { code: a.code, campo: a.campo, fecha: a.fecha, titulo: a.titulo };
 
   if (simular) {

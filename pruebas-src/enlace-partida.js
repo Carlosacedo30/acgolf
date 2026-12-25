@@ -73,6 +73,17 @@
       clearInterval(tr);
       try { history.replaceState(null, '', location.pathname); } catch(e){}
       const f = await window.acgolfRyder.traer(ryCode);
+      // La Ryder es de otro de mis grupos: se cambia a ese grupo y se vuelve a abrir el enlace (una sola vez)
+      if(!f){
+        try {
+          const cl = initSupabase(), r = await cl.rpc('ryder_grupo', { p_code: ryCode });
+          if(!r.error && r.data && sessionStorage.getItem('acgolfRyCambio') !== ryCode){
+            const c = await cl.rpc('cambiar_grupo', { p_grupo: r.data });
+            if(!c.error){ sessionStorage.setItem('acgolfRyCambio', ryCode); location.replace(location.pathname + '?ryderpartido=' + encodeURIComponent(ryCode) + '&n=' + ryN); return; }
+          }
+        } catch(e){}
+      }
+      try { sessionStorage.removeItem('acgolfRyCambio'); } catch(e){}
       if(f && f.duelos && f.duelos[ryN]){ if(typeof goTo === 'function') goTo(0); window.acgolfRyder.abrirPartido(ryCode, ryN); }
       else alert('No se ha podido abrir tu partido de la Ryder. Entra en el grupo donde se juega y pulsa «Ryder Cup».');
     }, 500);

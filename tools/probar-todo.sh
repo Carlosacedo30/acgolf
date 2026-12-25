@@ -18,6 +18,7 @@ recorrido(){ # $1 = carpeta de la web, $2 = título
   servir "$TMP/web" 8901
   pasar "$2: golpes sin cobertura" node $T/recorrido/golpes-sin-cobertura.js
   pasar "$2: Ryder sin cobertura" node $T/recorrido/ryder-sin-cobertura.js
+  pasar "$2: Ryder por el hoyo 10" node $T/recorrido/ryder-hoyo-salida.js
   pasar "$2: 9 hoyos" node $T/recorrido/nueve-hoyos.js
   kill "${PIDS[-1]}"; wait "${PIDS[-1]}" 2>/dev/null; unset 'PIDS[-1]'; }
 pasar "Las Vegas: cuentas" node $T/las-vegas.js
