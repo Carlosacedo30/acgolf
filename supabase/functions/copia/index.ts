@@ -1,12 +1,12 @@
 // © 2026 Carlos Acedo Domínguez. acgolf · Función «copia»: copia de seguridad de toda la base de datos.
-// - La llama la propia base de datos cada semana (pg_cron) con una clave guardada en _copia_clave.
-// - Guarda un .zip en la carpeta privada «copias» de Supabase (se quedan las 12 últimas)
+// - La llama la propia base de datos cada noche (pg_cron) con una clave guardada en _copia_clave.
+// - Guarda un .zip en la carpeta privada «copias» de Supabase (se quedan las 30 últimas)
 //   y manda el mismo .zip por correo a Carlos (a través de Brevo), para tener otra copia fuera.
 import { createClient } from "npm:@supabase/supabase-js@2.117.2";
 import { zipSync, strToU8 } from "npm:fflate@0.8.2";
 
 const PARA = "carlosacedo30@gmail.com";
-const GUARDAR = 12;
+const GUARDAR = 30;
 const res = (cuerpo: unknown, status = 200) =>
   new Response(JSON.stringify(cuerpo), { status, headers: { "Content-Type": "application/json" } });
 
@@ -52,7 +52,7 @@ Deno.serve(async (req) => {
   if (brevo) {
     const t = (data as any)?.tablas || {};
     const n = (x: string) => Array.isArray(t[x]) ? t[x].length : 0;
-    const texto = `Copia de seguridad semanal de acgolf (${fecha}).\n\nPartidas: ${n("rounds")} · Jugadores: ${n("perfiles")} · Grupos: ${n("grupos")}\n\nEl archivo adjunto lo tiene todo. Guárdalo: no hay que hacer nada más.`;
+    const texto = `Copia de seguridad diaria de acgolf (${fecha}).\n\nPartidas: ${n("rounds")} · Jugadores: ${n("perfiles")} · Grupos: ${n("grupos")}\n\nEl archivo adjunto lo tiene todo. Guárdalo: no hay que hacer nada más.`;
     const r = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",
       headers: { "api-key": brevo, "Content-Type": "application/json", accept: "application/json" },
