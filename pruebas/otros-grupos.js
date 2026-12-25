@@ -202,10 +202,11 @@
       n._tv = { code: f.code }; vivos.push(n);
     });
     nodos.partido.forEach(n => n.remove());
-    nodos.partido = resultados.concat(vivos).concat(items.map(a => {
+    // Orden del día de la Ryder: primero mi partido por anotar, luego mi resultado y después «En directo» (25-dic-2026)
+    nodos.partido = items.map(a => {
       const n = nodo('<button type="button" class="og-card og-juego og-partido"><span class="og-etq">⚔ Ryder · ' + esc(a.titulo) + '</span>' + (a.marcador || '') + '<span class="og-tu">Tu partido</span><span class="og-vs">' + a.lineas + '</span><span class="og-sub">' + esc(a.sub) + (a.va ? ' · ' + esc(a.va) : '') + '</span><span class="og-ir">' + (window.acgolfTarjeta4h && a.fecha && window.acgolfTarjeta4h.cerrada(a.fecha, []) ? '🔒 SE ABRE ' + esc(window.acgolfTarjeta4h.texto(a.fecha, []).toUpperCase()) : 'ANOTAR MI PARTIDO') + '</span></button>', a.fecha);
       n._partido = a; return n;
-    }));
+    }).concat(resultados, vivos);
     colocar();
   }
 

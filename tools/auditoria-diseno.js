@@ -51,7 +51,7 @@ function revisar(estado) {
   const EXTRA = process.argv[3] === 'extra';
   for (const [w, h] of TAMANOS) {
     const ctx = await b.newContext({ viewport: { width: w, height: h } });
-    await ctx.route('**/*.css*', async r => { const resp = await r.fetch(); let t = await resp.text(); t = t.replace(/env\(safe-area-inset-top,\s*0px\)/g, '48px').replace(/env\(safe-area-inset-bottom,\s*0px\)/g, '27.7px').replace(/env\(safe-area-inset-top\)/g, '48px').replace(/env\(safe-area-inset-bottom\)/g, '27.7px'); r.fulfill({ response: resp, body: t }); });
+    await ctx.route('**/*.css*', async r => { let resp; for (let n = 0; !resp; n++) { try { resp = await r.fetch({ timeout: 8000 }); } catch(e){ if (n > 4) throw e; } }   /* si el servidor se atasca, se repite */ let t = await resp.text(); t = t.replace(/env\(safe-area-inset-top,\s*0px\)/g, '48px').replace(/env\(safe-area-inset-bottom,\s*0px\)/g, '27.7px').replace(/env\(safe-area-inset-top\)/g, '48px').replace(/env\(safe-area-inset-bottom\)/g, '27.7px'); r.fulfill({ response: resp, body: t }); });
     const p = await ctx.newPage(); p.on('pageerror', () => {});
     await p.addInitScript(() => { window.__acgolfSinAnuncio = true; try { sessionStorage.setItem('acgolfApertura', '1'); localStorage.setItem('acgolfPromoBolas2026', '1'); } catch(e){} }); await p.goto('http://127.0.0.1:' + PUERTO + '/index.html', { waitUntil: 'domcontentloaded', timeout: 60000 }); await p.waitForTimeout(2500);
     if (process.argv[3] === 'gate') await p.evaluate(() => { window.__soloGate = true; });
