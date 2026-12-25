@@ -346,6 +346,8 @@
       g.handicaps = nombres.map(prHcp);
       if(prBarrasOn() && nombres.length) g.barras = nombres.map(prBarra); else delete g.barras;
       g.scores = {};
+      const hr = prDesde && Array.isArray(prDesde.horas) ? prDesde.horas[i] : '';
+      if(hr && nombres.length) g.time = hr; else delete g.time;
       delete g.modo; delete g.parejas;
       if(campo.nueve) g.nueve = true; else delete g.nueve; // partida de 9 hoyos
       // Partido organizado que sale por un hoyo (p. ej. el 10): cada grupo conserva su hoyo de salida

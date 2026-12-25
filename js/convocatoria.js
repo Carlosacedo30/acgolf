@@ -325,6 +325,7 @@
     const course = convCourse(conv.courseId);
     const groups = normalizeMatchGroups(withPlayers.map(x => ({
       hoyoSalida: x.hoyo || undefined,
+      time: x.t || undefined,
       players: x.names.slice(0, 4),
       handicaps: x.names.slice(0, 4).map(n => (typeof FAVORITE_HANDICAPS !== 'undefined' && FAVORITE_HANDICAPS[n] != null) ? Number(FAVORITE_HANDICAPS[n]) : 0),
       scores: {},

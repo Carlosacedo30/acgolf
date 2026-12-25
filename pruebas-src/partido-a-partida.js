@@ -37,6 +37,7 @@
     const grupos = conJug.map(i => conv.groups[i].slice());
     const salidas = conJug.map(i => (conv.hoyos && Number(conv.hoyos[i])) || 0); // hoyo de salida de cada grupo (p. ej. el 10)
     if(!grupos.length){ alert('Todavía no se ha apuntado nadie.'); return; }
+    const horas = conJug.map(i => conv.times[i] || '');
     const partido = conv, primeraHora = (conv.times.find((t, i) => (conv.groups[i] || []).length) || '08:40');
     closeConv();
     const liga9 = hoyosDeConv(partido);
@@ -51,7 +52,7 @@
         if(typeof renderConvHome === 'function') renderConvHome();
     };
     alCrear.convCode = partido.code; // lo usa partida-unica.js: una sola partida por convocatoria
-    window.prAbrirDesdePartido({ courseId: partido.courseId, grupos, hoyos: salidas, fecha: partido.date, hora: primeraHora, alCrear });
+    window.prAbrirDesdePartido({ courseId: partido.courseId, grupos, hoyos: salidas, horas, fecha: partido.date, hora: primeraHora, alCrear });
     // Liga de 9 hoyos: la partida sale ya a 9 hoyos y con la media vuelta de la liga
     if(liga9 && liga9.hoyos === 9 && typeof cursoNueve === 'function'){
       prHoyos = 9; window.acgolfMitad = liga9.mitad === 'vuelta' ? 'vuelta' : 'ida';

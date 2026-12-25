@@ -1528,3 +1528,13 @@ assert s.count(a) == 1
 s = s.replace(a, "if(window.acgolfCargarCampo) await window.acgolfCargarCampo(data.course_id);\n      " + a)
 open(p, 'w', encoding='utf-8').write(s)
 PY
+
+# Hora de salida de cada grupo (25-dic): versiones nuevas para que los móviles no usen lo guardado
+python3 - <<'PY'
+import re
+f='pruebas/index.html'; s=open(f,encoding='utf-8').read()
+for n in ['rondas-compartidas','convocatoria','partida-rapida','partida-unica','partido-a-partida']:
+    s,c=re.subn(r'((?:js/)?' + n + r'\.js\?v=[0-9a-z]+?)(?:h)?"', r'\1h"', s)
+    assert c, n
+open(f,'w',encoding='utf-8').write(s)
+PY
