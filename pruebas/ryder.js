@@ -69,7 +69,7 @@
   let ryder = null;       // la Ryder que se está viendo
   let canal = null;
   let vista = 'marcador'; // 'marcador' | 'duelo' | 'crear' | 'info'
-  let dueloIdx = -1, hoyoSel = 0, cuentas = null; // anotando un hoyo: golpes de cada bola
+  let dueloIdx = -1, hoyoSel = 0, borr = {}, avisoOtro = ''; // golpes puestos en este móvil y todavía sin guardar, por partido y hoyo (no se pierden al cambiar de hoyo)
   let borrador = null;    // creando una Ryder nueva
   let pasadas = [], pasada = null; // Ryders ya terminadas (todos sus partidos finalizados)
 
@@ -256,12 +256,13 @@
     const enHoyo = (b, h) => b.recibe <= 0 ? 0 : Math.floor(b.recibe / n) + ((rango[h] || 99) <= b.recibe % n ? 1 : 0);
     return { campo, n, BA, BB, enHoyo };
   }
+  const RECOGIDA = 12; // quien recoge la bola pone 12 y pierde el hoyo, aunque reciba golpes (Carlos, 25-dic-2026)
   function netoLado(g, B, golpes, h){
     let mejor = null, completo = true;
     B.forEach((b, i) => {
       const v = (golpes[i] || [])[h];
       if(v == null){ completo = false; return; }
-      const net = v - g.enHoyo(b, h);
+      const net = v >= RECOGIDA ? Infinity : v - g.enHoyo(b, h);   // bola recogida: no puede ganar el hoyo
       if(mejor == null || net < mejor) mejor = net;
     });
     return completo ? mejor : null; // el hoyo cuenta cuando están anotadas todas las bolas del lado
@@ -576,8 +577,8 @@
         + '<li>Esos golpes se reciben en los <b>hoyos más difíciles</b> del campo (los de dificultad 1, 2, 3…). Si recibes 5 golpes, los recibes en los hoyos de dificultad 1 a 5.</li>'
         + '<li>No hay que calcular nada: al anotar cada hoyo, la app avisa de <b>quién recibe golpe</b> en ese hoyo y cuenta el resultado neto sola.</li></ul>')
       + sec('Cómo se anota en la app',
-          '<ul><li>Toca tu partido en el marcador (o «Anotar mi partido»).</li><li>Elige el hoyo arriba y pon los golpes con los botones <b>−</b> y <b>+</b>. Empiezan en el par del hoyo.</li>'
-        + '<li>Pulsa «<b>Guardar hoyo</b>» y pasa solo al siguiente.</li><li>Lo puede anotar cualquiera de los jugadores del partido; el marcador se actualiza en todos los móviles.</li>'
+          '<ul><li>Toca tu partido en el marcador (o «Anotar mi partido»).</li><li>Toca el <b>+</b> de cada jugador y elige sus golpes. Si recoge la bola, pon <b>12</b>: pierde el hoyo.</li>'
+        + '<li>Pulsa «<b>Guardar y siguiente</b>». El botón no funciona hasta que estén todos los golpes.</li><li>Lo puede anotar cualquiera de los jugadores del partido; el marcador se actualiza en todos los móviles.</li>'
         + '<li>Si te equivocas, vuelve a ese hoyo y cámbialo, o pulsa «Borrar este hoyo».</li></ul>')
       + '<button type="button" class="ry-btn" id="ryInfoVolver">' + (ryder ? 'Volver al marcador' : 'Volver') + '</button>';
     const volver = () => { vista = 'marcador'; pintar(); };
@@ -653,23 +654,37 @@
     const d = ryder.duelos[i], n = campoDe(ryder.meta.courseId).par.length;
     const hecho = h => [d.ga, d.gb].every((G, k) => bolas(d, k ? 'b' : 'a').every((b, j) => (G[j] || [])[h] != null));
     const ord = ordenDe(d, n); hoyoSel = ord.find(h => !hecho(h)) ?? ord[n - 1];
-    cuentas = null;
     pintar();
   }
   function pintarDuelo(){
     const m = ryder.meta, d = ryder.duelos[dueloIdx], e = estado(ryder, d), g = e.g;
     const par = g.campo.par[hoyoSel];
-    if(!cuentas) cuentas = { a: g.BA.map((b, j) => (d.ga[j] || [])[hoyoSel] ?? par), b: g.BB.map((b, j) => (d.gb[j] || [])[hoyoSel] ?? par) };
+    const cerrado = !!d.cerrado, puedo = juegaEn(d) && !cerrado;   // quien no juega este partido solo mira: sin «+» ni «Guardar»
+    const guardado = (k, j) => ((k === 'a' ? d.ga : d.gb)[j] || [])[hoyoSel] ?? null;
+    const hueco = (k, j) => [ryder.code, dueloIdx, hoyoSel, k, j].join(':');
+    const aqui = [ryder.code, dueloIdx, hoyoSel].join(':');   // otro móvil ha cambiado un golpe que aquí estaba a medias: manda lo suyo y se avisa
+    const valor = (k, j) => {
+      const x = borr[hueco(k, j)], g0 = guardado(k, j);
+      if(x && x.base !== g0){ if(x.v !== g0) avisoOtro = aqui; delete borr[hueco(k, j)]; return g0; }
+      return x ? x.v : g0;
+    };
+    const cuentas = { a: g.BA.map((b, j) => valor('a', j)), b: g.BB.map((b, j) => valor('b', j)) };
     const col = e.lider === 'A' ? m.colorA : e.lider === 'B' ? m.colorB : '#3A3F46';
     const recibenAqui = g.BA.concat(g.BB).map(b => [b.nombre, g.enHoyo(b, hoyoSel)]).filter(x => x[1] > 0);
     const recTxt = recibenAqui.length ? recibenAqui.map(x => x[0] + ' recibe ' + (x[1] === 1 ? '1 golpe' : x[1] + ' golpes')).join(' · ') : 'Nadie recibe golpe en este hoyo';
-    const cerrado = !!d.cerrado, puedo = juegaEn(d) && !cerrado;   // quien no juega este partido solo mira: sin botones − y +, sin «Guardar hoyo»
-    const contador = (k, j, b, color) => puedo
-      ? '<div class="ry-cont" style="--c:' + esc(color) + '"><div class="ry-cont-n" style="color:' + esc(color) + '">' + esc(b.nombre) + '</div>'
-        + '<div class="ry-cont-f"><button type="button" class="ry-mm" data-k="' + k + '" data-j="' + j + '" data-d="-1" aria-label="Un golpe menos">−</button><b>' + cuentas[k][j] + '</b>'
-        + '<button type="button" class="ry-mm" data-k="' + k + '" data-j="' + j + '" data-d="1" aria-label="Un golpe más">+</button></div></div>'
-      : '<div class="ry-cont" style="--c:' + esc(color) + '"><div class="ry-cont-n" style="color:' + esc(color) + '">' + esc(b.nombre) + '</div>'
-        + '<div class="ry-cont-f"><b>' + (((k === 'a' ? d.ga : d.gb)[j] || [])[hoyoSel] != null ? (k === 'a' ? d.ga : d.gb)[j][hoyoSel] : '–') + '</b></div></div>';
+    const fila = (k, j, b, color) => {
+      const v = cuentas[k][j], rec = g.enHoyo(b, hoyoSel);
+      const nombre = d.tipo === 'foursome' ? d[k].join(' y ') : d[k][j];
+      const dif = v == null || v >= RECOGIDA ? null : v - rec - par;
+      const rt = v == null ? '—' : dif == null ? '✕' : dif === 0 ? 'PAR' : dif > 0 ? '+' + dif : String(dif);
+      return '<div class="rym-fila" style="--c:' + esc(color) + '"><div class="rym-fi"><div class="rym-fn">' + esc(nombre) + '</div>'
+        + '<div class="rym-ft">' + '<i></i>'.repeat(Math.min(rec, 3)) + 'Su par <b>' + (par + rec) + '</b></div>'
+        + '<div class="rym-fs">' + (rec === 0 ? 'No recibe golpe' : rec === 1 ? 'Recibe 1 golpe' : 'Recibe ' + rec + ' golpes') + '</div></div>'
+        + '<button type="button" class="rym-mas' + (v != null ? ' llena' : '') + '" data-k="' + k + '" data-j="' + j + '"' + (puedo ? '' : ' disabled') + ' aria-label="Golpes de ' + esc(nombre) + '">' + (v != null ? v : puedo ? '+' : '–') + '</button>'
+        + '<div class="rym-res">' + rt + '</div></div>';
+    };
+    const falta = cuentas.a.concat(cuentas.b).some(v => v == null);
+    const yaGuardado = g.BA.every((b, j) => guardado('a', j) != null) && g.BB.every((b, j) => guardado('b', j) != null);
     // No se pasa de hoyo sin completar el anterior (Carlos, 25-dic-2026): se puede ir a los ya apuntados y al primero que falta
     const completo = h => [d.ga, d.gb].every((G, k) => (k ? g.BB : g.BA).every((b, j) => (G[j] || [])[h] != null));
     const toca = ordenDe(d, g.n).find(h => !completo(h));
@@ -688,32 +703,40 @@
       + '<div class="ry-msg" id="ryFalta" role="alert"></div>'
       + '<div class="ry-hoyo-info"><b>Hoyo ' + (hoyoSel + 1) + '</b> · Par ' + par + ' · Dificultad ' + ((g.campo.hcp || [])[hoyoSel] || '—') + '<br><span>' + esc(recTxt) + '</span></div>'
       + (d.tipo === 'foursome' ? '<p class="ry-p ry-centro">Una bola por pareja: apunta los golpes de la pareja.</p>' : d.tipo === 'fourball' ? '<p class="ry-p ry-centro">Cada uno su bola: cuenta la mejor de cada pareja.</p>' : '')
-      + '<div class="ry-conts' + (g.BA.length > 1 ? ' cuatro' : '') + '">'
-      + g.BA.map((b, j) => contador('a', j, b, m.colorA)).join('') + g.BB.map((b, j) => contador('b', j, b, m.colorB)).join('') + '</div>'
+      + (avisoOtro === aqui ? '<div class="ry-msg" role="alert">Otro móvil ha apuntado este hoyo. Mira los golpes antes de guardar.</div>' : '')
+      + '<div class="rym-lista">'
+      + g.BA.map((b, j) => fila('a', j, b, m.colorA)).join('') + g.BB.map((b, j) => fila('b', j, b, m.colorB)).join('') + '</div>'
+      + (puedo ? '<p class="ry-p ry-centro rym-pon">' + (falta ? 'Toca el + y pon los golpes. ' : '') + '¿Bola recogida? Pon ' + RECOGIDA + ': pierde el hoyo.</p>' : '')
       + (cerrado ? '<div class="ry-cerrada">🔒 Partido finalizado</div><p class="ry-p ry-centro">' + esc(e.lider ? 'Gana ' + (e.lider === 'A' ? lado(d.a) : lado(d.b)) + ' · ' + e.grande + ' · 1 punto para el equipo' : 'Empate · medio punto para cada equipo') + '</p>'
           + (admin() ? '<button type="button" class="ry-btn ghost" id="ryReabrir">Reabrir el partido (administrador)</button>' : '')
         : !puedo ? '<p class="ry-p ry-centro">Solo pueden anotar los jugadores de este partido.</p>'
         : (sinEnviar(d) ? '<p class="ry-p ry-centro">📵 Guardado en tu móvil, se enviará con cobertura (' + sinEnviar(d) + ')</p>' : '')
         + (e.terminado && !hayHoyo ? '<p class="ry-p">El partido ya está decidido. Podéis seguir apuntando, pero no cambia el resultado.</p>' : '')
-        + '<button type="button" class="ry-btn" id="ryGuardar">Guardar hoyo ' + (hoyoSel + 1) + '</button>'
+        + '<button type="button" class="ry-btn" id="ryGuardar"' + (falta ? ' disabled' : '') + '>' + (yaGuardado ? 'Guardar cambios' : 'Guardar y siguiente ›') + '</button>'
         + (hayHoyo ? '<button type="button" class="ry-btn ghost" id="ryQuitar">Borrar este hoyo</button>' : '')
         + (e.terminado ? '<button type="button" class="ry-btn ry-fin" id="ryFin">Finalizar partido</button>' : ''));
     $('ryBody').innerHTML = h;
     $('ryVolver').onclick = () => { vista = 'marcador'; pintar(); };
-    $('ryBody').querySelectorAll('.ry-h').forEach(b => b.onclick = () => { if(!libre(+b.dataset.h)){ $('ryFalta').textContent = 'Primero apunta y guarda el hoyo ' + (toca + 1) + '.'; return; } hoyoSel = +b.dataset.h; cuentas = null; pintar(); });
-    $('ryBody').querySelectorAll('.ry-mm').forEach(b => b.onclick = () => {
-      const l = cuentas[b.dataset.k], j = +b.dataset.j;
-      l[j] = Math.max(1, Math.min(15, l[j] + (+b.dataset.d)));
-      pintar();
+    $('ryBody').querySelectorAll('.ry-h').forEach(b => b.onclick = () => { if(!libre(+b.dataset.h)){ $('ryFalta').textContent = 'Primero apunta y guarda el hoyo ' + (toca + 1) + '.'; return; } hoyoSel = +b.dataset.h; pintar(); });
+    $('ryBody').querySelectorAll('.rym-mas').forEach(b => b.onclick = () => {
+      const k = b.dataset.k, j = +b.dataset.j, x = (k === 'a' ? g.BA : g.BB)[j], clave = hueco(k, j), h = hoyoSel, base = guardado(k, j);
+      const nombre = d.tipo === 'foursome' ? d[k].join(' y ') : d[k][j], suPar = par + g.enHoyo(x, h);
+      openNumPad({ name: nombre, hole: h + 1, par: par, tuPar: suPar, value: cuentas[k][j] == null ? '' : String(cuentas[k][j]),
+        onPick: v => { borr[clave] = { v: v === '' ? null : +v, base }; pintar(); } });
+      const sp = document.querySelector('#npGrid .np-key.is-par small'); if(sp) sp.textContent = 'su par';
+      const rc = document.querySelector('#npGrid .np-key[data-v="' + RECOGIDA + '"]'); if(rc && suPar !== RECOGIDA) rc.insertAdjacentHTML('beforeend', '<small>recogida</small>');
+      const t = document.querySelector('#npSub b'); if(t) t.textContent = t.textContent.replace('Tu par', 'Su par');
     });
+    const limpiar = () => (avisoOtro = '', ['a', 'b']).forEach(k => (k === 'a' ? g.BA : g.BB).forEach((b, j) => { delete borr[hueco(k, j)]; }));
     if($('ryGuardar')) $('ryGuardar').onclick = () => {
-      if(!juegaEn(ryder.duelos[dueloIdx] || d)) return;
+      if(falta || !juegaEn(ryder.duelos[dueloIdx] || d)) return;
       const hh = hoyoSel;
       apuntar(ryder.duelos[dueloIdx], hh, cuentas.a.slice(), cuentas.b.slice());   // primero en el móvil
-      cuentas = null;
-      // pasa al siguiente en el orden de juego; en el último se queda para pulsar «Finalizar partido»
-      const ord = ordenDe(d, g.n), k = ord.indexOf(hh);
-      if(k < g.n - 1) hoyoSel = ord[k + 1];
+      limpiar();
+      // pasa al primer hoyo que falte, en el orden de juego; si no falta ninguno se queda para pulsar «Finalizar partido»
+      const x = ryder.duelos[dueloIdx];
+      const sig = ordenDe(x, g.n).find(h => ![x.ga, x.gb].every((G, k) => (k ? g.BB : g.BA).every((b, j) => (G[j] || [])[h] != null)));
+      hoyoSel = sig ?? hh;
       pintar();
       subir();
     };
@@ -735,7 +758,7 @@
       const x = ryder.duelos[i];
       apuntar(x, hh, g.BA.map(() => null), g.BB.map(() => null));
       subir();
-      cuentas = null; pintar();
+      limpiar(); pintar();
     };
   }
 

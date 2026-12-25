@@ -73,13 +73,6 @@ body.ry-abierta{ overflow:hidden; }
 .ry-h.sel{ box-shadow:0 0 0 3px #C6F24E; border-color:#C6F24E; }
 .ry-hoyo-info{ text-align:center; font-size:19px; line-height:1.5; margin:6px 0 10px; }
 .ry-hoyo-info span{ font-size:16px; color:#C6F24E; }
-.ry-conts{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-.ry-cont{ background:#16191D; border:1px solid rgba(255,255,255,.1); border-radius:16px; padding:12px 8px; text-align:center; min-width:0; }
-.ry-cont-n{ font:800 18px/1.2 'Barlow', sans-serif; margin-bottom:8px; overflow-wrap:anywhere; }
-.ry-cont-f{ display:flex; align-items:center; justify-content:space-between; gap:4px; }
-.ry-cont-f b{ font:400 46px/1 'Anton', 'Barlow', sans-serif; min-width:44px; }
-.ry-mm{ width:52px; height:52px; border-radius:50%; border:0; background:#2A2F35; color:#F2F4F5; font:700 30px/1 'Barlow', sans-serif; cursor:pointer; flex:none; }
-.ry-conts.cuatro .ry-mm{ width:46px; height:46px; }
 
 /* Crear */
 .ry-lbl{ display:block; font-size:17px; color:#9AA3AB; margin:12px 0 4px; }
@@ -151,3 +144,17 @@ html.in-on body #ryOverlay .ry-par .ry-salida span{ color:#FFFFFF; }
 html.in-on body #ryOverlay .ry-hs .ry-hs-t, html.in-on body #ryOverlay .ry-hs .ry-hs-f span{ color:#111316; }
 html.in-on body #ryOverlay .ry-hs .ry-hs-f i{ color:#4A5058; }
 html.in-on body #ryOverlay .ry-hs .ry-hs-mal{ color:#B3261E; }
+
+/* Marcador de la Ryder como el de la liga: casilla «+» y teclado escondido (Carlos, 25-dic-2026). Fondo blanco: se lee con el sol */
+.rym-lista{ display:flex; flex-direction:column; gap:10px; margin:10px 0; }
+.rym-fila{ display:grid; grid-template-columns:minmax(0,1fr) 76px 60px; gap:8px; align-items:center; background:#F2F4F6; border:1.5px solid #DADFE3; border-left:7px solid var(--c); border-radius:16px; padding:12px 10px; color:#111316; text-align:left; }
+.rym-fi{ min-width:0; }
+.rym-fn{ font:800 19px/1.15 Archivo,system-ui,sans-serif; color:#111316; overflow-wrap:anywhere; }
+.rym-ft{ display:flex; gap:4px; align-items:center; font:600 16px Barlow,system-ui,sans-serif; color:#111316; }
+.rym-ft i{ width:9px; height:9px; border-radius:50%; background:#2E7D32; }
+.rym-fs{ font:600 14px Barlow,system-ui,sans-serif; color:#4A5568; }
+html body #ryBody button.rym-mas{ width:76px !important; height:76px !important; min-height:0 !important; padding:0 !important; border-radius:14px !important; border:2.5px dashed #17233D !important; background:#FBF6E8 !important; color:#17233D !important; font:800 40px Archivo,system-ui,sans-serif !important; box-shadow:none !important; cursor:pointer; }
+html body #ryBody button.rym-mas.llena{ border-style:solid !important; background:#fff !important; }
+.rym-res{ height:60px; display:flex; align-items:center; justify-content:center; font:800 18px Archivo,system-ui,sans-serif; color:#111316; background:#fff; border:1.5px solid #DADFE3; border-radius:12px; }
+html body #ryBody #ryGuardar:disabled{ opacity:1 !important; background:#E5E7EB !important; color:#374151 !important; border:1.5px solid #C7CCD3 !important; box-shadow:none !important; }
+html body #ryBody p.rym-pon{ font-weight:700; }

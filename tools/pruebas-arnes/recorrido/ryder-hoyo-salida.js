@@ -23,16 +23,24 @@ const { abrir } = require('./comun');
   await p.evaluate(() => window.acgolfRyder.abrirPartido('RYDER1', 0)); await espera(2500);
   const sel = () => p.locator('.ry-h.sel').innerText();
   bien(await sel() === '10', 'la tarjeta se abre en el hoyo 10');
-  await p.click('#ryGuardar'); await espera(1500);
+  const poner = async (a, b) => { for (const [k, v] of [['a', a], ['b', b]]) { await p.click('.rym-mas[data-k=' + k + ']'); await p.click('#npGrid .np-key[data-v="' + v + '"]'); await espera(300); } };
+  bien(await p.locator('#ryGuardar').isDisabled(), 'sin golpes no se puede guardar ni pasar de hoyo');
+  await p.click('.rym-mas[data-k=a]'); await p.click('#npGrid .np-key[data-v="5"]'); await espera(300);
+  bien(await p.locator('#ryGuardar').isDisabled(), 'con los golpes de uno solo tampoco');
+  await p.click('.ry-h[data-h="10"]'); bien(await p.locator('.rym-mas[data-k=a]').innerText() === '5', 'lo puesto a medias no se pierde');
+  await poner(5, 6); await p.click('#ryGuardar'); await espera(1500);
   bien(await sel() === '11', 'al guardar pasa al 11');
   await p.click('.ry-h[data-h="14"]'); await espera(300);
   bien(await sel() === '11' && (await p.locator('#ryFalta').innerText()).includes('hoyo 11'), 'no deja saltar al 15 sin apuntar el 11');
   await p.click('.ry-h[data-h="9"]'); bien(await sel() === '10', 'sí deja volver a un hoyo ya apuntado');
   await p.click('.ry-h[data-h="10"]');
-  for (let h = 11; h <= 18; h++) { await p.click('#ryGuardar'); await espera(900); }
+  for (let h = 11; h <= 18; h++) { await poner(4, 5); await p.click('#ryGuardar'); await espera(900); }
   bien(await sel() === '1', 'después del 18 pasa al 1');
   const guardada = await p.evaluate(() => JSON.parse(localStorage.getItem('__fakedb')).t.rounds.find(r => r.id === 'ry1').match_groups[3].salida);
   bien(guardada === 10, 'el hoyo de salida no se pierde al guardar golpes');
+  const rec = await p.evaluate(() => { const x = v => [v]; const d = (a, b) => ({ tipo: 'individual', a: ['A'], b: ['B'], ha: [30], hb: [0], ga: [x(a)], gb: [x(b)] });
+    return [d(12, 9), d(12, 12)].map(y => window.acgolfRyder.estado({ meta: { courseId: 'hato-verde' } }, y).hoyos[0]).join(); });
+  bien(rec === 'B,=', 'bola recogida (12) pierde aunque reciba golpes; si recogen los dos, empate (' + rec + ')');
   await p.click('#ryCerrar'); await p.evaluate(() => window.acgolfRyder.abrir()); await espera(2500);
   await p.click('#ryEditar'); await espera(500);
   bien(await p.locator('.ry-sal-fila .ry-sal').count() === 2, '«Editar» se abre y deja ver el hoyo de salida de cada partido');
