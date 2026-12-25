@@ -118,3 +118,10 @@ html.in-on #cirPant .ci-edit .ci-bot{ margin-top:8px; width:100%; }
 #lgCampo .ci-nb{ position:absolute; top:4px; width:32px; height:32px; box-sizing:border-box; border-radius:50%; background:#0A0C10; border:3px solid #E0B24A; color:#fff; font:900 17px/26px Archivo, Arial, sans-serif; font-style:normal; text-align:center; }
 #lgCampo .ci-hy-i .ci-nb{ left:0; } #lgCampo .ci-hy-d .ci-nb{ right:0; }
 #lgCampo .ci-nb-juego{ border-color:#5B8CFF; } #lgCampo .ci-nb-pronto{ border-color:#8A939B; } #lgCampo .ci-nb-fin{ border-color:#F5B83D; }
+
+/* 25-dic-2026: información clara (quién tiene plaza, cuándo se juega) */
+#cirPant .ci-pq{ margin-top:8px; font-size:15px; font-weight:700; color:#5A636B; }
+#cirPant .ci-pz{ display:flex; flex-direction:column; gap:2px; }
+#cirPant .ci-pz b{ font-size:17px; color:#111316; }
+#cirPant .ci-pz span{ font-size:14px; color:#5A636B; }
+#cirPant .ci-gest{ display:block; width:100%; margin-top:18px; padding:12px; background:none; border:0; color:#5A636B; font:700 15px Barlow,system-ui,sans-serif; text-decoration:underline; }

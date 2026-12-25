@@ -11,7 +11,7 @@
 // Solo LEE (marcas, rounds, avatares). No guarda nada y no toca ninguna otra pantalla.
 (function(){
   'use strict';
-  const INICIO = '2026-12-01', FIN = '2026-12-24', OCULTAR = '2026-12-26';
+  const INICIO = '2026-12-01', FIN = '2026-12-24', OCULTAR = '2026-12-25';
   const HUECOS = 10;
   const COLORES = ['#D55E00', '#56B4E9', '#009E73', '#CC79A7', '#E69F00', '#2F7FD0', '#D9DDE3', '#9BB43A', '#8E6BD9', '#E24B4A', '#5BB8D4', '#7FA8E8'];
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
