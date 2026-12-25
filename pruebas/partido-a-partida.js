@@ -51,7 +51,7 @@
         if(typeof renderConvHome === 'function') renderConvHome();
     };
     alCrear.convCode = partido.code; // lo usa partida-unica.js: una sola partida por convocatoria
-    window.prAbrirDesdePartido({ courseId: partido.courseId, grupos, hoyos: salidas, alCrear });
+    window.prAbrirDesdePartido({ courseId: partido.courseId, grupos, hoyos: salidas, fecha: partido.date, hora: primeraHora, alCrear });
     // Liga de 9 hoyos: la partida sale ya a 9 hoyos y con la media vuelta de la liga
     if(liga9 && liga9.hoyos === 9 && typeof cursoNueve === 'function'){
       prHoyos = 9; window.acgolfMitad = liga9.mitad === 'vuelta' ? 'vuelta' : 'ida';
