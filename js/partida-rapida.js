@@ -79,8 +79,13 @@
     if(isNaN(h) || h < -10 || h > 54) return null;
     return Math.round(h * 10) / 10;
   }
+  // Día de la partida: el del partido organizado; si no viene de uno, hoy
+  function prFecha(){
+    const f = prDesde && prDesde.fecha;
+    return f ? new Date(f + 'T' + (prDesde.hora || '12:00') + ':00') : new Date();
+  }
   function prNombrePartida(){
-    const d = new Date();
+    const d = prFecha();
     const s = d.toLocaleDateString('es-ES', { weekday:'short', day:'numeric', month:'short' }).replace(/[.,]/g, '');
     return 'Liga ' + s;
   }
@@ -320,7 +325,7 @@
     selectCourse(campo);
     roundName = prNombrePartida();
     scoringType = prPunt;
-    const pad = n => String(n).padStart(2, '0'); const d = new Date();
+    const pad = n => String(n).padStart(2, '0'); const d = prFecha();
     const set = (id, v) => { const el = document.getElementById(id); if(el) el.value = v; };
     set('roundNameInput', roundName);
     set('roundDateInput', d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()));
