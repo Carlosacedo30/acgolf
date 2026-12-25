@@ -110,6 +110,7 @@
       if(!await acgolfConfirmar('¿Crear la partida al tiro con ' + withPlayers.length + ' grupos?\nCada grupo empieza en su hoyo: ' + withPlayers.map(x => x.etq.toLowerCase()).join(', ') + '.')) return;
       const course = convCourse(conv.courseId);
       const groups = normalizeMatchGroups(withPlayers.map(x => ({
+        time: x.t || undefined,
         hoyoSalida: x.hoyo || undefined,
         players: x.names.slice(0, 4),
         handicaps: x.names.slice(0, 4).map(n => (typeof FAVORITE_HANDICAPS !== 'undefined' && FAVORITE_HANDICAPS[n] != null) ? Number(FAVORITE_HANDICAPS[n]) : 0),

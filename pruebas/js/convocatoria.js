@@ -371,6 +371,7 @@
       hoyoSalida: x.hoyo ? ((/-9v$/.test(String(course.id)) && x.hoyo > 9) ? x.hoyo - 9 : x.hoyo) : undefined,   // vuelta (10-18): el hoyo 13 es el 4.º de la media vuelta
       hora: (!x.hoyo && /^\d{1,2}:\d{2}$/.test(String(x.t || ''))) ? String(x.t) : undefined,
       nueve: course.nueve ? true : undefined,
+      time: x.t || undefined,
       players: x.names.slice(0, 4),
       handicaps: x.names.slice(0, 4).map(n => (typeof FAVORITE_HANDICAPS !== 'undefined' && FAVORITE_HANDICAPS[n] != null) ? Number(FAVORITE_HANDICAPS[n]) : 0),
       scores: {},
