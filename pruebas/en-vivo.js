@@ -61,8 +61,10 @@
     return error ? null : data;
   }
   function paresDe(round){
-    try { const c = (typeof COURSES !== 'undefined' ? COURSES : []).find(x => x.id === round.course_id); if(c && Array.isArray(c.par)) return c.par; } catch(e){}
-    if(Array.isArray(round.course_par)) return round.course_par;
+    // Campo de 9 jugado a dos vueltas (sin «-9» en el código): el par se repite en los hoyos 10 al 18
+    const dos = a => a.length === 9 && !/-9v?$/.test(String(round.course_id || '')) ? a.concat(a) : a;
+    try { const c = (typeof COURSES !== 'undefined' ? COURSES : []).find(x => x.id === round.course_id); if(c && Array.isArray(c.par)) return dos(c.par); } catch(e){}
+    if(Array.isArray(round.course_par)) return dos(round.course_par);
     return Array(18).fill(4);
   }
   function dificultadDe(round){
