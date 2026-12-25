@@ -1492,7 +1492,7 @@ s = open(p, encoding='utf-8').read()
 assert s.count('</head>') == 1 and s.count('</body>') == 1 and 'circuito-nuevo' not in s
 assert 'liga-nueva.js' in s
 s = s.replace('</head>', '<link rel="stylesheet" href="circuito-nuevo.css?v=16">\n</head>', 1)
-s = s.replace('</body>', '<script src="circuito-nuevo.js?v=27"></script>\n</body>', 1)
+s = s.replace('</body>', '<script src="circuito-nuevo.js?v=28"></script>\n</body>', 1)
 open(p, 'w', encoding='utf-8').write(s)
 PYEOF
 

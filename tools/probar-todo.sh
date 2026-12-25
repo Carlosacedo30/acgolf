@@ -33,6 +33,7 @@ servir pruebas 8833
 pasar "Marcador de liga" node $T/marcador-liga.js 8833
 pasar "Control de partida" node $T/control-partida.js 8833
 pasar "Árbol de Navidad" python3 $T/arbol-imagen.py
+pasar "Circuito sin parpadeo" python3 $T/circuito-sin-parpadeo.py
 recorrido pruebas "Pruebas"
 if [ -n "$1" ]; then recorrido "$1" "acgolf.es"; fi
 echo; if [ $fallos = 0 ]; then echo "TODO BIEN: se puede publicar."; else echo "$fallos FALLOS: NO publicar."; exit 1; fi
