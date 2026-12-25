@@ -21,13 +21,27 @@
   // Un «sí» (liga con marcadores) se guarda para siempre; un «no» solo 15 s: una liga recién creada puede tardar un momento en
   // reconocerse y, si el «no» se quedara guardado, saldría el marcador de partida normal hasta cerrar la app (Carlos, 3-dic-2026)
   const modoNoHasta = {}, recomprobando = {};
+  // Sin cobertura: copia de quién marca a quién en las partidas con marcadores (las 3 últimas)
+  const GUARDADAS = 'acgolfMarcadoresGuardados';
+  const leerGuardadas = () => { try { return JSON.parse(localStorage.getItem(GUARDADAS)) || {}; } catch(e){ return {}; } };
+  function guardarEst(code, datos){
+    try {
+      const todo = leerGuardadas();
+      todo[code] = { t: Date.now(), est: datos };
+      Object.keys(todo).sort((a, b) => todo[b].t - todo[a].t).slice(3).forEach(k => delete todo[k]);
+      localStorage.setItem(GUARDADAS, JSON.stringify(todo));
+    } catch(e){}
+  }
+  function sinRespuesta(code){ if(leerGuardadas()[code]) modos[code] = true; }
   async function cargarModo(code){
     if(modos[code] === true) return;
+    if(navigator.onLine === false){ sinRespuesta(code); if(modos[code] === true) return; }
     if(code in modos && Date.now() < (modoNoHasta[code] || 0)) return;
     try {
       const { data, error } = await initSupabase().rpc('es_partida_liga', { p_code: code });
       if(!error){ modos[code] = data === true; modoNoHasta[code] = Date.now() + 15000; }
-    } catch(e){}
+      else sinRespuesta(code);
+    } catch(e){ sinRespuesta(code); }
   }
   // Para que otros archivos (el caddie Curro y Lola) sepan si esta partida es de la liga con marcadores
   window.acgolfModoMarcador = { cargar: cargarModo, con: conMarcadorEn };
@@ -124,8 +138,15 @@
       const json = JSON.stringify(data || []);
       const cambio = json !== estJson || estCode !== currentRoundCode;
       est = data || []; estCode = currentRoundCode; estJson = json;
+      guardarEst(estCode, est);
       if(cambio || forzar){ repintarHoyo(); pintarEntrega(); pintarFirma(); }
-    } catch(e){}
+    } catch(e){
+      // Sin respuesta del servidor y sin datos en pantalla: se usa la copia del móvil
+      const copia = leerGuardadas()[currentRoundCode];
+      if(copia && conMarcadorEn(currentRoundCode) && estCode !== currentRoundCode){
+        est = copia.est; estCode = currentRoundCode; estJson = JSON.stringify(est); repintarHoyo();
+      }
+    }
     cargando = false;
   }
   function repintarHoyo(){
