@@ -1212,7 +1212,7 @@ p = 'pruebas/index.html'
 s = open(p, encoding='utf-8').read()
 assert 'tarjeta-4h' not in s
 s = s.replace('</head>', '<link rel="stylesheet" href="tarjeta-4h.css?v=1">\n</head>', 1)
-s = s.replace('</body>', '<script src="tarjeta-4h.js?v=2"></script>\n</body>', 1)
+s = s.replace('</body>', '<script src="tarjeta-4h.js?v=2"></script>\n<script src="no-abrir-antes.js?v=1"></script>\n</body>', 1)
 open(p, 'w', encoding='utf-8').write(s)
 PYEOF
 
