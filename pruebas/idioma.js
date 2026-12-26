@@ -8,8 +8,10 @@
   const LLAVE = 'acgolfIdioma';
   let idioma = 'es';
   const movil = (navigator.language || '').toLowerCase();
-  // PRUEBAS (11-dic-2026): idiomas encendidos solo en pruebas (la real sigue en español). Enlace directo: ...?idioma=fr (o en, es)
-  try {
+  // Interruptor: APAGADO desde el 26-dic-2026 (Carlos). Apagado, la app sale siempre en español y sin botones de idioma,
+  // también para quien ya hubiera elegido otro. Se enciende en tools/hacer-pruebas.sh. Enlace directo (encendido): ...?idioma=fr (o en, es)
+  const ENCENDIDOS = window.acgolfIdiomasOn === true;
+  if(ENCENDIDOS) try {
     const q = (location.search.match(/[?&]idioma=(es|en|fr)/) || [])[1];
     if(q) localStorage.setItem(LLAVE, q);
     idioma = localStorage.getItem(LLAVE) || (movil.startsWith('en') ? 'en' : movil.startsWith('fr') ? 'fr' : 'es');
@@ -33,6 +35,7 @@
     caja.querySelectorAll('[data-idioma]').forEach(b => b.onclick = () => { if(b.dataset.idioma !== idioma) cambiar(b.dataset.idioma); });
   }
   function ponerSelectores(){
+    if(!ENCENDIDOS) return;
     const pie = document.querySelector('.home-pie');
     if(pie && !document.getElementById('idPie')){
       const c = document.createElement('div'); c.id = 'idPie'; c.className = 'id-caja'; c.setAttribute('data-no-traducir', '');
