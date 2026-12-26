@@ -185,7 +185,8 @@
     const resultados = cerrados.map(c => {
       const R = window.acgolfRyder && window.acgolfRyder.resumenFila ? window.acgolfRyder.resumenFila(c.f) : null;
       const e = R ? R.estado(c.i) : null, lado = c.conmigo === c.a ? 'A' : 'B';
-      const txt = !e ? 'Partido finalizado' : !e.lider ? 'Empatasteis' : e.lider === lado ? 'Ganasteis ' + String(e.grande) : 'Perdisteis ' + String(e.grande);
+      const res = e && e.grande === 'Sin jugar' ? 'sin jugar' : e ? String(e.grande) : '';
+      const txt = !e ? 'Partido finalizado' : !e.lider ? 'Empatasteis' : e.lider === lado ? 'Ganasteis ' + res : 'Perdisteis ' + res;
       const m = R ? esc(String(c.meta.nombreA || 'Equipo 1')) + ' ' + pt0(R.p.A) + ' – ' + pt0(R.p.B) + ' ' + esc(String(c.meta.nombreB || 'Equipo 2')) : '';
       const n = nodo('<button type="button" class="og-card og-juego og-partido og-resul"><span class="og-etq">Tu partido de hoy · Ryder</span><span class="og-tu">' + txt + '</span><span class="og-sub">' + m + ' · partido finalizado</span><span class="og-ir">VER EL RESULTADO</span></button>', c.dia);
       n._partido = { code: c.f.code, i: c.i }; return n;

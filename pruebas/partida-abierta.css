@@ -12,3 +12,7 @@
 .pa-ov .pa-inv .pa-fila{ grid-column:1/-1; justify-content:center; }
 .pa-aviso{ color:#F4F1E8; }
 .pa-aviso:empty{ display:none; }
+/* Textos largos en los botones (nombre y hándicap): saltan entre palabras, nunca se salen */
+.pa-ov .cf-card{ max-width:calc(100vw - 24px); box-sizing:border-box; }
+.pa-ov .cf-bot{ grid-template-columns:minmax(0,1fr) !important; }
+.pa-ov .cf-bot button{ white-space:normal !important; min-width:0 !important; width:100%; box-sizing:border-box; line-height:1.25; }

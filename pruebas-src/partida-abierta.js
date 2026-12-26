@@ -28,6 +28,7 @@
   async function anadir(nuevos){          // [{ nombre, hcp }]
     const client = initSupabase(); if(!client || !currentRoundId) return false;
     const id = currentRoundId;
+    if(!(await sinMarcadores(currentRoundCode))) return anadirConMarcadores(client, nuevos);
     if(typeof gpSubir === 'function') await gpSubir();                 // primero suben los golpes de este móvil
     const { data, error } = await client.from('rounds').select('match_groups').eq('id', id).single();
     if(error || !data || id !== currentRoundId) return false;
@@ -55,6 +56,18 @@
       if(r.error || r.data === false) return false;
     }
     await recargar(destino);
+    return true;
+  }
+  // Con marcadores lo hace la base: entra en el círculo de marcadores sin borrar nada
+  async function anadirConMarcadores(client, nuevos){
+    const gi = activeGroup;
+    if(typeof gpSubir === 'function') await gpSubir();
+    for(const n of nuevos){
+      const r = await client.rpc('anadir_jugador_marcadores', { p_code: currentRoundCode, p_grupo: +gi, p_nombre: n.nombre, p_hcp: Number(n.hcp) || 0 });
+      if(r.error) throw new Error(r.error.message);
+    }
+    await recargar(gi);
+    if(window.acgolfMarcadorRecargar) await window.acgolfMarcadorRecargar();
     return true;
   }
   // Vuelve a leer la partida entera y se queda en el mismo hoyo
@@ -106,19 +119,20 @@
     const poner = async (ov, n, hcp) => {
       const aviso = ov.querySelector('.pa-aviso');
       ov.querySelectorAll('button').forEach(b => b.disabled = true);
-      let ok = false; try { ok = await anadir([{ nombre: n, hcp: hcp }]); } catch(e){ console.error(e); }
+      let ok = false, por = ''; try { ok = await anadir([{ nombre: n, hcp: hcp }]); } catch(e){ console.error(e); por = e && e.message; }
       if(ok){ ov.remove(); return; }
       ov.querySelectorAll('button').forEach(b => b.disabled = false);
-      aviso.textContent = 'No se pudo añadir. Revisa la cobertura y vuelve a probar.';
+      aviso.textContent = por && !/fetch|network|load failed/i.test(por) ? por : 'No se pudo añadir. Revisa la cobertura y vuelve a probar.';
     };
+    const liga = /^[A-Z0-9]{6}J\d+$/.test(currentRoundCode || '') && !(await sinMarcadores(currentRoundCode));
     const cuerpo = '<p class="cf-p">Se apunta a esta partida. No se borra ningún golpe.</p>'
       + '<div class="pa-lista">' + libres.map(n => '<button type="button" class="pa-fila" data-n="' + esc(n) + '"><span>' + esc(n) + '</span><b>Añadir</b></button>').join('') + '</div>'
-      + '<div class="pa-inv"><label for="paNom">Invitado</label><input id="paNom" type="text" autocomplete="off" placeholder="Nombre y apellido">'
+      + (liga ? '' : '<div class="pa-inv"><label for="paNom">Invitado</label><input id="paNom" type="text" autocomplete="off" placeholder="Nombre y apellido">'
       + '<input id="paHcp" type="text" inputmode="decimal" placeholder="Hándicap" aria-label="Hándicap del invitado">'
-      + '<button type="button" class="pa-fila" id="paInv"><span>Añadir invitado</span></button></div><p class="cf-p pa-aviso" role="alert"></p>';
+      + '<button type="button" class="pa-fila" id="paInv"><span>Añadir invitado</span></button></div>') + '<p class="cf-p pa-aviso" role="alert"></p>';
     const ov = ventana('Añadir jugador', cuerpo, [['Cerrar', 'cf-no', o => o.remove()]]);
     ov.querySelectorAll('.pa-fila[data-n]').forEach(b => b.onclick = () => poner(ov, b.dataset.n, hcpDe(mapa, b.dataset.n)));
-    ov.querySelector('#paInv').onclick = () => {
+    const inv = ov.querySelector('#paInv'); if(inv) inv.onclick = () => {
       const n = ov.querySelector('#paNom').value.trim().replace(/\s+/g, ' ').slice(0, 40);
       const t = ov.querySelector('#paHcp').value.trim().replace(',', '.');
       const h = t === '' ? NaN : Number(t);
@@ -141,7 +155,11 @@
     const wrap = document.getElementById('hvPlayers'); if(!wrap) return;
     const code = typeof currentRoundCode !== 'undefined' ? currentRoundCode : null;
     const g = matchGroups[activeGroup];
-    const vale = !!code && !!currentRoundId && g && g.players.length && !g.modo && !/ryder|americana|vegas|cartas|scramble/i.test(roundName || '') && await sinMarcadores(code);
+    let vale = !!code && !!currentRoundId && g && g.players.length && !g.modo && !/ryder|americana|vegas|cartas|scramble/i.test(roundName || '');
+    if(vale && !(await sinMarcadores(code))){   // con marcadores: solo alguien del grupo, y si caben (máximo 4)
+      const yo = window.miPerfil && window.miPerfil.player_name;
+      vale = g.players.length < 4 && g.players.indexOf(yo) >= 0;
+    }
     let b = document.getElementById('paBtn');
     if(!vale){ if(b) b.remove(); return; }
     if(!b){ b = document.createElement('button'); b.type = 'button'; b.id = 'paBtn'; b.textContent = '＋ Añadir jugador'; b.onclick = elegir; }
