@@ -1,4 +1,4 @@
--- 26-dic-2026 (Carlos): liga y partidas con marcadores sin depender del administrador. SOLO en PRUEBAS hasta que dé permiso.
+-- 26-dic-2026 (Carlos): liga y partidas con marcadores sin depender del administrador. Aplicado en pruebas y en la REAL el 26-dic-2026 con su permiso.
 -- 1) «Está, pero sin móvil»: otro jugador lo marca (marca a dos); él no marca a nadie y su tarjeta vale con lo que apunta quien le marca.
 -- 2) «Añadir jugador»: entra en el círculo sin borrar nada.
 -- Para volver atrás: aplicar 2026-12-26_marcadores_VOLVER_ATRAS.sql
