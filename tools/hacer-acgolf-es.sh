@@ -45,7 +45,7 @@ s = s.replace('<title>App de Golf · PRUEBAS</title>\n<meta name="robots" conten
 s = s.replace('<body>', '<body>\n<noscript><p><a href="app-golf.html">acgolf: app de golf gratis para jugar con amigos</a></p></noscript>', 1)
 s = s.replace('<div class="pr-banda">Pruebas</div>\n', '', 1)  # en acgolf.es no sale el cartel de PRUEBAS
 import re
-# Idiomas (inglés y francés) ENCENDIDOS también en acgolf.es (Carlos, 11-dic-2026 19:59, «publica en real»). Volver atrás: revertir el commit de acgolf-app.
+# Idiomas APAGADOS (Carlos, 26-dic-2026): la app sale solo en español. El interruptor es window.acgolfIdiomasOn, en hacer-pruebas.sh.
 assert 'idioma.js' in s
 s = s.replace('<meta name="apple-mobile-web-app-title" content="App Golf">', '<meta name="apple-mobile-web-app-title" content="acgolf">', 1)
 s = s.replace('<meta name="theme-color" content="#0E1F3D">', '<meta name="theme-color" content="#111316">', 1)

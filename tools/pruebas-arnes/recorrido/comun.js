@@ -7,7 +7,7 @@ exports.abrir = async () => {
   const real = !(await (await fetch(URL)).text()).includes('almacen.js');   // el paquete de acgolf.es no usa el prefijo
   const estado = JSON.parse(JSON.stringify(datos));
   if (real) estado.origins[0].localStorage.forEach(x => x.name = x.name.replace(/^acgolfPruebas:/, ''));
-  const ctx = await b.newContext({ viewport: { width: 393, height: 852 }, locale: 'es-ES', timezoneId: 'Europe/Madrid', hasTouch: true, storageState: estado });
+  const ctx = await b.newContext({ viewport: { width: 393, height: 852 }, locale: process.env.IDIOMA_MOVIL || 'es-ES', timezoneId: 'Europe/Madrid', hasTouch: true, storageState: estado });
   await ctx.clock.install({ time: new Date('2026-12-25T13:00:00+01:00') });   // siempre el mismo día, para que no caduque la prueba
   await ctx.addInitScript(() => {
     window.__acgolfSinAnuncio = true;
