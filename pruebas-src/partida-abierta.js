@@ -1,5 +1,5 @@
 /* © 2026 Carlos Acedo Domínguez. Todos los derechos reservados. Ver LICENSE. */
-/* La partida no depende del administrador (Carlos, 26-dic-2026). Por ahora SOLO en la web de pruebas.
+/* La partida no depende del administrador (Carlos, 26-dic-2026). Publicado el 26-dic-2026.
    1) «Ya hay una partida de hoy»: si al crear una partida ya hay otra hoy en ese campo (del grupo) con alguno
       de los mismos jugadores, se ofrece añadir a esa a los que falten, en vez de crear otra.
    2) «Añadir jugador»: cualquiera de la partida apunta al que llega tarde, sin borrar ningún golpe.
@@ -7,7 +7,6 @@
    3) Quien lleva 3 hoyos sin ningún golpe: se pregunta al grupo y, si no ha venido, se quita (quitar_sin_golpes). */
 (function(){
   'use strict';
-  if(!/\/pruebas\/|^\/$|^\/index\.html$/.test(location.pathname) || location.hostname.indexOf('acgolf.es') >= 0) return;
   if(typeof joinSharedRound !== 'function' || typeof findUnfinishedRoundForCourse !== 'function') return;
 
   const esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));

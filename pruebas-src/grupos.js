@@ -8,6 +8,7 @@
 let gpBase = null;            // última copia conocida del servidor (para saber qué ha cambiado este móvil)
 let gpSubiendo = false;
 let gpOtraVez = false;
+let gpDesfasado = false;      // falló una subida: antes de reintentar hay que volver a leer la partida
 
 const gpClon = o => JSON.parse(JSON.stringify(o == null ? null : o));
 const gpVal = v => (v === undefined || v === null) ? '' : String(v);
@@ -43,17 +44,23 @@ function gpMezclar(remoto){
   const res = r.map((rg, gi) => {
     const lg = matchGroups[gi] || { players: [], handicaps: [], scores: {} };
     if(!base) return rg;
-    const bg = base[gi];
+    let bg = base[gi], mio = lg;
+    // Si desde otro móvil han quitado a alguien, los de detrás cambian de casilla: lo mío se recoloca POR NOMBRE
+    if(JSON.stringify(lg.players) === JSON.stringify(bg.players) && bg.players.some(n => rg.players.indexOf(n) < 0)){
+      const recolocar = sc => { const o = {}; Object.keys(sc || {}).forEach(p => { const i = rg.players.indexOf(bg.players[p]); if(i >= 0) o[i] = sc[p]; }); return o; };
+      mio = { players: rg.players, handicaps: rg.handicaps, scores: recolocar(lg.scores) };
+      bg = { players: rg.players, handicaps: rg.handicaps, scores: recolocar(bg.scores) };
+    }
     const scores = gpClon(rg.scores) || {};
-    Object.keys(lg.scores || {}).forEach(p => {
-      Object.keys(lg.scores[p] || {}).forEach(h => {
-        const local = gpVal(lg.scores[p][h]);
+    Object.keys(mio.scores || {}).forEach(p => {
+      Object.keys(mio.scores[p] || {}).forEach(h => {
+        const local = gpVal(mio.scores[p][h]);
         if(local !== gpVal(bg.scores[p] && bg.scores[p][h])){ (scores[p] = scores[p] || {})[h] = local; }
       });
     });
     return {
-      players: JSON.stringify(lg.players) !== JSON.stringify(bg.players) ? lg.players : rg.players,
-      handicaps: JSON.stringify(lg.handicaps) !== JSON.stringify(bg.handicaps) ? lg.handicaps : rg.handicaps,
+      players: JSON.stringify(mio.players) !== JSON.stringify(bg.players) ? mio.players : rg.players,
+      handicaps: JSON.stringify(mio.handicaps) !== JSON.stringify(bg.handicaps) ? mio.handicaps : rg.handicaps,
       scores,
     };
   });
@@ -170,7 +177,8 @@ async function gpSubir(){
   if(!client || !currentRoundId) return;
   gpSubiendo = true;
   try {
-    if(!gpBase && !(await gpRecargar())) throw new Error('sin copia del servidor');
+    if((!gpBase || gpDesfasado) && !(await gpRecargar())) throw new Error('sin copia del servidor');
+    gpDesfasado = false;
     const id = currentRoundId;
     for(const c of gpCambios()){
       const { error } = await client.rpc('save_round_group', {
@@ -192,6 +200,7 @@ async function gpSubir(){
   } catch(e){
     console.error('No se pudo guardar la partida', e);
     setSyncStatus('error');
+    gpDesfasado = true;
     clearTimeout(saveTimer);
     saveTimer = setTimeout(gpSubir, 5000); // reintento: lo pendiente no se pierde
   }
