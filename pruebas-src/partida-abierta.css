@@ -1,0 +1,14 @@
+/* © 2026 Carlos Acedo Domínguez. Todos los derechos reservados. */
+#paBtn{ display:block; width:calc(100% - 32px); max-width:480px; min-height:52px; margin:10px auto; padding:10px 16px; box-sizing:border-box; border:2px solid #C9A44C; border-radius:999px; background:#FBF3DC; color:#111316; font:900 18px/1.2 Archivo,system-ui,sans-serif; white-space:nowrap; }
+#paBtn:active{ transform:scale(.97); }
+.pa-ov .cf-card{ max-height:100%; overflow:auto; }
+.pa-ov .cf-bot button{ white-space:nowrap; }
+.pa-lista{ display:flex; flex-direction:column; gap:8px; max-height:34vh; overflow:auto; margin:0 0 12px; }
+.pa-ov .pa-fila{ display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; min-height:52px; flex:none; padding:8px 12px; box-sizing:border-box; border:1px solid rgba(217,190,122,.6); border-radius:16px; background:transparent; color:#F4F1E8; font:800 17px/1.2 Archivo,system-ui,sans-serif; text-align:left; }
+.pa-ov .pa-fila b{ flex:none; padding:7px 14px; border-radius:999px; background:#EBD08A; color:#16120A; font-size:15px; }
+.pa-inv{ display:grid; grid-template-columns:minmax(0,1fr) 104px; gap:8px; margin:0 0 6px; }
+.pa-inv label{ grid-column:1/-1; color:#E9CF8C; font:800 16px Archivo,system-ui,sans-serif; }
+.pa-ov .pa-inv input{ min-width:0; width:100%; min-height:48px; box-sizing:border-box; padding:8px 12px; border:1px solid #C9A44C; border-radius:14px; background:#fff; color:#111316; font:400 17px Barlow,system-ui,sans-serif; }
+.pa-ov .pa-inv .pa-fila{ grid-column:1/-1; justify-content:center; }
+.pa-aviso{ color:#F4F1E8; }
+.pa-aviso:empty{ display:none; }

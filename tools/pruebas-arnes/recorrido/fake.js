@@ -68,6 +68,7 @@ const R={
   mi_plan:d=>{const u=me(d),g=d.groups.find(g=>g.id===u.grupo);return{plan:'club',estado:'activo',es_admin:true,grupo:g.name,planes,usados:g.members.length};},
   is_admin:d=>!!(prof(d)||{}).es_admin,
   save_round_group:(d,a)=>{const r=(d.t.rounds||[]).find(r=>r.id===a.p_id); if(!r) return false; const mg=r.match_groups; while(mg.length<=a.p_group) mg.push({players:[],handicaps:[],scores:{}}); const g=mg[a.p_group]; if(a.p_players)g.players=a.p_players; if(a.p_handicaps)g.handicaps=a.p_handicaps; if(a.p_scores){g.scores=g.scores||{}; for(const k in a.p_scores) g.scores[k]=Object.assign({},g.scores[k],a.p_scores[k]);} r.updated_at=new Date().toISOString(); save(d); return true;},
+  quitar_sin_golpes:(d,a)=>{const r=(d.t.rounds||[]).find(r=>r.code===a.p_code); if(!r) return false; const g=r.match_groups[a.p_group], i=g.players.indexOf(a.p_nombre); if(i<0) return true; const sc=g.scores||{}; if(Object.values(sc[i]||{}).some(v=>v!=='')) throw new Error('Ese jugador ya tiene golpes apuntados'); const n={}; Object.keys(sc).forEach(k=>{if(+k<i)n[k]=sc[k]; else if(+k>i)n[k-1]=sc[k];}); g.players.splice(i,1); g.handicaps.splice(i,1); g.scores=n; r.updated_at=new Date().toISOString(); save(d); return true;},
   guardar_golpes_grupo:(d,a)=>{const r=(d.t.rounds||[]).find(r=>r.id===a.p_id); if(r){r.match_groups[a.p_grupo].scores=a.p_scores; r.updated_at=new Date().toISOString(); save(d);} return null;},
   delete_round:(d,a)=>{d.t.rounds=(d.t.rounds||[]).filter(r=>r.code!==a.p_code);save(d);return true;},
   partidas_cerradas:()=>[],

@@ -73,7 +73,7 @@
       document.querySelectorAll('.mr-bloque,.mr-aviso').forEach(e => e.remove());
       if(Date.now() < avisoHasta && avisoRetirados.length){
         const a = document.createElement('div'); a.className = 'mr-aviso';
-        a.innerHTML = '<b>' + avisoRetirados.map(esc).join(', ') + (avisoRetirados.length > 1 ? ' se han retirado.' : ' se ha retirado.') + '</b><br><span>Se ha rehecho quién marca a quién. Sus golpes no cuentan.</span>';
+        a.innerHTML = '<b>' + avisoRetirados.map(esc).join(', ') + (avisoRetirados.length > 1 ? ' se han retirado.' : ' se ha retirado.') + '</b><br><span>' + (window.acgolfModoMarcador && window.acgolfModoMarcador.con(currentRoundCode) ? 'Se ha rehecho quién marca a quién. Sus golpes no cuentan.' : 'Ya no sale en esta partida.') + '</span>';
         wrap.parentElement.insertBefore(a, wrap);
       }
       if(conMarcador() && soy() && players.length > 1 && !wrap.querySelector('.mk-mesa')){
