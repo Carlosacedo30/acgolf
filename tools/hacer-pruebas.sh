@@ -821,7 +821,7 @@ p = 'pruebas/index.html'
 s = open(p, encoding='utf-8').read()
 assert s.count('</head>') == 1 and s.count('<div class="pr-banda">Pruebas</div>') == 1
 s = s.replace('</head>', '<link rel="stylesheet" href="marcador-retiro.css?v=1">\n</head>', 1)
-s = s.replace('<div class="pr-banda">Pruebas</div>', '<script src="marcador-retiro.js?v=2"></script>\n<div class="pr-banda">Pruebas</div>', 1)
+s = s.replace('<div class="pr-banda">Pruebas</div>', '<script src="marcador-retiro.js?v=3"></script>\n<div class="pr-banda">Pruebas</div>', 1)
 assert s.count('marcador.js?v=15') == 1
 s = s.replace('marcador.js?v=15', 'marcador.js?v=18')
 assert s.count('marcador-reforma.css?v=4') == 1
@@ -1536,6 +1536,16 @@ f='pruebas/index.html'; s=open(f,encoding='utf-8').read()
 for n in ['rondas-compartidas','convocatoria','partida-rapida','partida-unica','partido-a-partida']:
     s,c=re.subn(r'((?:js/)?' + n + r'\.js\?v=[0-9a-z]+?)(?:h)?"', r'\1h"', s)
     assert c, n
+open(f,'w',encoding='utf-8').write(s)
+PY
+
+# Partida sin depender del administrador (26-dic): «Añadir jugador» y «Ya hay una partida de hoy»
+cp pruebas-src/partida-abierta.js pruebas-src/partida-abierta.css pruebas/
+python3 - <<'PY'
+f='pruebas/index.html'; s=open(f,encoding='utf-8').read()
+s=s.replace('</head>','<link rel="stylesheet" href="partida-abierta.css?v=1">\n</head>',1)
+s=s.replace('</body>','<script src="partida-abierta.js?v=1"></script>\n</body>',1)
+assert 'partida-abierta.js' in s and 'partida-abierta.css' in s
 open(f,'w',encoding='utf-8').write(s)
 PY
 
