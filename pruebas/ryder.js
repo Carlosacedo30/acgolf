@@ -80,7 +80,7 @@
     const meta = (mg.find(g => g && g.meta) || {}).meta || {};
     const eq = k => ((mg.find(g => g && g.equipo === k) || {}).players || []).slice();
     const duelos = mg.filter(g => g && g.duelo).map(g => ({ tipo: g.tipo || 'individual', a: (g.a || []).slice(), b: (g.b || []).slice(),
-      ha: (g.ha || []).slice(), hb: (g.hb || []).slice(), fa: (g.fa || []).slice(), fb: (g.fb || []).slice(), cerrado: !!g.cerrado, salida: Number(g.salida) === 10 ? 10 : 1, hora: g.hora || '',
+      ha: (g.ha || []).slice(), hb: (g.hb || []).slice(), fa: (g.fa || []).slice(), fb: (g.fb || []).slice(), cerrado: !!g.cerrado, noVino: g.noVino === 'a' || g.noVino === 'b' ? g.noVino : '', salida: Number(g.salida) === 10 ? 10 : 1, hora: g.hora || '',
       ga: (g.ga || []).map(x => (x || []).slice()), gb: (g.gb || []).map(x => (x || []).slice()) }));
     return { id: row.id, code: row.code, updatedAt: row.updated_at, meta, A: eq('A'), B: eq('B'), duelos };
   }
@@ -88,7 +88,7 @@
     const v = () => ({ scores: {}, handicaps: [] });
     return [Object.assign({ meta: r.meta, players: [] }, v()),
       Object.assign({ equipo: 'A', players: r.A }, v()), Object.assign({ equipo: 'B', players: r.B }, v())]
-      .concat(r.duelos.map(d => Object.assign({ duelo: true, tipo: d.tipo, a: d.a, b: d.b, ha: d.ha, hb: d.hb, fa: d.fa || [], fb: d.fb || [], ga: d.ga, gb: d.gb, cerrado: !!d.cerrado, salida: d.salida === 10 ? 10 : 1, hora: d.hora || '', players: d.a.concat(d.b) }, v())));
+      .concat(r.duelos.map(d => Object.assign({ duelo: true, tipo: d.tipo, a: d.a, b: d.b, ha: d.ha, hb: d.hb, fa: d.fa || [], fb: d.fb || [], ga: d.ga, gb: d.gb, cerrado: !!d.cerrado, noVino: d.noVino || '', salida: d.salida === 10 ? 10 : 1, hora: d.hora || '', players: d.a.concat(d.b) }, v())));
   }
   // ---------- Sin cobertura: copia de la Ryder en el móvil y golpes pendientes de enviar ----------
   const COPIA = 'acgolfRyderGuardada', PEND = 'acgolfRyderPendientes', ULTIMO = 'acgolfRyderUltimoDuelo';
@@ -310,6 +310,10 @@
   const salidaBtns = (i, s, fijo) => '<div class="ry-salida"><span>Sale por el hoyo</span>' + [1, 10].map(h => '<button type="button" class="ry-sal' + ((s === 10 ? 10 : 1) === h ? ' sel' : '') + '" data-i="' + i + '" data-h="' + h + '"' + (fijo ? ' disabled' : '') + '>' + h + '</button>').join('') + '</div>';
   function estado(r, d){
     const g = golpesRecibidos(r, d);
+    if(d.noVino){   // no se presentó y no había suplente: el punto es del otro equipo (Carlos, 26-dic-2026)
+      const lider = d.noVino === 'a' ? 'B' : 'A';
+      return { g, hoyos: [], jugados: 0, terminado: true, lider, grande: 'Sin jugar', pequeno: 'Final' };
+    }
     let ventaja = 0, jugados = 0, ultimo = 0, fin = null;
     const hoyos = [];
     for(const h of ordenDe(d, g.n)){
@@ -660,7 +664,7 @@
     const d = ryder.duelos[i], n = campoDe(ryder.meta.courseId).par.length;
     const hecho = h => [d.ga, d.gb].every((G, k) => bolas(d, k ? 'b' : 'a').every((b, j) => (G[j] || [])[h] != null));
     const ord = ordenDe(d, n); hoyoSel = ord.find(h => !hecho(h)) ?? ord[n - 1];
-    pintar();
+    pintar(); ponerCapitanes();
   }
   function pintarDuelo(){
     const m = ryder.meta, d = ryder.duelos[dueloIdx], e = estado(ryder, d), g = e.g;
@@ -715,11 +719,12 @@
       + (puedo ? '<p class="ry-p ry-centro rym-pon">' + (falta ? 'Toca el + y pon los golpes. ' : '') + '¿Bola recogida? Pon ' + RECOGIDA + ': pierde el hoyo.</p>' : '')
       + (cerrado ? '<div class="ry-cerrada">🔒 Partido finalizado</div><p class="ry-p ry-centro">' + esc(e.lider ? 'Gana ' + (e.lider === 'A' ? lado(d.a) : lado(d.b)) + ' · ' + e.grande + ' · 1 punto para el equipo' : 'Empate · medio punto para cada equipo') + '</p>'
           + (admin() ? '<button type="button" class="ry-btn ghost" id="ryReabrir">Reabrir el partido (administrador)</button>' : '')
-        : !puedo ? '<p class="ry-p ry-centro">Solo pueden anotar los jugadores de este partido.</p>'
+        : !puedo ? '<p class="ry-p ry-centro">Solo pueden anotar los jugadores de este partido.</p>' + (soyCapitan() && sinGolpes(d) ? '<button type="button" class="ry-btn ghost" id="ryNoVino">No ha venido un jugador</button>' : '')
         : (sinEnviar(d) ? '<p class="ry-p ry-centro">📵 Guardado en tu móvil, se enviará con cobertura (' + sinEnviar(d) + ')</p>' : '')
         + (e.terminado && !hayHoyo ? '<p class="ry-p">El partido ya está decidido. Podéis seguir apuntando, pero no cambia el resultado.</p>' : '')
         + '<button type="button" class="ry-btn" id="ryGuardar"' + (falta ? ' disabled' : '') + '>' + (yaGuardado ? 'Guardar cambios' : 'Guardar y siguiente ›') + '</button>'
         + (hayHoyo ? '<button type="button" class="ry-btn ghost" id="ryQuitar">Borrar este hoyo</button>' : '')
+        + (sinGolpes(d) ? '<button type="button" class="ry-btn ghost" id="ryNoVino">No ha venido un jugador</button>' : '')
         + (e.terminado ? '<button type="button" class="ry-btn ry-fin" id="ryFin">Finalizar partido</button>' : ''));
     $('ryBody').innerHTML = h;
     $('ryVolver').onclick = () => { vista = 'marcador'; pintar(); };
@@ -752,10 +757,11 @@
       const i = dueloIdx;
       await subir();
       if(v && sinEnviar(ryder.duelos[i])){ alert('Para finalizar necesitas cobertura: quedan golpes por enviar.'); return; }
-      const ok = await cambiar(r => { if(r.duelos[i]) r.duelos[i].cerrado = v; });
+      const ok = await cambiar(r => { if(r.duelos[i]){ r.duelos[i].cerrado = v; if(!v) r.duelos[i].noVino = ''; } });
       if(v && ok){ vista = 'marcador'; } pintar();
     };
     if($('ryFin')) $('ryFin').onclick = () => poner(true, '¿Seguro que quieres finalizar este partido? Después ya no se podrán cambiar los golpes.');
+    if($('ryNoVino')) $('ryNoVino').onclick = () => noHaVenido(dueloIdx);
     if($('ryReabrir')) $('ryReabrir').onclick = () => poner(false, '¿Reabrir este partido para poder cambiar los golpes?');
     if($('ryQuitar')) $('ryQuitar').onclick = async () => {
       const sq = window.acgolfConfirmar ? await window.acgolfConfirmar('¿Borrar los golpes del hoyo ' + (hoyoSel + 1) + '?') : await acgolfConfirmar('¿Borrar los golpes del hoyo ' + (hoyoSel + 1) + '?');
@@ -766,6 +772,70 @@
       subir();
       limpiar(); pintar();
     };
+  }
+
+  // ---------- «No ha venido un jugador»: lo decide el capitán (Carlos, 26-dic-2026). Primero suplente; si no hay, punto ----------
+  const sinGolpes = d => !d.cerrado && !d.ga.concat(d.gb).some(l => (l || []).some(v => v != null));
+  const capitanes = () => [ryder.meta.capitanA, ryder.meta.capitanB].filter(Boolean);
+  const soyCapitan = () => !!yo() && capitanes().some(c => norm(c) === norm(yo()));
+  // Ryder creada antes de guardar los capitanes: se leen de su inscripción
+  async function ponerCapitanes(){
+    const r = ryder; if(!r || r.meta.capitanA || r.meta.capitanB || r.sinCap) return;
+    r.sinCap = true;
+    try {
+      const { data } = await initSupabase().from('rounds').select('match_groups').eq('round_name', 'Inscripción Ryder').order('created_at', { ascending: false }).limit(5);
+      const nn = s => norm(s);
+      for(const f of data || []){
+        const eq = (f.match_groups || []).filter(g => g && g.equipo);
+        const de = lado => { const e = eq.find(x => nn(x.nombre) === nn(r.meta['nombre' + lado])); return e && e.capitan || ''; };
+        if(de('A') || de('B')){ r.meta.capitanA = de('A'); r.meta.capitanB = de('B'); if(ryder === r && vista === 'duelo') pintar(); return; }
+      }
+    } catch(e){ console.error(e); }
+  }
+  function cuadro(titulo, texto, botones){
+    document.querySelectorAll('.pa-ov').forEach(e => e.remove());
+    const ov = document.createElement('div'); ov.className = 'cf-ov pa-ov'; ov.style.zIndex = 99999; ov.setAttribute('role', 'dialog');
+    ov.innerHTML = '<div class="cf-card"><h2 class="cf-t">' + esc(titulo) + '</h2><p class="cf-p">' + esc(texto) + '</p><p class="cf-p pa-aviso" role="alert"></p><div class="cf-bot">'
+      + botones.map((b, i) => '<button type="button" class="' + (i ? 'cf-no' : 'cf-si') + '" data-b="' + i + '">' + esc(b[0]) + '</button>').join('') + '</div></div>';
+    ov.querySelectorAll('[data-b]').forEach(el => el.onclick = () => botones[+el.dataset.b][1](ov));
+    document.body.appendChild(ov);
+  }
+  const cerrarCuadro = ['Cancelar', o => o.remove()];
+  async function guardarCambio(ov, i, fn){
+    ov.querySelectorAll('button').forEach(b => b.disabled = true);
+    let hecho = false;
+    const ok = await cambiar(r => { const x = r.duelos[i]; hecho = !!x && sinGolpes(x); if(hecho) fn(x); });
+    if(ok && hecho){ ov.remove(); pintar(); return; }
+    ov.querySelectorAll('button').forEach(b => b.disabled = false);
+    ov.querySelector('.pa-aviso').textContent = ok ? 'Este partido ya tiene golpes o está finalizado.' : 'No se pudo guardar. Revisa la cobertura.';
+  }
+  async function noHaVenido(i){
+    await ponerCapitanes();
+    const d = ryder.duelos[i];
+    if(!(admin() || soyCapitan())){
+      return cuadro('Lo decide el capitán', (capitanes().length ? 'Avisa a ' + capitanes().join(' o a ') + ' o al administrador.' : 'Avisa al administrador.'), [['Entendido', o => o.remove()]]);
+    }
+    const quienes = d.a.map((n, j) => ['a', j, n]).concat(d.b.map((n, j) => ['b', j, n]));
+    cuadro('¿Quién no ha venido?', 'Solo antes de apuntar el primer golpe.', quienes.map(q => [q[2], () => sustituir(i, q[0], q[1])]).concat([cerrarCuadro]));
+  }
+  async function sustituir(i, k, j){
+    const d = ryder.duelos[i], eq = k.toUpperCase(), nom = d[k][j];
+    const nombreEq = ryder.meta['nombre' + eq], otro = ryder.meta['nombre' + (eq === 'A' ? 'B' : 'A')];
+    if(!ryderJugadores) await cargarJugadoresRyder();
+    const fed = ryder.meta.hcpFed || {};
+    const hc = n => { const v = fed[n]; if(v != null && String(v).trim() !== ''){ const x = Number(String(v).replace(',', '.')); if(!isNaN(x)) return x; } return hcpDe(n); };
+    const jugando = ryder.duelos.filter(x => x.tipo === d.tipo).reduce((t, x) => t.concat(x.a, x.b), []);
+    const libres = ryder[eq].filter(n => jugando.indexOf(n) < 0 && hc(n) != null);
+    if(libres.length){
+      return cuadro('Juega un suplente del ' + nombreEq, 'En el sitio de ' + nom + '. Elige quién.', libres.map(n => [n + ' · hándicap ' + coma(hc(n)), ov => guardarCambio(ov, i, x => {
+        x[k][j] = n; x['h' + k][j] = hc(n); x['f' + k] = x['f' + k] || []; x['f' + k][j] = fed[n] != null && String(fed[n]).trim() !== '';
+      })]).concat([['No puede ningún suplente', () => darPunto(i, k, nombreEq, otro, nom)], cerrarCuadro]));
+    }
+    darPunto(i, k, nombreEq, otro, nom);
+  }
+  function darPunto(i, k, nombreEq, otro, nom){
+    cuadro('Punto para el ' + otro, nom + ' no ha venido y no hay suplente del ' + nombreEq + '. El partido queda finalizado y el punto es para el ' + otro + '.',
+      [['Dar el punto al ' + otro, ov => guardarCambio(ov, i, x => { x.noVino = k; x.cerrado = true; })], cerrarCuadro]);
   }
 
   // ---------- Crear una Ryder (solo el administrador) ----------
@@ -785,6 +855,7 @@
     borrador = { paso: 1, deLista: true, hora: x.hora || '', titulo: x.titulo || ((E1.nombre + ' – ' + E2.nombre)), nombreA: E1.nombre, colorA: E1.color, nombreB: E2.nombre, colorB: E2.color,
       date: x.fecha || hoyIso(), courseId: campo ? campo.id : 'hato-verde', modos: { foursome: false, fourball: false, individual: true }, equipo: {}, duelos: [], sobran: [] };
     borrador.hcpFed = Object.assign({}, x.hcpFed || {});
+    borrador.capitanA = E1.capitan || ''; borrador.capitanB = E2.capitan || '';
     E1.players.forEach(n => { borrador.equipo[n] = 'A'; }); E2.players.forEach(n => { borrador.equipo[n] = 'B'; });
     vista = 'crear'; ryderJugadores = null; cargarJugadoresRyder(); pintar();
   }
@@ -909,7 +980,7 @@
     if($('ryCrear')) $('ryCrear').onclick = async ev => {
       const btn = ev.target; btn.disabled = true; btn.textContent = 'Creando…';
       const client = initSupabase();
-      const nuevo = { meta: { ryder: true, titulo: b.titulo || 'Ryder Cup', nombreA: b.nombreA, colorA: b.colorA, nombreB: b.nombreB, colorB: b.colorB, date: b.date, courseId: b.courseId, hora: b.hora || '' },
+      const nuevo = { meta: { ryder: true, titulo: b.titulo || 'Ryder Cup', nombreA: b.nombreA, colorA: b.colorA, nombreB: b.nombreB, colorB: b.colorB, date: b.date, courseId: b.courseId, hora: b.hora || '', capitanA: b.capitanA || '', capitanB: b.capitanB || '', hcpFed: b.hcpFed || {} },
         A: Object.keys(b.equipo).filter(n => b.equipo[n] === 'A'), B: Object.keys(b.equipo).filter(n => b.equipo[n] === 'B'),
         duelos: b.duelos.map(d => ({ tipo: d.tipo, a: d.a, b: d.b, ha: d.a.map(hcpFedDe), hb: d.b.map(hcpFedDe), fa: d.a.map(tieneFed), fb: d.b.map(tieneFed), salida: d.salida, ga: [], gb: [] })) };
       try {

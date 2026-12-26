@@ -1558,3 +1558,22 @@ assert '</head>' in s
 s=s.replace('</head>','<link rel="stylesheet" href="errores-app.css?v=2">\n<script src="errores-app.js?v=3"></script>\n</head>',1)
 open(f,'w',encoding='utf-8').write(s)
 PY
+
+# Marcadores sin depender del administrador (26-dic): versiones nuevas para que el móvil no use las de antes
+python3 - <<'PY'
+import re
+f='pruebas/index.html'; s=open(f,encoding='utf-8').read()
+for n in ['marcador.js','marcador-mesa.js','marcar-nuevo.css','partida-abierta.js','partida-abierta.css']:
+    s,c=re.subn(r'((?<![\w-])' + re.escape(n) + r'\?v=[0-9a-z]+)"', r'\1s"', s)
+    assert c==1, (n,c)
+open(f,'w',encoding='utf-8').write(s)
+PY
+# «No ha venido un jugador» en la Ryder (26-dic)
+python3 - <<'PY'
+import re
+f='pruebas/index.html'; s=open(f,encoding='utf-8').read()
+for n in ['ryder.js','otros-grupos.js','control-partida.js']:
+    s,c=re.subn(r'((?<![\w-])' + re.escape(n) + r'\?v=[0-9a-z]+)"', r'\1s"', s)
+    assert c==1, (n,c)
+open(f,'w',encoding='utf-8').write(s)
+PY

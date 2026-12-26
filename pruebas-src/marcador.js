@@ -96,11 +96,13 @@
     return v == null ? null : +v;
   }
   const marcados = g => g ? g.jugadores.filter(j => +j.marcador_idx === miIdx()).map(j => +j.idx) : [];
+  // Jugador «sin móvil» (Carlos, 26-dic-2026): no apunta lo suyo; vale lo que apunta quien le marca, así que no hay nada que comparar
+  const sinM = (g, i) => !!(g && g.jugadores.some(j => +j.idx === +i && j.sin_movil && +j.idx !== miIdx()));
   const nombreCompleto = n => String(n || '').trim().replace(/\s+/g, ' ');
   const nHoyos = () => typeof hoyosPartida === 'function' ? hoyosPartida() : 18;
   // ¿En este hoyo, lo que apunto yo (o lo que apunto de quien marco) NO coincide con lo del otro?
   function malEn(g, h){
-    return [miIdx()].concat(marcados(g)).some(i => { const a = propio(i, h), b = marca(g, i, h); return a != null && b != null && a !== b; });
+    return [miIdx()].concat(marcados(g)).some(i => { if(sinM(g, i)) return false; const a = propio(i, h), b = marca(g, i, h); return a != null && b != null && a !== b; });
   }
   // Primer hoyo, en el orden en que se juega (según por dónde sale el grupo), donde aún falta algo mío o de quien marco
   function primerHoyoPorApuntar(g){
@@ -217,8 +219,8 @@
   function fila(g, i, h, par, si){
     const me = miIdx(), esYo = i === me;
     const val = valDe(g, i, h);
-    const otro = esYo ? marca(g, i, h) : propio(i, h);
-    const st = estadoTxt(val, otro, esYo ? 'tu marcador' : corto(players[i]));
+    const otro = esYo ? marca(g, i, h) : sinM(g, i) ? null : propio(i, h);
+    const st = sinM(g, i) ? { cls: '', txt: val == null ? '&nbsp;' : 'Apuntado' } : estadoTxt(val, otro, esYo ? 'tu marcador' : corto(players[i]));
     const rec = recibeEn(i, si), n = Math.max(0, rec);
     const pips = n ? Array.from({ length: Math.min(n, 3) }, () => '<i></i>').join('') : '<i class="off"></i>';
     let rc = '', rt = '—';
@@ -232,7 +234,7 @@
     const nom = esc(players[i]);
     return '<div class="hv-cell mn-fila' + (esYo ? ' yo' : ' cuenta marca') + (st.cls ? ' ' + st.cls : '') + '" data-i="' + i + '">'
       + '<div class="hv-info">'
-      + (esYo ? '' : '<div class="mn-ma">Marcas a</div>')
+      + (esYo ? '' : '<div class="mn-ma">Marcas a' + (sinM(g, i) ? ' <em>Sin móvil</em>' : '') + '</div>')
       + '<div class="hv-n" title="' + nom + '">' + esc(corto(players[i])) + '</div>'
       + '<div class="hv-tp' + (n ? '' : ' cero') + '"><span class="gr-pips" aria-hidden="true">' + pips + '</span><span>' + (esYo ? 'Tu par' : 'Su par') + ' <b>' + (par != null && !isNaN(par) ? par + n : '—') + '</b></span></div>'
       + '<div class="mn-sub">' + sub + '</div>'
@@ -246,7 +248,7 @@
     const me = miIdx();
     const cols = [me].concat(marcados(g));
     return '<div class="mk-cols mn-marca mn-filas">'
-      + '<div class="hv-scores" style="--n:' + cols.length + '">' + cols.map(c => fila(g, c, h, par, si)).join('') + '</div>'
+      + '<div class="hv-scores' + (cols.length > 2 ? ' mn-tres' : '') + '" style="--n:' + cols.length + '">' + cols.map(c => fila(g, c, h, par, si)).join('') + '</div>'
       + '</div>';
   }
   // Teclado grande de siempre (del 1 al 12 y «Borrar golpes»): para 10 o más golpes y para borrar
@@ -279,6 +281,10 @@
     if(cerrada(g)) return;
     const j = g.jugadores.find(x => +x.idx === i);
     if(j){ j.marcas = j.marcas || {}; if(v === '') delete j.marcas[String(h)]; else j.marcas[String(h)] = +v; }
+    if(sinM(g, i)){   // sin móvil: lo que apunto es también su tarjeta (así cuenta en la clasificación, también sin cobertura)
+      const real = document.querySelector('.golpes-input[data-hole="' + h + '"][data-player-index="' + i + '"]');
+      if(real){ real.value = v; real.dispatchEvent(new Event('input', { bubbles: true })); }
+    }
     window.renderHoleView(); quizaAvanzar(h);
     const val = v === '' ? null : +v;
     let error = null;
@@ -307,7 +313,7 @@
     const me = miIdx();
     document.querySelectorAll('#holeStrip .hole-chip').forEach(c => {
       const h = +c.dataset.hole;
-      const mal = [me].concat(marcados(g)).some(i => { const a = propio(i, h), b = marca(g, i, h); return a != null && b != null && a !== b; });
+      const mal = [me].concat(marcados(g)).some(i => { if(sinM(g, i)) return false; const a = propio(i, h), b = marca(g, i, h); return a != null && b != null && a !== b; });
       c.classList.toggle('mk-mal', mal);
       const pm = primerMal(g);
       c.classList.toggle('mk-bloq', pm != null && h > pm);
@@ -396,7 +402,7 @@
       const items = [me].concat(marcados(g)).map(i => {
         const esYo = i === me;
         const mio = esYo ? propio(i, h) : marca(g, i, h), otro = esYo ? marca(g, i, h) : propio(i, h);
-        if(mio == null || otro == null || mio === otro) return null;
+        if(sinM(g, i) || mio == null || otro == null || mio === otro) return null;
         const mj = g.jugadores.find(x => +x.idx === i);
         const quien = esYo ? corto(players[(mj || {}).marcador_idx]) : corto(players[i]);
         return { i, esYo, mio, otro, quien };

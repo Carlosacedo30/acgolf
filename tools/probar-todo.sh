@@ -22,6 +22,7 @@ recorrido(){ # $1 = carpeta de la web, $2 = título
   pasar "$2: Ryder por el hoyo 10" node $T/recorrido/ryder-hoyo-salida.js
   pasar "$2: Ryder hándicaps, dos móviles y enlace" node $T/recorrido/ryder-avisos.js
   pasar "$2: Ryder, el Inicio del día" node $T/recorrido/ryder-inicio-dia.js
+  pasar "$2: Ryder, no ha venido un jugador" node $T/recorrido/ryder-no-vino.js
   pasar "$2: solo en español" node $T/recorrido/solo-espanol.js
   pasar "$2: 9 hoyos" node $T/recorrido/nueve-hoyos.js
   if [ -f "$TMP/web/partida-abierta.js" ]; then pasar "$2: añadir, quitar y partida repetida" node $T/recorrido/partida-abierta.js; fi
@@ -36,6 +37,8 @@ pasar "Ryder: solo en su grupo" node $T/ryder-solo-su-grupo.js
 pasar "Página «Todo lo que hace»" python3 $T/funciones-web.py
 servir pruebas 8833
 pasar "Marcador de liga" node $T/marcador-liga.js 8833
+pasar "Jugador sin móvil y «no ha elegido»" node $T/marcador-sin-movil.js 8833
+pasar "Añadir jugador en liga con marcadores" node $T/marcador-anadir.js 8833
 pasar "Control de partida" node $T/control-partida.js 8833
 pasar "Árbol de Navidad" python3 $T/arbol-imagen.py
 pasar "Circuito sin parpadeo" python3 $T/circuito-sin-parpadeo.py
