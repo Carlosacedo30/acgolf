@@ -97,7 +97,7 @@ html.in-on #cirPant .ci-edit .ci-bot{ margin-top:8px; width:100%; }
 #lgCampo .ci-hoyos{ padding:6px 8px 4px; }
 #lgCampo .ci-hy{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:4px; min-height:120px; }
 #lgCampo .ci-hd{ display:block; width:100%; height:auto; aspect-ratio:172/120; }
-#lgCampo .ci-ht{ min-width:0; padding:8px 6px; overflow-wrap:anywhere; }
+#lgCampo .ci-ht{ min-width:0; padding:8px 6px; overflow-wrap:break-word; word-break:normal; hyphens:none; }   /* las palabras nunca se cortan (norma, 26-dic-2026) */
 #lgCampo .ci-hy:nth-child(even) .ci-ht{ text-align:right; }
 #lgCampo .ci-hy:nth-child(even) .ci-ht .ci-hs{ margin-left:auto; }
 #lgCampo .ci-htt{ font:900 16px/1.2 Archivo, Arial, sans-serif; color:#F5D27A; }
@@ -125,3 +125,13 @@ html.in-on #cirPant .ci-edit .ci-bot{ margin-top:8px; width:100%; }
 #cirPant .ci-pz b{ font-size:17px; color:#111316; }
 #cirPant .ci-pz span{ font-size:14px; color:#5A636B; }
 #cirPant .ci-gest{ display:block; width:100%; margin-top:18px; padding:12px; background:none; border:0; color:#5A636B; font:700 15px Barlow,system-ui,sans-serif; text-decoration:underline; }
+
+/* 26-dic-2026 (Carlos: «queda muy feo las palabras cortadas»): en móviles estrechos el texto de cada hoyo tiene más sitio
+   que el dibujo, y las etiquetas (TERMINADA, POR JUGAR…) van siempre en una sola línea. */
+#lgCampo .ci-hs{ white-space:nowrap; }
+@media (max-width:400px){
+  #lgCampo .ci-hy-i{ grid-template-columns:minmax(0,2fr) minmax(0,3fr); }
+  #lgCampo .ci-hy-d{ grid-template-columns:minmax(0,3fr) minmax(0,2fr); }
+  #lgCampo .ci-hs{ padding:3px 7px; font-size:12px; letter-spacing:0; }
+  #lgCampo .ci-cab1 b{ font-size:18px; letter-spacing:.03em; white-space:nowrap; }
+}

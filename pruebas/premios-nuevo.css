@@ -51,7 +51,7 @@ html.in-on body :is(#premiosHome,#medallasHome) .premio-ico{ flex:0 0 auto; widt
 html.in-on body :is(#premiosHome,#medallasHome) .premio-ico svg, html.in-on body :is(#premiosHome,#medallasHome) .premio-ico svg.ico{ width:22px !important; height:22px !important; color:#E9CF8C !important; stroke:currentColor; }
 html.in-on body :is(#premiosHome,#medallasHome) .premio-txt{ flex:1; min-width:0; }
 html.in-on body :is(#premiosHome,#medallasHome) .premio-titulo{ margin:2px 0 3px !important; font:800 13px/1.2 Archivo,system-ui,Arial,sans-serif !important; letter-spacing:.16em !important; text-transform:uppercase !important; color:#E9CF8C !important; }
-html.in-on body :is(#premiosHome,#medallasHome) .premio-quien{ font:800 19px/1.2 Archivo,system-ui,Arial,sans-serif !important; color:#F4F1E8 !important; overflow-wrap:anywhere; }
+html.in-on body :is(#premiosHome,#medallasHome) .premio-quien{ font:800 19px/1.2 Archivo,system-ui,Arial,sans-serif !important; color:#F4F1E8 !important; overflow-wrap:break-word; }
 html.in-on body :is(#premiosHome,#medallasHome) .premio-detalle{ margin-top:3px; font:600 15px/1.35 Barlow,system-ui,Arial,sans-serif !important; color:#B5BFD0 !important; }
 html.in-on body #premiosHome .premio-regalo{ display:none !important; }   /* sin patrocinador por ahora (norma de Carlos, 21-nov-2026) */
 /* El que va ganando: tarjeta destacada con borde de oro */
@@ -120,7 +120,7 @@ html.in-on body #medallasOverlay .med-volver{ display:inline-flex; align-items:c
   border:1.5px solid rgba(217,190,122,.55) !important; background:transparent !important; color:#E9CF8C !important; font:800 17px Archivo,system-ui,Arial,sans-serif !important; }
 html.in-on body #medallasOverlay .med-volver:active{ transform:scale(.97); }
 html.in-on body #medallasOverlay .med-titulo{ display:flex; align-items:center; gap:10px; margin:6px 0 6px !important; padding:0 !important; font:900 28px/1.1 Archivo,system-ui,Arial,sans-serif !important; letter-spacing:.02em !important;
-  text-transform:uppercase !important; color:#F4F1E8 !important; text-align:left !important; overflow-wrap:anywhere; }
+  text-transform:uppercase !important; color:#F4F1E8 !important; text-align:left !important; overflow-wrap:break-word; }
 html.in-on body #medallasOverlay .med-titulo svg{ flex:0 0 auto; width:28px; height:28px; color:#E9CF8C !important; stroke:currentColor; }
 html.in-on body #medallasOverlay .med-titulo .av{ flex:0 0 auto; margin:0 !important; }
 html.in-on body #medallasOverlay .section-sub{ margin:0 0 14px !important; font:italic 600 18px/1.3 'Playfair Display',Georgia,serif !important; color:#E9CF8C !important; }
@@ -174,7 +174,7 @@ html.in-on body :is(#salonSection,.sl-hoja) .sl-vacio{ background:#121620 !impor
 /* Placa: dorada, con el nombre entero (si no cabe, en dos líneas) */
 html.in-on body :is(#salonSection,.sl-hoja) .sl-placa{ padding:5px 6px !important; border-radius:8px !important; background:linear-gradient(180deg,#EBD08A,#C9A54A) !important; box-shadow:none !important; color:#16120A !important; gap:1px; }
 html.in-on body :is(#salonSection,.sl-hoja) .sl-placa b{ font:800 12px/1.2 Archivo,system-ui,Arial,sans-serif !important; letter-spacing:.06em !important; text-transform:uppercase; text-shadow:none !important; }
-html.in-on body :is(#salonSection,.sl-hoja) .sl-placa span{ font:700 14px/1.2 Barlow,system-ui,Arial,sans-serif !important; white-space:normal !important; overflow:visible !important; text-overflow:clip !important; overflow-wrap:anywhere; text-shadow:none !important; }
+html.in-on body :is(#salonSection,.sl-hoja) .sl-placa span{ font:700 14px/1.2 Barlow,system-ui,Arial,sans-serif !important; white-space:normal !important; overflow:visible !important; text-overflow:clip !important; overflow-wrap:break-word; text-shadow:none !important; }
 
 /* Ventana para ver o editar un cuadro */
 html.in-on body .sl-velo{ background:rgba(5,8,12,.78) !important; }

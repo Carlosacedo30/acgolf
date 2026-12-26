@@ -6,7 +6,7 @@ input.cf-oculta{ display:none !important; }
 .cf-btn{ display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; min-width:0; box-sizing:border-box; min-height:56px; padding:10px 14px; margin:0;
   background:#fff; color:#111316; border:2px solid #D9BE7A; border-radius:16px; font:800 18px/1.2 'Archivo',system-ui,sans-serif; text-align:left; cursor:pointer; -webkit-tap-highlight-color:transparent; }
 .cf-btn:active{ transform:scale(.97); }
-.cf-btn .cf-txt{ flex:1; min-width:0; overflow-wrap:anywhere; }
+.cf-btn .cf-txt{ flex:1; min-width:0; overflow-wrap:break-word; }
 .cf-btn .cf-ico{ flex:none; width:26px; height:26px; color:#8A6A1F; }
 .cf-btn.cf-vacio .cf-txt{ color:#4A5568; font-weight:700; }
 .cf-btn.cf-hora .cf-txt{ font-size:22px; }

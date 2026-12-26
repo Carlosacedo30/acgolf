@@ -15,7 +15,7 @@ html.in-on #cuentaGate .cg-logo path:first-of-type{ stroke:#F4F1E8; }
 html.in-on #cuentaGate .cg-logo path:nth-of-type(2){ fill:#E9CF8C; }
 html.in-on #cuentaGate .cg-logo ellipse{ fill:#E9CF8C; opacity:.3; }
 html.in-on #cuentaGate .cg-eyebrow{ font:800 13px/1.3 Archivo,system-ui,Arial,sans-serif; letter-spacing:.22em; text-transform:uppercase; color:#E9CF8C; }
-html.in-on #cuentaGate .cg-title{ margin:8px 0 6px; font:900 32px/1.08 Archivo,system-ui,Arial,sans-serif; letter-spacing:.01em; color:#F4F1E8; text-shadow:0 2px 12px rgba(0,0,0,.5); overflow-wrap:anywhere; }
+html.in-on #cuentaGate .cg-title{ margin:8px 0 6px; font:900 32px/1.08 Archivo,system-ui,Arial,sans-serif; letter-spacing:.01em; color:#F4F1E8; text-shadow:0 2px 12px rgba(0,0,0,.5); overflow-wrap:break-word; }
 html.in-on #cuentaGate .cg-sub{ font:600 18px/1.4 Barlow,system-ui,Arial,sans-serif; color:#B5BFD0; margin:0; }
 html.in-on #cuentaGate .cg-sub b{ color:#E9CF8C; }
 html.in-on #cuentaGate .cg-p{ font:600 18px/1.45 Barlow,system-ui,Arial,sans-serif; color:#F4F1E8; }
@@ -45,7 +45,7 @@ html.in-on body #cuentaGate .cg-btn:active, html.in-on body #cuentaGate .cg-link
 html.in-on body #cuentaGate .cg-btn:disabled{ opacity:.55; }
 html.in-on body #cuentaGate .cg-btn:focus-visible, html.in-on body #cuentaGate .cg-link:focus-visible, html.in-on body #cuentaGate .cg-google:focus-visible{ outline:2px solid #E9CF8C; outline-offset:3px; }
 html.in-on body #cuentaGate .cg-link{ min-height:48px; padding:8px 12px; background:none; border:0; color:#E9CF8C !important; font:700 17px/1.3 Archivo,system-ui,Arial,sans-serif;
-  text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:4px; overflow-wrap:anywhere; }
+  text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:4px; overflow-wrap:break-word; }
 html.in-on #cuentaGate .cg-google{ min-height:60px; border-radius:999px; background:#F4F1E8; color:#16120A; font:700 19px Archivo,system-ui,Arial,sans-serif; box-shadow:none; }
 /* Separadores «o con tu correo» / «¿Es tu primera vez?» */
 html.in-on #cuentaGate .cg-sep{ margin-top:12px; font:700 15px/1.3 Archivo,system-ui,Arial,sans-serif; letter-spacing:.04em; color:#B5BFD0; }
@@ -90,7 +90,7 @@ html.in-on #cuentaGate .cg-hcp-global b{ font:900 40px/1.05 Archivo,system-ui,Ar
 html.in-on #cuentaGate .cg-hcp-global small{ font:600 15px/1.35 Barlow,system-ui,Arial,sans-serif; color:#B5BFD0; }
 html.in-on #cuentaGate .cg-correo{ border-radius:20px; background:linear-gradient(160deg,#17233D,#0F1626); border:1px solid rgba(217,190,122,.55); padding:16px; }
 html.in-on #cuentaGate .cg-correo span{ font:800 13px Archivo,system-ui,Arial,sans-serif; letter-spacing:.22em; color:#E9CF8C; }
-html.in-on #cuentaGate .cg-correo b{ font:800 21px/1.25 Archivo,system-ui,Arial,sans-serif; color:#F4F1E8; overflow-wrap:anywhere; word-break:normal; }
+html.in-on #cuentaGate .cg-correo b{ font:800 21px/1.25 Archivo,system-ui,Arial,sans-serif; color:#F4F1E8; overflow-wrap:break-word; word-break:normal; }
 html.in-on #cuentaGate .cg-pasos li{ font:600 18px/1.4 Barlow,system-ui,Arial,sans-serif; color:#F4F1E8; }
 html.in-on #cuentaGate .cg-pasos li i{ flex:0 0 34px; background:linear-gradient(180deg,#EBD08A,#C9A54A); color:#16120A; font:800 17px Archivo,system-ui,Arial,sans-serif; }
 html.in-on #cuentaGate .cg-pasos b{ color:#E9CF8C; }
@@ -103,7 +103,7 @@ html.in-on #cuentaGate .cg-grupos{ gap:10px; }
 html.in-on #cuentaGate .cg-grupo{ padding:14px 16px; border-radius:20px; background:linear-gradient(160deg,#17233D,#0F1626); border:1px solid rgba(217,190,122,.35); color:#F4F1E8; }
 html.in-on #cuentaGate .cg-grupo.on{ border-color:#E9CF8C; box-shadow:inset 0 0 0 1px #E9CF8C; }
 html.in-on #cuentaGate .cg-grupo:active{ transform:scale(.97); }
-html.in-on #cuentaGate .cg-grupo b{ font:800 19px/1.2 Archivo,system-ui,Arial,sans-serif; color:#F4F1E8; overflow-wrap:anywhere; }
+html.in-on #cuentaGate .cg-grupo b{ font:800 19px/1.2 Archivo,system-ui,Arial,sans-serif; color:#F4F1E8; overflow-wrap:break-word; }
 html.in-on #cuentaGate .cg-grupo span{ font:600 15px/1.35 Barlow,system-ui,Arial,sans-serif; color:#B5BFD0; }
 html.in-on #cuentaGate .cg-grupo span.cg-grupo-adm{ color:#E9CF8C; }
 html.in-on #cuentaGate .cg-grupo i{ background:linear-gradient(180deg,#EBD08A,#C9A54A); color:#16120A; font:800 13px Archivo,system-ui,Arial,sans-serif; padding:4px 12px; }
@@ -114,7 +114,7 @@ html.in-on #cuentaGate .cg-bajas{ border:1px solid rgba(179,38,46,.8); border-ra
 html.in-on #cuentaGate .cg-bajas small{ color:#E8C9CC; }
 /* Invitar amigos (Mi cuenta → Invitar) y su QR */
 html.in-on #cuentaGate .cg-invita{ margin:8px 0; padding:16px; border-radius:22px; background:linear-gradient(160deg,#17233D,#0F1626); border:1px solid rgba(217,190,122,.55); display:flex; flex-direction:column; gap:10px; }
-html.in-on #cuentaGate .cg-invita > b{ font:800 20px/1.2 Archivo,system-ui,Arial,sans-serif; color:#F4F1E8; overflow-wrap:anywhere; }
+html.in-on #cuentaGate .cg-invita > b{ font:800 20px/1.2 Archivo,system-ui,Arial,sans-serif; color:#F4F1E8; overflow-wrap:break-word; }
 html.in-on #cuentaGate .cg-invita .cg-p{ margin:0 !important; font-size:17px; color:#B5BFD0; }
 html.in-on #cuentaGate .cg-enlace{ margin:0; padding:10px 14px; border-radius:14px; background:#121620; border:1px solid #242B38; color:#E9CF8C; font:600 15px/1.35 Barlow,system-ui,Arial,sans-serif; }
 html.in-on #cuentaGate .qr-caja{ margin:4px 0; padding:16px; gap:10px; border-radius:18px; background:#121620; border:1px solid #242B38; }
@@ -220,7 +220,7 @@ html.in-on #cuentaGate .sp-row{ min-height:72px; border-radius:20px; background:
 html.in-on #cuentaGate .sp-row.nuevo{ border-color:#E9CF8C; box-shadow:inset 0 0 0 1px #E9CF8C; }
 html.in-on #cuentaGate .sp-av{ background:rgba(233,207,140,.08); border:1px solid rgba(217,190,122,.55); color:#E9CF8C; font:800 16px Archivo,system-ui,Arial,sans-serif; }
 html.in-on #cuentaGate .sp-rt b{ font:800 18px Archivo,system-ui,Arial,sans-serif; color:#F4F1E8; }
-html.in-on #cuentaGate .sp-rt small{ font:600 15px/1.3 Barlow,system-ui,Arial,sans-serif; color:#B5BFD0; white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:anywhere; }
+html.in-on #cuentaGate .sp-rt small{ font:600 15px/1.3 Barlow,system-ui,Arial,sans-serif; color:#B5BFD0; white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:break-word; }
 html.in-on #cuentaGate .sp-rol{ color:#E9CF8C !important; font:700 14px Archivo,system-ui,Arial,sans-serif !important; }
 html.in-on #cuentaGate .sp-hora{ font:600 14px Barlow,system-ui,Arial,sans-serif; color:#B5BFD0; }
 html.in-on .sp-dot{ background:#D8333D !important; color:#fff; }
@@ -239,7 +239,7 @@ html.in-on body .sp-card .cg-btn:active, html.in-on #spAviso #spVer:active{ tran
 /* ============ 3. Tarjeta del Inicio «Tu grupo está esperando a tus amigos» ============ */
 html.in-on .inv-tarjeta{ padding:18px; border-radius:22px; background:linear-gradient(160deg,#17233D,#0F1626); border:1px solid rgba(217,190,122,.55); color:#F4F1E8; }
 html.in-on .inv-et{ font:800 13px Archivo,system-ui,Arial,sans-serif; letter-spacing:.22em; color:#E9CF8C; }
-html.in-on .inv-tit{ font:800 22px/1.2 Archivo,system-ui,Arial,sans-serif; color:#F4F1E8; overflow-wrap:anywhere; }
+html.in-on .inv-tit{ font:800 22px/1.2 Archivo,system-ui,Arial,sans-serif; color:#F4F1E8; overflow-wrap:break-word; }
 html.in-on .inv-txt{ font:600 17px/1.45 Barlow,system-ui,Arial,sans-serif; color:#B5BFD0; }
 html.in-on .inv-btn{ min-height:56px; border-radius:999px; border:1px solid #E9CF8C; background:transparent; color:#F4F1E8; font:700 18px Archivo,system-ui,Arial,sans-serif; }
 html.in-on .inv-btn.pri{ border:0; background:linear-gradient(180deg,#EBD08A,#C9A54A); color:#16120A; font-weight:800; }
