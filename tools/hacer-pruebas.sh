@@ -1555,7 +1555,7 @@ python3 - <<'PY'
 f='pruebas/index.html'; s=open(f,encoding='utf-8').read()
 assert '</head>' in s
 # va en la cabecera, para enterarse también de los fallos al cargar
-s=s.replace('</head>','<link rel="stylesheet" href="errores-app.css?v=2">\n<script src="errores-app.js?v=3"></script>\n</head>',1)
+s=s.replace('</head>','<link rel="stylesheet" href="errores-app.css?v=2">\n<script src="errores-app.js?v=4"></script>\n</head>',1)
 open(f,'w',encoding='utf-8').write(s)
 PY
 
