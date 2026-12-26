@@ -1,7 +1,7 @@
 // «Añadir jugador», quitar al que no ha venido y «Ya hay una partida de hoy» (26-dic-2026).
 const { abrir } = require('./comun.js');
 (async () => {
-  const { p, espera, bien, fin } = await abrir();
+  const { p, espera, red, bien, fin } = await abrir();
   const foto = n => process.env.FOTOS ? p.screenshot({ path: process.env.FOTOS + '/' + n + '.png' }) : null;
   const ronda = () => p.evaluate(() => { const d = JSON.parse(localStorage.getItem('__fakedb')); return d.t.rounds.find(r => r.code === 'EB94EC'); });
   const cambiar = (fn) => p.evaluate(fn);
@@ -43,5 +43,16 @@ const { abrir } = require('./comun.js');
   bien(nombres.includes('Juan Nuevo') && nombres.length === 5, 'añade al que faltaba a esa partida (5.º en otro grupo): ' + nombres.join(', '));
   bien(await p.evaluate(() => JSON.parse(localStorage.getItem('__fakedb')).t.rounds.length) === total, 'no se crea otra partida');
   await foto('despues');
+  // Un móvil sin cobertura apunta mientras otro quita a un jugador de delante: los golpes van a quien deben
+  await p.evaluate(async () => { await joinSharedRound('EB94EC'); goTo(3); currentHole = 8; renderHoleView(); }); await espera(2000);
+  await p.evaluate(() => document.querySelectorAll('.pa-ov').forEach(e => e.remove()));
+  await red(false);
+  await p.evaluate(() => { const i = document.querySelector('.golpes-input[data-hole="8"][data-player-index="2"]'); i.value = '7'; i.dispatchEvent(new Event('input', { bubbles: true })); }); await espera(2000);
+  await p.evaluate(() => { const k = '__fakedb', d = JSON.parse(localStorage.getItem(k)); const g = d.t.rounds.find(r => r.code === 'EB94EC').match_groups[0];
+    g.players.splice(1, 1); g.handicaps.splice(1, 1); const n = {}; Object.keys(g.scores).forEach(x => { if (+x < 1) n[x] = g.scores[x]; else if (+x > 1) n[x - 1] = g.scores[x]; }); g.scores = n; localStorage.setItem(k, JSON.stringify(d)); });
+  await red(true); await espera(12000);
+  const fg = (await ronda()).match_groups[0];
+  const de = n => (fg.scores[fg.players.indexOf(n)] || {})['8'] || '';
+  bien(de('Luis Invitado Tres') === '7' && de('Pepe Invitado') === '', 'sin cobertura, el golpe va a su dueño aunque quiten a otro: ' + JSON.stringify(fg.players.map(n => n + ':' + de(n))));
   await fin();
 })().catch(e => { console.log('MAL   ' + e.message); process.exit(1); });

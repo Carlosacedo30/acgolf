@@ -1,5 +1,5 @@
 -- 26-dic-2026 (Carlos): quitar de una partida SIN marcadores a quien no tiene ningún golpe («no ha venido»).
--- Lo puede hacer cualquiera de la partida. Si el jugador tiene algún golpe, no se toca. De momento SOLO en la base de PRUEBAS.
+-- Lo puede hacer cualquiera de la partida. Si el jugador tiene algún golpe, no se toca. Aplicada en PRUEBAS y en la REAL el 26-dic (permiso de Carlos).
 -- Para volver atrás: drop function public.quitar_sin_golpes(text, integer, text);
 create or replace function public.quitar_sin_golpes(p_code text, p_group integer, p_nombre text)
 returns boolean language plpgsql set search_path to 'public' as $f$
