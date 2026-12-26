@@ -117,13 +117,16 @@ async function gpSubirPendientes(){
     try {
       const { data, error } = await client.from('rounds').select('match_groups').eq('id', id).maybeSingle();
       if(error) throw error;
-      if(data){
+      // Si ahora no se ve la partida (otro grupo, sesión cerrada), los golpes se quedan en el móvil (26-dic-2026)
+      if(!data) continue;
+      {
         const remoto = normalizeMatchGroups(data.match_groups);
         for(const gi of Object.keys(d.grupos)){
           const scores = gpPendCasillas(remoto, d.grupos[gi], +gi);
           if(!Object.keys(scores).length) continue;
           const r = await client.rpc('save_round_group', { p_id: id, p_group: +gi, p_players: null, p_handicaps: null, p_scores: scores });
           if(r.error) throw r.error;
+          if(r.data === false) throw new Error('el servidor no ha guardado');
         }
       }
       const ahora = gpPendLeer()[id];
@@ -181,10 +184,11 @@ async function gpSubir(){
     gpDesfasado = false;
     const id = currentRoundId;
     for(const c of gpCambios()){
-      const { error } = await client.rpc('save_round_group', {
+      const { data: guardado, error } = await client.rpc('save_round_group', {
         p_id: id, p_group: c.gi, p_players: c.players, p_handicaps: c.handicaps, p_scores: c.scores,
       });
       if(error) throw error;
+      if(guardado === false) throw new Error('el servidor no ha guardado');
       if(id !== currentRoundId) break;
       // Lo subido pasa a ser parte de la copia del servidor
       const b = gpBase[c.gi] = gpBase[c.gi] || { players: [], handicaps: [], scores: {} };

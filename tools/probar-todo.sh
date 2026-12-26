@@ -18,8 +18,10 @@ recorrido(){ # $1 = carpeta de la web, $2 = título
   grep -q 'src="fake.js"' "$TMP/web/index.html" || { echo "FALLO  $2: no se pudo poner la base falsa"; fallos=$((fallos+1)); return; }
   servir "$TMP/web" 8901
   pasar "$2: golpes sin cobertura" node $T/recorrido/golpes-sin-cobertura.js
+  pasar "$2: golpes si no se ve la partida" node $T/recorrido/golpes-otro-grupo.js
   pasar "$2: Ryder sin cobertura" node $T/recorrido/ryder-sin-cobertura.js
   pasar "$2: Ryder por el hoyo 10" node $T/recorrido/ryder-hoyo-salida.js
+  pasar "$2: Ryder, candado de 4 horas" node $T/recorrido/ryder-candado.js
   pasar "$2: Ryder hándicaps, dos móviles y enlace" node $T/recorrido/ryder-avisos.js
   pasar "$2: Ryder, el Inicio del día" node $T/recorrido/ryder-inicio-dia.js
   pasar "$2: Ryder, no ha venido un jugador" node $T/recorrido/ryder-no-vino.js
