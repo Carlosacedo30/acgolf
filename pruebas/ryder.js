@@ -657,6 +657,13 @@
   }
 
   // ---------- Anotar un partido hoyo a hoyo ----------
+  // Hora de apertura si todavía no se puede apuntar (norma de las 4 horas; el administrador no tiene candado)
+  function sinAbrir(){
+    const t4 = window.acgolfTarjeta4h, m = ryder.meta, dia = m.date || m.fecha, horas = m.hora ? [m.hora] : [];
+    if(!t4 || !dia || !t4.cerrada(dia, horas)) return '';
+    const a = t4.apertura(dia, horas);   // días antes se dice también el día: «el domingo 3 a las 5:00»
+    return a.conHora && a.dia.toDateString() !== new Date().toDateString() ? 'el ' + ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][a.dia.getDay()] + ' ' + a.dia.getDate() + ' ' + t4.texto(dia, horas) : t4.texto(dia, horas);
+  }
   function abrirDuelo(i){
     if(!ryder || !ryder.duelos[i]) return;
     dueloIdx = i; vista = 'duelo';
@@ -669,7 +676,8 @@
   function pintarDuelo(){
     const m = ryder.meta, d = ryder.duelos[dueloIdx], e = estado(ryder, d), g = e.g;
     const par = g.campo.par[hoyoSel];
-    const cerrado = !!d.cerrado, puedo = juegaEn(d) && !cerrado;   // quien no juega este partido solo mira: sin «+» ni «Guardar»
+    const cerrado = !!d.cerrado, abre = sinAbrir();   // antes de las 4 horas se mira, pero no se apunta (Carlos, 26-dic-2026)
+    const puedo = juegaEn(d) && !cerrado && !abre;   // quien no juega este partido solo mira: sin «+» ni «Guardar»
     const guardado = (k, j) => ((k === 'a' ? d.ga : d.gb)[j] || [])[hoyoSel] ?? null;
     const hueco = (k, j) => [ryder.code, dueloIdx, hoyoSel, k, j].join(':');
     const aqui = [ryder.code, dueloIdx, hoyoSel].join(':');   // otro móvil ha cambiado un golpe que aquí estaba a medias: manda lo suyo y se avisa
@@ -719,6 +727,7 @@
       + (puedo ? '<p class="ry-p ry-centro rym-pon">' + (falta ? 'Toca el + y pon los golpes. ' : '') + '¿Bola recogida? Pon ' + RECOGIDA + ': pierde el hoyo.</p>' : '')
       + (cerrado ? '<div class="ry-cerrada">🔒 Partido finalizado</div><p class="ry-p ry-centro">' + esc(e.lider ? 'Gana ' + (e.lider === 'A' ? lado(d.a) : lado(d.b)) + ' · ' + e.grande + ' · 1 punto para el equipo' : 'Empate · medio punto para cada equipo') + '</p>'
           + (admin() ? '<button type="button" class="ry-btn ghost" id="ryReabrir">Reabrir el partido (administrador)</button>' : '')
+        : abre && juegaEn(d) ? '<div class="ry-cerrada">🔒 Se abre ' + esc(abre) + '</div><p class="ry-p ry-centro">Hasta entonces puedes mirar tu partido, pero no apuntar golpes.</p>' + (soyCapitan() && sinGolpes(d) ? '<button type="button" class="ry-btn ghost" id="ryNoVino">No ha venido un jugador</button>' : '')
         : !puedo ? '<p class="ry-p ry-centro">Solo pueden anotar los jugadores de este partido.</p>' + (soyCapitan() && sinGolpes(d) ? '<button type="button" class="ry-btn ghost" id="ryNoVino">No ha venido un jugador</button>' : '')
         : (sinEnviar(d) ? '<p class="ry-p ry-centro">📵 Guardado en tu móvil, se enviará con cobertura (' + sinEnviar(d) + ')</p>' : '')
         + (e.terminado && !hayHoyo ? '<p class="ry-p">El partido ya está decidido. Podéis seguir apuntando, pero no cambia el resultado.</p>' : '')

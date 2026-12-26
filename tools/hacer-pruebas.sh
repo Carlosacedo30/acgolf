@@ -1577,3 +1577,12 @@ for n in ['ryder.js','otros-grupos.js','control-partida.js']:
     assert c==1, (n,c)
 open(f,'w',encoding='utf-8').write(s)
 PY
+# 26-dic-2026: candado de 4 horas al anotar la Ryder y golpes pendientes que no se borran si no se ve la partida
+python3 - <<'PY'
+import re
+f='pruebas/index.html'; s=open(f,encoding='utf-8').read()
+for n in ['ryder.js','grupos.js']:
+    s,c=re.subn(r'((?<![\w/-])' + re.escape(n) + r'\?v=[0-9a-z]+)"', r'\1r"', s)
+    assert c==1, (n,c)
+open(f,'w',encoding='utf-8').write(s)
+PY
