@@ -19,5 +19,7 @@ const codigo = fs.readFileSync(path.join(__dirname, '../../pruebas-src/errores-a
     console.log((ok ? 'BIEN ' : 'MAL ') + (ruta || 'fuera de pruebas') + ': ' + envios.length + ' avisos'); if (!ok) mal++;
     await p.close();
   }
+  const sinBoton = !/errAviso|errores_recientes/.test(codigo);
+  console.log((sinBoton ? 'BIEN ' : 'MAL ') + 'los fallos no se enseñan en la app'); if (!sinBoton) mal++;
   await b.close(); process.exit(mal ? 1 : 0);
 })();

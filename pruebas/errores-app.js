@@ -1,5 +1,5 @@
 /* © 2026 Carlos Acedo Domínguez. Todos los derechos reservados. Ver LICENSE. */
-// Aviso de errores (Carlos, 25-dic-2026): si a un jugador le falla la app, se apunta y lo ve el super administrador.
+// Aviso de errores (Carlos, 25-dic-2026): si a un jugador le falla la app, se apunta para revisarlo (no sale nada en la app).
 // Se guarda el fallo, la pantalla y el tipo de móvil. Nada de golpes, correos ni claves.
 (function(){
   const COLA = 'acgolfErrores', vistos = new Set(); let enviados = 0;
@@ -56,33 +56,7 @@
   window.addEventListener('online', enviar);
   setTimeout(enviar, 8000);
 
-  // ---- Lo que ve solo el super administrador, en el Inicio ----
-  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
-  let lista = null, pedido = 0;
-  function abrir(){
-    const ov = document.createElement('div'); ov.id = 'errOv';
-    ov.innerHTML = '<div class="err-caja"><h3>Fallos de la app · 7 días</h3><div class="err-lista">' + lista.map(x =>
-      '<div class="err-uno"><b>' + esc(x.quien) + '</b><small>' + new Date(x.creado).toLocaleString('es-ES', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' })
-      + ' · ' + (/iPhone|iPad/.test(x.movil || '') ? 'iPhone' : /Android/.test(x.movil || '') ? 'Android' : 'Ordenador') + '</small><span>' + esc(x.mensaje) + '</span><small>' + esc(x.donde) + '</small></div>').join('')
-      + '</div><button type="button" class="err-cerrar">Cerrar</button></div>';
-    ov.querySelector('.err-cerrar').onclick = () => ov.remove();
-    document.body.appendChild(ov);
-  }
-  async function revisarSuper(){
-    const inicio = document.querySelector('.screen[data-screen="0"] .screen-content') || document.querySelector('.screen[data-screen="0"]');
-    let b = document.getElementById('errAviso');
-    const es = !!(window.miPerfil && window.miPerfil.es_super);
-    if(!es || !inicio){ if(b) b.remove(); return; }
-    if(Date.now() - pedido > 5 * 60 * 1000){
-      pedido = Date.now();
-      try { const { data } = await initSupabase().rpc('errores_recientes'); lista = Array.isArray(data) ? data : []; } catch(e){ lista = []; }
-    }
-    b = document.getElementById('errAviso');
-    if(!lista || !lista.length){ if(b) b.remove(); return; }
-    if(!b){ b = document.createElement('button'); b.type = 'button'; b.id = 'errAviso'; b.onclick = abrir; const ref = document.getElementById('homeEnMarcha'); if(ref && ref.parentNode) ref.parentNode.insertBefore(b, ref); else inicio.prepend(b); }
-    const txt = '⚠️ Fallos de la app: ' + lista.length + ' ›';
-    if(b.textContent !== txt) b.textContent = txt;
-  }
+  // Carlos (26-dic-2026): los fallos NO se enseñan en la app. Se guardan y se revisan por fuera (revisión de cada noche).
   // «Modo administrador»: solo lo ven los administradores
   function botonAdmin(){
     const b = document.getElementById('adminModeBtn');
@@ -91,5 +65,4 @@
     b.classList.toggle('solo-admin-oculto', !si);
   }
   setInterval(botonAdmin, 500);
-  setInterval(revisarSuper, 2000);
 })();
