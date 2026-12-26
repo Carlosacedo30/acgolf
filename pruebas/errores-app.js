@@ -6,12 +6,30 @@
   const limpio = t => String(t == null ? '' : t).replace(/(https?:\/\/[^\s?#]+)[?#][^\s:]*/g, '$1').replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '(correo)').slice(0, 300);
   const leer = () => { try { return JSON.parse(localStorage.getItem(COLA) || '[]'); } catch(e){ return []; } };
   const guardar = l => { try { localStorage.setItem(COLA, JSON.stringify(l.slice(-10))); } catch(e){} };
-  function apuntar(mensaje, donde){
+  // Sentry (Carlos, 26-dic-2026): el mismo aviso llega a Sentry con las líneas de código donde falló.
+  // SOLO en la web de pruebas. No se manda nombre, correo, golpes ni grupo, y no se carga ningún programa de fuera.
+  const SENTRY = 'https://o4512668014346240.ingest.de.sentry.io/api/4512668045410384/envelope/?sentry_version=7&sentry_key=e0b1142e4bb72e158f19a96922bed9de';
+  function aSentry(mensaje, donde, pila){
+    if(!/\/pruebas\//.test(location.pathname)) return;
+    try {
+      const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+      const marcos = String(pila || '').split('\n').map(l => l.match(/(https?:\/\/[^\s)]+?):(\d+):(\d+)/)).filter(Boolean)
+        .slice(0, 15).map(m => ({ filename: limpio(m[1]), lineno: +m[2], colno: +m[3] })).reverse();
+      const ua = navigator.userAgent;
+      const suceso = { event_id: id, timestamp: Date.now() / 1000, platform: 'javascript', level: 'error', environment: 'pruebas',
+        exception: { values: [{ type: 'Error', value: mensaje, stacktrace: marcos.length ? { frames: marcos } : undefined }] },
+        tags: { pantalla: donde || 'sin pantalla', movil: /iPhone|iPad/.test(ua) ? 'iPhone' : /Android/.test(ua) ? 'Android' : 'Ordenador' } };
+      fetch(SENTRY, { method: 'POST', keepalive: true, referrerPolicy: 'no-referrer',
+        body: JSON.stringify({ event_id: id }) + '\n{"type":"event"}\n' + JSON.stringify(suceso) }).catch(() => {});
+    } catch(e){ /* un aviso nunca puede estropear la app */ }
+  }
+  function apuntar(mensaje, donde, pila){
     const m = limpio(mensaje);
     // Sin cobertura o avisos sueltos del navegador no son fallos de la app
     if(!m || /^Script error|ResizeObserver|Failed to fetch|Load failed|NetworkError|AbortError|network connection/i.test(m)) return;
     if(vistos.has(m) || vistos.size >= 5) return;
     vistos.add(m);
+    aSentry(m, limpio(donde), pila);
     const l = leer();
     l.push({ p_mensaje: m, p_donde: limpio(donde), p_version: (document.querySelector('script[src*="app-"]')?.getAttribute('src') || '').slice(0, 60), p_movil: navigator.userAgent.slice(0, 200) });
     guardar(l);
@@ -33,8 +51,8 @@
     enviando = false;
   }
   const pantalla = () => { const s = document.querySelector('.screen.active'); return s ? 'pantalla ' + s.dataset.screen : ''; };
-  window.addEventListener('error', ev => { if(ev && ev.message) apuntar(ev.message, pantalla() + ' · ' + String(ev.filename || '').split('/').pop() + ':' + (ev.lineno || 0)); });
-  window.addEventListener('unhandledrejection', ev => { const r = ev && ev.reason; apuntar((r && (r.message || r.details)) || r, pantalla()); });
+  window.addEventListener('error', ev => { if(ev && ev.message) apuntar(ev.message, pantalla() + ' · ' + String(ev.filename || '').split('/').pop() + ':' + (ev.lineno || 0), ev.error && ev.error.stack); });
+  window.addEventListener('unhandledrejection', ev => { const r = ev && ev.reason; apuntar((r && (r.message || r.details)) || r, pantalla(), r && r.stack); });
   window.addEventListener('online', enviar);
   setTimeout(enviar, 8000);
 
