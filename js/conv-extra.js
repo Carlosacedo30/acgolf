@@ -91,7 +91,9 @@ function ligaDeConvTexto(code){
       if(!body.querySelector('.conv-liga-nota')){
         const nota = document.createElement('div');
         nota.className = 'lg-aviso conv-liga-nota';
-        nota.textContent = 'Partidas de la jornada preparadas por el administrador. Si no puedes venir, avísale.';
+        // Carlos, 26-dic-2026: el «No voy» está en la tarjeta del Inicio; con la partida ya creada ya no se puede, y se avisa al administrador
+        nota.textContent = conv.roundCode ? 'Partidas de la jornada preparadas por el administrador. Si no puedes venir, avísale.'
+          : 'Si no puedes venir, ve a Inicio, pulsa «Cambiar hora o decir que no voy» y después «No voy».';
         const tees = body.querySelector('.conv-tees');
         if(tees && tees.nextSibling) body.insertBefore(nota, tees.nextSibling); else body.appendChild(nota);
       }
