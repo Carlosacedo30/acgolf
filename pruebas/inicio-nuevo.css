@@ -258,6 +258,7 @@ html.in-on body #homeAhora .ip-card .ip-cuando .in-salidas{ color:#E9CF8C; font-
 
 /* Tu partido de la Ryder: quién juega con quién y botón para abrirlo */
 html.in-on .og-card.og-partido{ text-align:left; align-items:stretch; }
+html.in-on .og-partido .og-sal{ display:block; margin-top:8px; font:900 clamp(14.5px,4.5vw,17px)/1.25 Archivo, system-ui, sans-serif; color:#fff; }
 html.in-on .og-partido .og-vs{ display:block; margin-top:8px; font:600 17px/1.35 Barlow, system-ui, sans-serif; color:#fff; }
 html.in-on .og-partido .og-vs b{ font-weight:800; color:#E9CF8C; }
 html.in-on .og-partido .og-sub{ display:block; margin-top:6px; }

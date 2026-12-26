@@ -289,13 +289,16 @@
     horario(r).forEach((x, i) => { if(!m.has(x.clave)) m.set(x.clave, { hora: x.hora, salida: x.salida, idx: [] }); m.get(x.clave).idx.push(i); });
     return Array.from(m.values()).sort((a, b) => a.hora.localeCompare(b.hora) || a.salida - b.salida);
   }
+  // Número de partida, igual en la hoja de salidas y en la tarjeta del Inicio
+  const numPartidaDe = (ps, p) => 1 + ps.filter(q => q.idx[0] < p.idx[0]).length;
+  function salidaDe(r, i){ const ps = partidas(r), p = ps.find(q => q.idx.includes(i)); return p ? { num: numPartidaDe(ps, p), hora: p.hora, salida: p.salida } : null; }
   const jugadoresDe = i => ryder.duelos[i].a.concat(ryder.duelos[i].b);
   function pintarHoja(){
     const m = ryder.meta, body = $('ryBody');
     body.innerHTML = '<button type="button" class="ry-volver" id="ryVolver">‹ Marcador</button><div class="ry-tit">Hoja de salidas</div>'
       + '<p class="ry-p ry-centro">' + esc(fechaLarga(m.date)) + ' · ' + esc(campoDe(m.courseId).name) + '</p>'
       + partidas(ryder).map(p => {
-          const num = 1 + partidas(ryder).filter(q => q.idx[0] < p.idx[0]).length;
+          const num = numPartidaDe(partidas(ryder), p);
           const n = p.idx.reduce((t, i) => t + jugadoresDe(i).length, 0);
           return '<div class="ry-hs"><div class="ry-hs-t">Partida ' + num + ' · ' + (p.hora ? esc(p.hora) + ' · ' : '') + 'Hoyo ' + p.salida + '</div>'
             + p.idx.map(i => { const d = ryder.duelos[i]; return '<div class="ry-hs-f"><span style="--c:' + esc(m.colorA) + '">' + esc(lado(d.a)) + '</span><i>contra</i><span style="--c:' + esc(m.colorB) + '">' + esc(lado(d.b)) + '</span></div>'; }).join('')
@@ -935,7 +938,7 @@
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ponerBoton); else ponerBoton();
   // Para el Inicio: puntos de cada equipo y cómo va cada partido (solo lectura)
   function resumenFila(row){
-    try { const r = deFila(row); const p = puntos(r); return { meta: r.meta, p, estado: i => estado(r, r.duelos[i]) }; } catch(e){ return null; }
+    try { const r = deFila(row); const p = puntos(r); return { meta: r.meta, p, estado: i => estado(r, r.duelos[i]), salida: i => { try { return salidaDe(r, i); } catch(e){ return null; } } }; } catch(e){ return null; }
   }
   window.acgolfRyder = { traerUltima, traer, deFila, estado, puntos, pts, MODOS, ORDEN_MODOS, abrir, abrirPartido, resumenFila, desdeLista, _estado: estado, _puntos: puntos };
 })();
