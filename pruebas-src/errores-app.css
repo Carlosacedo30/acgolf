@@ -4,6 +4,6 @@
 #errOv .err-caja{width:100%;max-width:440px;max-height:100%;display:flex;flex-direction:column;background:#14233F;border:1.5px solid #E0B94F;border-radius:20px;padding:16px;color:#FFFFFF}
 #errOv h3{margin:0 0 10px;font:900 19px 'Archivo',sans-serif;color:#FFFFFF}
 #errOv .err-lista{overflow:auto;min-height:0}
-#errOv .err-uno{display:flex;flex-direction:column;gap:2px;padding:10px 0;border-top:1px solid #33456B;font:500 15px 'Barlow',sans-serif;overflow-wrap:anywhere}
+#errOv .err-uno{display:flex;flex-direction:column;gap:2px;padding:10px 0;border-top:1px solid #33456B;font:500 15px 'Barlow',sans-serif;overflow-wrap:break-word}
 #errOv small{color:#B9C3D6;font-size:13px}
 #errOv .err-cerrar{margin-top:12px;padding:13px;border-radius:999px;border:1.5px solid #E0B94F;background:transparent;color:#E0B94F;font:800 16px 'Archivo',sans-serif}

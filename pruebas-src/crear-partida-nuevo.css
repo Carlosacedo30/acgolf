@@ -56,4 +56,4 @@ html.in-on #prOverlay .conv-close{ display:none; }
 html.in-on #prOverlay .pr-sig, html.in-on #prOverlay .pr-empezar{ border-radius:999px !important; }
 html.in-on #prOverlay .pr-teclas:has(> .pr-tecla:nth-child(4)){ grid-auto-flow:row; grid-template-columns:1fr 1fr; }
 html.in-on #prOverlay .pr-teclas:has(> .pr-tecla:nth-child(4)) .pr-tecla{ font-size:18px; }
-html.in-on #prOverlay .pr-tecla{ overflow-wrap:anywhere; }
+html.in-on #prOverlay .pr-tecla{ overflow-wrap:break-word; }

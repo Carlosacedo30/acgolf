@@ -7,7 +7,7 @@
 .pt-img{ flex:none; width:60px; height:60px; border-radius:12px; object-fit:cover; }
 .pt-tx{ min-width:0; flex:1; display:flex; flex-direction:column; align-items:flex-start; }
 .pt-et{ font:800 11px 'Barlow',Arial,sans-serif; letter-spacing:.1em; color:#E9CF8C; }
-.pt-t{ font:900 clamp(15px,4.4vw,17px)/1.1 'Archivo',Arial,sans-serif; margin:2px 0 1px; color:#fff; overflow-wrap:anywhere; }
+.pt-t{ font:900 clamp(15px,4.4vw,17px)/1.1 'Archivo',Arial,sans-serif; margin:2px 0 1px; color:#fff; overflow-wrap:break-word; }
 .pt-s{ font:500 14px/1.2 'Barlow',Arial,sans-serif; color:#C9D3E6; }
 .pt-btn{ margin-top:5px; padding:6px 16px; border-radius:999px; background:linear-gradient(#EBD08A,#C9A54A); color:#16120A; font:900 13px 'Archivo',Arial,sans-serif; white-space:nowrap; }
 .pt-gratis{ position:absolute; top:-10px; right:14px; padding:3px 10px; border-radius:999px; background:#B3262E; color:#fff; font:900 11px 'Archivo',Arial,sans-serif; letter-spacing:.06em; }

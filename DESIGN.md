@@ -43,6 +43,7 @@ Pantalla de referencia 390×844; debe funcionar también en 360×640 (móvil peq
 - Comprobación: sacar captura en 390×844 y en 360×640 de CADA pantalla y mirarlas; si algo se corta, se descentra o se superpone, se arregla antes de enseñárselo a Carlos.
 
 ## 6. Otras normas que siguen vigentes
+- **Las palabras no se cortan nunca (norma de Carlos, 26-dic-2026, para siempre, toda la app):** ninguna palabra se parte en dos líneas (ni «TERMINAD / A» ni «GURUMELO / S»). Los textos solo saltan de línea entre palabras; las etiquetas cortas van en una línea (`white-space:nowrap`). Si no cabe, se le da más sitio al texto o se hace la letra o el dibujo más pequeño; nunca se usa `overflow-wrap:anywhere`, `word-break:break-all` ni guiones automáticos (salvo enlaces largos). Se comprueba a 320, 360, 393, 430 y 480 con `tools/pruebas-arnes/palabras-enteras.py` y el revisor `tools/auditoria-diseno.js` (aviso `palabra-cortada`).
 Resultado neto con hándicap · hoyo de salida (`hoyoSalida`) · nombres de grupos y ligas (la referencia de la liga es el nombre que se puso al crearla) · Solo mi grupo · bases de datos REAL/PRUEBAS sin mezclar · primero dibujo a Carlos, luego pruebas, y publicar solo con permiso.
 Al adoptar este estilo hay que actualizar la norma «Grafito deportivo» de CLAUDE.md (lo hace Claude cuando Carlos dé el visto bueno final en pruebas).
 

@@ -13,11 +13,11 @@ html.lm-on .lm-camp .lm-oro{margin-top:10px}
 .up-cl{padding:12px 14px}
 .up-cl-f{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid rgba(255,255,255,.12);font:800 16px/1.15 Archivo,system-ui,Arial,sans-serif;color:#f4f1e8}
 .up-cl-f:first-of-type{border-top:0}
-.up-cl-f span{min-width:0;overflow-wrap:anywhere}
+.up-cl-f span{min-width:0;overflow-wrap:break-word}
 .up-cl-f i{font-style:normal;color:#e9cf8c;margin-right:8px}
 .up-cl-f b{color:#e9cf8c;font:900 20px Archivo,system-ui,Arial,sans-serif;white-space:nowrap}
 .up-cl-f.yo span{color:#e9cf8c}
-.up-t19 .nm td{height:auto;text-align:left;padding:12px 2px 3px;font:800 15px/1.15 Archivo,system-ui,Arial,sans-serif;color:#f4f1e8;white-space:normal;overflow-wrap:anywhere}
+.up-t19 .nm td{height:auto;text-align:left;padding:12px 2px 3px;font:800 15px/1.15 Archivo,system-ui,Arial,sans-serif;color:#f4f1e8;white-space:normal;overflow-wrap:break-word}
 .up-t19 .nm td.yo{color:#e9cf8c}
 .up-t19 .mk td{height:auto;padding:2px 0}
 .up-t19 .l{width:2px;padding:0}
@@ -25,7 +25,7 @@ html.lm-on .lm-camp .lm-oro{margin-top:10px}
 .up-camp{border:2px solid #E9CF8C;background:linear-gradient(160deg,#22305a,#17233d 45%,#0f1626);box-shadow:0 6px 18px #17233d59;position:relative;overflow:hidden}
 .up-camp:after{content:"";position:absolute;right:-40px;top:-40px;width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,#e9cf8c47,#e9cf8c00 70%);pointer-events:none}
 .up-camp .up-e{display:inline-block;background:#e9cf8c;color:#111316;border-radius:999px;padding:4px 12px;margin-bottom:8px}
-.up-camp-n{font:900 24px/1.12 Archivo,system-ui,Arial,sans-serif;color:#f4f1e8;margin:0 0 4px;overflow-wrap:anywhere;position:relative;z-index:1}
+.up-camp-n{font:900 24px/1.12 Archivo,system-ui,Arial,sans-serif;color:#f4f1e8;margin:0 0 4px;overflow-wrap:break-word;position:relative;z-index:1}
 .up-ca-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 4px}
 .up-ca-3>div{background:#ffffff0f;border:1px solid rgba(233,207,140,.35);border-radius:14px;text-align:center;padding:8px 4px}
 .up-ca-3 small{display:block;color:#e9cf8c;font:900 11px Archivo,Arial,sans-serif;letter-spacing:.1em}

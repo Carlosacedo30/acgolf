@@ -13,7 +13,7 @@ html.in-on #cnPant .cn-gran-top{ display:flex; align-items:center; gap:14px; }
 html.in-on #cnPant .cn-gran .cn-gesc{ flex:0 0 76px; width:76px; height:76px; }
 html.in-on #cnPant .cn-gran .cn-tx{ min-width:0; display:block; }
 html.in-on #cnPant .cn-gran .cn-tx em{ display:block; font:800 13px Archivo,system-ui,Arial,sans-serif; font-style:normal; letter-spacing:.22em; text-transform:uppercase; color:#B5BFD0; }
-html.in-on #cnPant .cn-gran .cn-tx b{ display:block; margin-top:4px; font:800 26px/1.1 Archivo,system-ui,Arial,sans-serif; color:#F4F1E8; overflow-wrap:anywhere; }
+html.in-on #cnPant .cn-gran .cn-tx b{ display:block; margin-top:4px; font:800 26px/1.1 Archivo,system-ui,Arial,sans-serif; color:#F4F1E8; overflow-wrap:break-word; }
 html.in-on #cnPant .cn-oro{ width:100%; min-height:60px; margin-top:14px; border:0; border-radius:999px; background:linear-gradient(180deg,#EBD08A,#C9A54A); color:#16120A; font:800 19px Archivo,system-ui,Arial,sans-serif; letter-spacing:.02em; }
 html.in-on #cnPant .cn-oro:active{ transform:scale(.97); }
 html.in-on #cnPant .cn-gran + .cn-super{ margin-top:16px; }

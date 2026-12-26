@@ -130,7 +130,7 @@
 .tv-pd{ flex:1; max-width:15cqw; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; text-align:center; padding:1cqw .8cqw; border:1.5px solid #E9CF8C; border-radius:1.8cqw 1.8cqw 0 0; background:rgba(255,255,255,.07); }
 .tv-pd.p1{ height:100%; background:#E9CF8C; color:#0A0C10; } .tv-pd.p2{ height:82%; } .tv-pd.p3{ height:72%; }
 .tv-pd i{ font:900 italic 5cqw/1 'Archivo',sans-serif; font-style:italic; color:#E9CF8C; } .tv-pd.p1 i{ color:#0A0C10; }
-.tv-pd em{ font:800 2.1cqw/1.15 'Archivo',sans-serif; font-style:normal; margin:.6cqw 0; overflow-wrap:anywhere; }
+.tv-pd em{ font:800 2.1cqw/1.15 'Archivo',sans-serif; font-style:normal; margin:.6cqw 0; overflow-wrap:break-word; }
 .tv-pd b{ font:900 3.6cqw 'Archivo',sans-serif; color:#fff; } .tv-pd.p1 b{ color:#0A0C10; }
 .tv-pd small{ font:700 1.5cqw 'Barlow',sans-serif; color:#DCE5F4; } .tv-pd.p1 small{ color:#0A0C10; }
 .tv-brin{ position:absolute; inset:0; z-index:6; background:#000; opacity:0; transition:opacity .5s; overflow:hidden; }

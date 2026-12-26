@@ -24,7 +24,7 @@ html.in-on .in-esc.in-redondo{ border-radius:50%; box-shadow:0 0 0 3px #0A0C10, 
 html.in-on .in-esc img, html.in-on .in-esc svg{ display:block; width:100%; height:100%; }
 html.in-on .in-esc.in-redondo img{ border-radius:50%; }
 html.in-on body .screen[data-screen="0"] #inNombre{ margin:0 -.1em 0 0 !important; padding:0 !important; max-width:100%; font:800 30px/1.05 Archivo, system-ui, Arial, sans-serif !important; letter-spacing:.1em !important; text-transform:uppercase !important;
-  text-align:center !important; color:#F4F1E8 !important; text-shadow:0 1px 10px rgba(0,0,0,.6) !important; overflow-wrap:anywhere; }
+  text-align:center !important; color:#F4F1E8 !important; text-shadow:0 1px 10px rgba(0,0,0,.6) !important; overflow-wrap:break-word; }
 
 /* ===== El bloque del Inicio: orden del dibujo ===== */
 html.in-on .screen[data-screen="0"]:not([data-foco]) #homeAhora{ display:flex !important; flex-direction:column; margin:0 !important; padding:0 !important; background:none !important; border:0 !important; border-radius:0 !important; box-shadow:none !important; }
@@ -75,7 +75,7 @@ html.in-on body #inTarjetas button.in-aviso:active{ transform:scale(.97); }
 html.in-on #inTarjetas .in-aviso-ic{ flex:0 0 38px; box-sizing:border-box; height:38px; border-radius:50%; border:1.5px solid #D8333D; color:#F4F1E8; display:flex; align-items:center; justify-content:center; font:700 21px/1 Archivo, system-ui, Arial, sans-serif; font-style:normal; }
 html.in-on #inTarjetas .in-aviso-tx{ flex:1; min-width:0; }
 html.in-on #inTarjetas .in-aviso-tx b{ display:block; font:700 18px/1.15 Archivo, system-ui, Arial, sans-serif; color:#F4F1E8; }
-html.in-on #inTarjetas .in-aviso-tx span{ display:block; font:600 16px/1.25 Barlow, system-ui, Arial, sans-serif; color:#E8C9CC; margin-top:3px; overflow-wrap:anywhere; }
+html.in-on #inTarjetas .in-aviso-tx span{ display:block; font:600 16px/1.25 Barlow, system-ui, Arial, sans-serif; color:#E8C9CC; margin-top:3px; overflow-wrap:break-word; }
 /* Las tarjetas que faltan de otros jugadores no son cosa tuya: tarjeta azul, sin «!» ni flecha */
 html.in-on body #inTarjetas .in-aviso.suave{ padding:13px 18px; background:linear-gradient(160deg,#17233D,#0F1626); border-color:rgba(217,190,122,.45); }
 html.in-on #inTarjetas .in-aviso.suave .in-aviso-tx span{ color:#B5BFD0; }

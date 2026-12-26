@@ -59,7 +59,7 @@ button.sg-ficha.on{ background:rgba(198,242,78,.16); box-shadow:inset 0 0 0 2px 
 /* Gente nueva (marcaje de redes y cortos, 15-dic-2026) */
 .sg-marcaje .sg-emb-g .sg-emb-f{ grid-template-columns:150px 1fr 34px 44px; }
 .sg-tabla.sg-t4{ table-layout:fixed; }
-.sg-tabla.sg-t4 th:first-child, .sg-tabla.sg-t4 td:first-child{ width:31%; overflow-wrap:anywhere; }
+.sg-tabla.sg-t4 th:first-child, .sg-tabla.sg-t4 td:first-child{ width:31%; overflow-wrap:break-word; }
 .sg-tabla.sg-t4 th{ text-transform:none; letter-spacing:0; font-size:11px; padding:6px 1px; }
 .sg-tabla.sg-t4 td{ padding:8px 1px; font-size:15px; }
 .sg-tabla.sg-t4 td:first-child{ font-size:14px; }

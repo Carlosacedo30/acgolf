@@ -5,7 +5,7 @@
 .lg-dos .lg-opc2[data-formato="suma"]{ grid-column:1 / -1; }
 
 /* Avisos del paso «¿Quién juega?» */
-.lgp-av{ margin:12px 0; padding:14px 16px; border-radius:16px; font:600 17px/1.4 Barlow, system-ui, sans-serif; box-sizing:border-box; max-width:100%; overflow-wrap:anywhere; }
+.lgp-av{ margin:12px 0; padding:14px 16px; border-radius:16px; font:600 17px/1.4 Barlow, system-ui, sans-serif; box-sizing:border-box; max-width:100%; overflow-wrap:break-word; }
 .lgp-av.grupos{ background:#EAF3EA; border:1.5px solid #2F7D32; color:#1B4D1E; font-weight:700; }
 .lgp-av.cuenta{ background:#FFF4E0; border:1.5px solid #F2A007; color:#6B3F00; }
 .lgp-av.cuenta b{ display:block; font:900 18px/1.25 Archivo, system-ui, sans-serif; color:#7A3B00; margin-bottom:4px; }
