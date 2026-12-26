@@ -9,7 +9,7 @@
   const esAdmin = () => { const p = window.miPerfil || {}; return !!(p.es_admin || p.es_super); };
   const nombre = n => String(n || '').trim().replace(/\s+/g, ' ');
   const pantallaInicio = () => document.querySelector('.screen.active[data-screen="0"]');
-  let lista = [];                 // partidas con marcadores del grupo, recientes
+  let lista = [];                 // partidas recientes del grupo, con o sin marcadores
   let ov = null, vista = { t: 'lista' }, datos = null, msg = '', hoyoSel = null, resumen = {};
 
   // ---------- datos ----------
@@ -18,16 +18,21 @@
   async function cargarLista(){
     try {
       if(!window.miPerfilId || !esAdmin()) return;
-      const { data, error } = await sb().from('rounds').select('code,round_name,course_id,course_name,match_groups,updated_at').order('updated_at', { ascending: false }).limit(8);
+      const { data, error } = await sb().from('rounds').select('code,round_name,course_id,course_name,match_groups,updated_at').order('updated_at', { ascending: false }).limit(30);
       if(error || !Array.isArray(data)) return;
       const limite = Date.now() - 2 * 86400000, out = [];   // Carlos 10-dic: salen las partidas de los últimos 2 días y se quitan solas (ya estarán cerradas)
       for(const r of data){
         if(!r.course_id || new Date(r.updated_at).getTime() < limite || !grupos(r).length) continue;
-        if(window.acgolfModoMarcador){ await window.acgolfModoMarcador.cargar(r.code); if(!window.acgolfModoMarcador.con(r.code)) continue; }
-        out.push(r);
+        const sin = await sinMarcadores(r.code);
+        if(sin && !grupos(r).some(({ g }) => g.players.some((_, k) => hechos(g, k, total(r))))) continue;   // sin marcadores: solo si tiene algún golpe (Carlos, 26-dic)
+        out.push(Object.assign(r, { sin }));
       }
       lista = out;
     } catch(e){}
+  }
+  async function sinMarcadores(code){
+    const M = window.acgolfModoMarcador; if(!M) return false;
+    await M.cargar(code); return !M.con(code);
   }
   // Entrada desde Cuenta → Administrador (Carlos, 10-dic-2026 19:16): busca la partida de liga más reciente y abre su control
   function aviso(t){
@@ -51,13 +56,13 @@
       + lista.map((r, i) => { const n = quien(r), c = resumen[r.code] || 0, fin = n > 0 && c >= n;
         return '<button type="button" class="cp-card" data-cp="partida" data-i="' + i + '"><div class="cp-gr"><b>' + esc(r.round_name || 'Partida') + '</b><span class="cp-tag' + (fin ? ' cp-fin' : '') + '">' + (fin ? 'TERMINADA' : diaTxt(r.updated_at).toUpperCase()) + '</span></div>'
           + '<small>' + (r.course_name ? esc(r.course_name) + ' · ' : '') + grupos(r).length + (grupos(r).length === 1 ? ' grupo' : ' grupos') + ' · ' + n + (n === 1 ? ' jugador' : ' jugadores') + '</small>'
-          + '<small>' + (fin ? 'Todas las tarjetas cerradas' : c + ' de ' + n + ' tarjetas cerradas') + '</small></button>'; }).join('');
+          + '<small>' + (fin ? 'Todas las tarjetas cerradas' : c + ' de ' + n + ' tarjetas cerradas') + '</small>' + (r.sin ? '<span class="cp-sin">Sin marcadores</span>' : '') + '</button>'; }).join('');
     ov.hidden = false;
   }
   async function entrar(){
     if(!esAdmin()) return;
     await cargarLista();
-    if(!lista.length) return aviso('Ahora no hay ninguna partida con marcadores de los últimos 2 días.');
+    if(!lista.length) return aviso('Ahora no hay ninguna partida de los últimos 2 días.');
     await resumenes(); datos = null; pintarPartidas();
   }
   async function cargarPartida(code){
@@ -67,13 +72,13 @@
       q('marcas', 'grupo,jugador_idx,hoyo,golpes'), q('marcadores', 'grupo,jugador_idx,marcador_idx'),
       q('tarjetas_validadas', 'grupo,jugador_idx'), q('entregas', 'grupo,jugador_idx,tipo')]);
     if(r.error || !r.data) throw new Error('No se pudo cargar la partida. Revisa la cobertura.');
-    datos = { r: r.data, marcas: mk.data || [], marcadores: ma.data || [], validadas: va.data || [], entregas: en.data || [] };
+    datos = { sin: await sinMarcadores(code), r: r.data, marcas: mk.data || [], marcadores: ma.data || [], validadas: va.data || [], entregas: en.data || [] };
   }
   const cerrada = (gi, idx) => !!datos && (datos.validadas.some(x => +x.grupo === +gi && +x.jugador_idx === +idx) || datos.entregas.some(x => +x.grupo === +gi && +x.jugador_idx === +idx));
   const propio = (g, idx, h) => { const v = g && g.scores && g.scores[idx] && g.scores[idx][h]; const n = parseInt(String(v == null ? '' : v).replace(/\D/g, ''), 10); return isNaN(n) ? null : n; };
   const deMarcador = (gi, idx, h) => { const m = datos.marcas.find(x => +x.grupo === +gi && +x.jugador_idx === +idx && +x.hoyo === +h); return m ? +m.golpes : null; };
   const hechos = (g, idx, n) => { let c = 0; for(let h = 1; h <= n; h++) if(propio(g, idx, h) != null) c++; return c; };
-  const aQuienMarca = (gi, idx) => { const m = datos.marcadores.find(x => +x.grupo === +gi && +x.marcador_idx === +idx); return m ? m.jugador_idx : null; };
+  const aQuienMarca = (gi, idx) => { if(datos.sin) return null; const m = datos.marcadores.find(x => +x.grupo === +gi && +x.marcador_idx === +idx); return m ? m.jugador_idx : null; };
 
   // ---------- pantallas ----------
   function asegurar(){
@@ -95,8 +100,8 @@
       if(vista.t === 'grupo'){
         h = cabecera('Grupos') + '<h1>GRUPO ' + (gi + 1) + (g.time ? ' · ' + esc(g.time) : '') + '</h1><p class="cp-sub">Toca a un jugador para ver su tarjeta</p>'
           + g.players.map((p, i) => { const mk = aQuienMarca(gi, i), hc = hechos(g, i, n);
-            return '<div class="cp-fila' + (nombre(p) === yo ? ' mio' : '') + '" role="button" tabindex="0" data-cp="tarjeta" data-i="' + i + '"><div><b>' + esc(nombre(p)) + '</b><small>' + (mk != null && g.players[mk] ? 'Marca a ' + esc(nombre(g.players[mk])) + ' · ' : '') + (cerrada(gi, i) ? 'tarjeta cerrada' : (hc ? 'va por el hoyo ' + hc : 'sin golpes')) + '</small></div><button type="button" class="cp-rojo" data-cp="retirar" data-i="' + i + '">RETIRAR</button></div>'; }).join('')
-          + '<div class="cp-alerta">Al retirar a un jugador, el marcador pasa solo a otro del grupo. Los demás grupos no cambian.</div>' + (msg ? '<p class="cp-msg">' + esc(msg) + '</p>' : '');
+            return '<div class="cp-fila' + (nombre(p) === yo ? ' mio' : '') + '" role="button" tabindex="0" data-cp="tarjeta" data-i="' + i + '"><div><b>' + esc(nombre(p)) + '</b><small>' + (mk != null && g.players[mk] ? 'Marca a ' + esc(nombre(g.players[mk])) + ' · ' : '') + (cerrada(gi, i) ? 'tarjeta cerrada' : (hc ? 'va por el hoyo ' + hc : 'sin golpes')) + '</small></div>' + (datos.sin ? '' : '<button type="button" class="cp-rojo" data-cp="retirar" data-i="' + i + '">RETIRAR</button>') + '</div>'; }).join('')
+          + '<div class="cp-alerta">' + (datos.sin ? 'Partida sin marcadores: puedes apuntar y corregir golpes. Aquí no se puede retirar a nadie.' : 'Al retirar a un jugador, el marcador pasa solo a otro del grupo. Los demás grupos no cambian.') + '</div>' + (msg ? '<p class="cp-msg">' + esc(msg) + '</p>' : '');
       } else {
         const i = vista.i, p = g.players[i]; if(p == null){ vista = { t: 'grupo', g: gi }; return pintar(); }
         const cer = cerrada(gi, i), mk = aQuienMarca(gi, i);

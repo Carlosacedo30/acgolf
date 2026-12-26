@@ -28,7 +28,7 @@ const PUERTO = process.argv[2] || '8836', CAP = process.argv[3];
       if(fn === 'apuntar_golpe_admin'){ g.scores[a.p_idx] = g.scores[a.p_idx] || {}; if(a.p_golpes == null) delete g.scores[a.p_idx][a.p_hoyo]; else g.scores[a.p_idx][a.p_hoyo] = String(a.p_golpes); return { data: true, error: null }; }
       return { data: null, error: null }; } });
     window.miPerfil = { player_name: 'Acedo Carlos', es_admin: true, grupo_tipo: 'liga' }; window.miPerfilId = 'x';
-    window.acgolfModoMarcador = { cargar: async () => {}, con: () => true };
+    window.acgolfModoMarcador = { cargar: async () => {}, con: c => c !== 'SINM01' };
   });
   const ok = [], mal = []; const limpia = () => p.evaluate(() => ['gpCartel','gpAro'].forEach(i => { const e = document.getElementById(i); if(e) e.remove(); }));
   const chk = (n, v) => (v ? ok : mal).push(n);
@@ -69,6 +69,21 @@ const PUERTO = process.argv[2] || '8836', CAP = process.argv[3];
   chk('retirar llama a la función', await p.evaluate(() => window.__rpc.some(r => r[0] === 'retirar_jugador_admin' && r[1].p_idx === 2 && r[1].p_grupo === 2)));
   chk('quedan 3 jugadores en el grupo', await p.evaluate(() => document.querySelectorAll('#cpOv [data-cp="retirar"]').length === 3));
   chk('los otros grupos no cambian', await p.evaluate(() => window.__db.rounds[0].match_groups[0].players.length === 4 && window.__db.rounds[0].match_groups[1].players.length === 4));
+  // partidas sin marcadores (26-dic): salen si tienen algún golpe, sin RETIRAR; las vacías no salen
+  await p.evaluate(() => { const base = { course_id: 'hato-verde', course_name: 'Club Hato Verde', updated_at: new Date().toISOString() };
+    window.__otras.push(Object.assign({ code: 'SINM01', round_name: 'Liga sáb 26 dic', match_groups: [{ players: ['Ana Torres','Jorge Díaz'], scores: { 0: { 1: '5' } } }] }, base));
+    window.acgolfModoMarcador.con = c => c !== 'SINM01' && c !== 'SINM02';
+    window.__otras.push(Object.assign({ code: 'SINM02', round_name: 'Vacía', match_groups: [{ players: ['Ana Torres'], scores: { 0: { 1: '' } } }] }, base));
+    window.acgolfControlPartida.entrar(); });
+  await p.waitForTimeout(800);
+  if(CAP){ await limpia(); await p.screenshot({ path: '/tmp/cp6.png' }); }
+  chk('sale la partida sin marcadores con golpes, no la vacía', await p.evaluate(() => { const t = document.getElementById('cpOv').textContent; return /Sin marcadores/.test(t) && /sáb 26/.test(t) && !/Vacía/.test(t); }));
+  await p.evaluate(() => { window.__db.rounds.unshift(window.__otras.find(r => r.code === 'SINM01')); window.acgolfControlPartida.abrir('SINM01'); }); await p.waitForTimeout(600);
+  await p.click('#cpOv [data-cp="grupo"][data-g="0"]'); await p.waitForTimeout(300);
+  if(CAP){ await limpia(); await p.screenshot({ path: '/tmp/cp7.png' }); }
+  chk('sin marcadores no hay RETIRAR', await p.evaluate(() => !document.querySelector('#cpOv [data-cp="retirar"]') && document.querySelectorAll('#cpOv [data-cp="tarjeta"]').length === 2));
+  chk('sin marcadores no dice «Marca a»', await p.evaluate(() => !/Marca a/.test(document.getElementById('cpOv').textContent)));
+  await p.evaluate(() => { window.__db.rounds.shift(); window.__otras.splice(1); });
   // quien no es administrador no ve nada
   await p.evaluate(() => { window.miPerfil = { player_name: 'Luis', es_admin: false }; document.getElementById('cpOv').hidden = true; window.acgolfControlPartida.recargar(); });
   await p.waitForTimeout(500);
