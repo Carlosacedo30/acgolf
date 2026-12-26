@@ -26,6 +26,7 @@ recorrido(){ # $1 = carpeta de la web, $2 = título
   pasar "$2: 9 hoyos" node $T/recorrido/nueve-hoyos.js
   if [ -f "$TMP/web/partida-abierta.js" ]; then pasar "$2: añadir, quitar y partida repetida" node $T/recorrido/partida-abierta.js; fi
   kill "${PIDS[-1]}"; wait "${PIDS[-1]}" 2>/dev/null; unset 'PIDS[-1]'; }
+pasar "Aviso de fallos a Sentry" node $T/sentry-aviso.js
 pasar "Las Vegas: cuentas" node $T/las-vegas.js
 pasar "Campos: regulan hándicap" node $T/handicap-campos.js
 pasar "Ryder: desempate y HCP Fed" node $T/ryder-hcp-fed-desempate.js pruebas
