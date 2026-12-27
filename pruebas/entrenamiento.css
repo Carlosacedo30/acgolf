@@ -82,3 +82,4 @@ html.en-on{ overflow:hidden; }
   .en-ov .en-nav .en-rojo{ font-size:15px; }
 }
 .en-ov .en-notaHoyo:focus{ outline:2px solid #7A5C17; outline-offset:2px; box-shadow:none; }
+.en-ov .en-borrar{ min-height:44px; padding:0 16px; border:1.5px solid #B3262E; border-radius:999px; background:#FFFFFF; color:#B3262E; font:800 15px 'Archivo', sans-serif; white-space:nowrap; }

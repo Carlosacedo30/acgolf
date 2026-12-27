@@ -1591,9 +1591,9 @@ PY
 python3 - <<'PY'
 f='pruebas/index.html'; s=open(f,encoding='utf-8').read()
 assert '</head>' in s
-s=s.replace('</head>','<link rel="stylesheet" href="entrenamiento.css?v=2">\n</head>',1)
+s=s.replace('</head>','<link rel="stylesheet" href="entrenamiento.css?v=3">\n</head>',1)
 # va delante de jugar-nuevo.js: «Jugar» solo pinta la fila si el modo está cargado
 assert '<script src="jugar-nuevo.js' in s
-s=s.replace('<script src="jugar-nuevo.js','<script src="entrenamiento.js?v=2"></script>\n<script src="jugar-nuevo.js',1)
+s=s.replace('<script src="jugar-nuevo.js','<script src="entrenamiento.js?v=3"></script>\n<script src="jugar-nuevo.js',1)
 open(f,'w',encoding='utf-8').write(s)
 PY
