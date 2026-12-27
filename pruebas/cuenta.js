@@ -48,7 +48,7 @@
     if(/valid email|invalid format|Unable to validate email/i.test(m)) return 'Ese correo no parece válido.';
     if(/rate limit|too many|security purposes/i.test(m)) return 'Demasiados intentos seguidos. Espera unos minutos y vuelve a probar.';
     if(/sending|smtp/i.test(m) && /error/i.test(m)) return 'No se pudo enviar el correo. Avisa al administrador.';
-    if(/Failed to fetch|NetworkError|network/i.test(m)) return 'Sin conexión. Revisa la cobertura y vuelve a probar.';
+    if(/Failed to fetch|Load failed|NetworkError|network|timeout|tiempo de espera/i.test(m)) return 'Sin conexión. Revisa la cobertura y vuelve a probar.';
     return m || 'Algo ha fallado. Vuelve a probar.';
   }
 
@@ -59,7 +59,11 @@
       + '<h1 class="cg-title">' + titulo + '</h1>'
       + (sub ? '<p class="cg-sub">' + sub + '</p>' : '') + '</div>';
   }
-  function msg(txt, ok){ const el = $('cgMsg'); if(el){ el.textContent = txt || ''; el.className = 'cg-msg' + (ok ? ' ok' : ''); } }
+  function msg(txt, ok){
+    const el = $('cgMsg'); if(!el) return;
+    el.textContent = txt || ''; el.className = 'cg-msg' + (ok ? ' ok' : ''); el.setAttribute('role', ok ? 'status' : 'alert');
+    if(txt && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });   // que el aviso quede siempre a la vista
+  }
   async function ocupado(btn, fn){
     const t = btn.textContent; btn.disabled = true; btn.textContent = 'Un momento…';
     try { await fn(); } finally { btn.disabled = false; btn.textContent = t; }
@@ -73,6 +77,7 @@
   function ligarGoogle(){
     const b = $('cgGoogle'); if(!b) return;
     b.onclick = e => ocupado(b, async () => {
+      if($('cgNombreAlta')) guardarBorrador({ email: '', nombre: $('cgNombreAlta').value, hcp: ($('cgHcp') || {}).value || '' });
       const { error } = await client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
       if(error) msg(/provider|not enabled|Unsupported/i.test(String(error.message)) ? 'Entrar con Google aún no está activado. Usa tu correo.' : traducir(error));
     });
@@ -163,11 +168,43 @@
   const leerAlta = () => { try { return JSON.parse(localStorage.getItem(ALTA_KEY) || 'null'); } catch(e){ return null; } };
   const olvidarAlta = () => { try { localStorage.removeItem(ALTA_KEY); } catch(e){} };
 
+  // Lo que se va escribiendo se guarda en el móvil, para no perderlo si se recarga (la contraseña NUNCA).
+  // Solo lo recupera el mismo correo. Sin correo (antes de crear la cuenta o con Google) caduca en una hora.
+  const BORRADOR_KEY = 'acgolfAltaBorrador';
+  const mismoCorreo = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+  function leerBorrador(email){   // email null = pantalla «Crear mi cuenta», todavía sin cuenta
+    let d = null; try { d = JSON.parse(localStorage.getItem(BORRADOR_KEY) || 'null'); } catch(e){}
+    if(!d) return {};
+    const reciente = Date.now() - d.t < 3600000;
+    if(email === null) return reciente ? d : {};
+    if(d.email) return mismoCorreo(d.email, email) ? d : {};
+    if(!reciente) return {};
+    delete d.acepto;   // la privacidad solo se da por aceptada si es seguro que es la misma persona
+    return d;
+  }
+  function guardarBorrador(d){ try { localStorage.setItem(BORRADOR_KEY, JSON.stringify(Object.assign({}, d, { t: Date.now() }))); } catch(e){} }
+  const olvidarBorrador = () => { try { localStorage.removeItem(BORRADOR_KEY); } catch(e){} };
+  const CAMPOS = { cgNombreAlta:'nombre', cgNombre:'nombre', cgEmail:'email', cgHcp:'hcp', cgGrupo:'grupo', cgAcepto:'acepto' };
+  function recordar(email){
+    Object.keys(CAMPOS).forEach(id => {
+      const el = $(id); if(!el) return;
+      const casilla = el.type === 'checkbox';
+      el.addEventListener(casilla ? 'change' : 'input', () => {
+        const d = leerBorrador(email);
+        if(email !== null) d.email = email;
+        d[CAMPOS[id]] = casilla ? el.checked : el.value;
+        guardarBorrador(d);
+      });
+    });
+  }
+  // Nombre ya escrito antes (en esta pantalla o al crear la cuenta): así no se escribe dos veces
+  const nombreSabido = borr => (borr.nombre != null && borr.nombre !== '') ? borr.nombre : nombreAlta();
+
   async function pantallaCrear(aviso, borrador){
     const inv = invitacion();
     let grupoInv = '';
     if(inv && client){ try { const r = await client.rpc('nombre_invitacion', { p_codigo: inv }); if(!r.error && r.data) grupoInv = r.data; } catch(e){} }
-    const b = borrador || {};
+    const b = borrador || leerBorrador(null);
     mostrar(cabecera('Crear mi cuenta', grupoInv ? '' : 'Es gratis y se hace en un minuto.')
       + (grupoInv ? '<div class="cg-correo"><span>Te han invitado al grupo</span><b>' + esc(grupoInv) + '</b></div>' : '')
       + botonGoogle()
@@ -183,6 +220,7 @@
     ligarGoogle();
     if(aviso) msg(aviso);
     if(b.acepto && $('cgAcepto')) $('cgAcepto').checked = true;
+    recordar(null);
     $('cgVer').onchange = e => { $('cgPass').type = e.target.checked ? 'text' : 'password'; };
     $('cgVolver').onclick = () => pantallaEntrar();
     // Aviso de erratas mientras escribe el correo: «¿Quisiste decir …?» (se puede tocar para corregirlo)
@@ -201,7 +239,7 @@
       if(nombre.length < 3 || nombre.indexOf(' ') < 0){ msg('Escribe tu nombre y apellidos.'); return; }
       if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ msg('Escribe bien tu correo.'); return; }
       if(password.length < 8){ msg('La contraseña tiene que tener al menos 8 caracteres.'); return; }
-      if(inv && hcp === null){ msg('Escribe tu hándicap.'); return; }
+      if(inv && hcpMal(hcp)){ msg(hcpMal(hcp)); return; }
       if(inv && !$('cgAcepto').checked){ msg('Para seguir tienes que aceptar la política de privacidad.'); return; }
       // Confirmación grande del correo (sustituye a «Mira tu correo»)
       const borr = { nombre, email, password, hcp: hcpTxt, acepto: !!($('cgAcepto') && $('cgAcepto').checked) };
@@ -209,16 +247,16 @@
       if(!bueno){ pantallaCrear(null, borr); return; }
       try { localStorage.setItem('acgolfNombreAlta', nombre); } catch(x){}
       nombreMeta = nombre;
+      guardarBorrador({ email, nombre, hcp: hcpTxt, acepto: borr.acepto });
       const { data, error } = await client.auth.signUp({ email, password, options:{ data:{ nombre }, emailRedirectTo: location.origin + location.pathname } });
       if(error){ pantallaCrear(traducir(error), borr); return; }
       // Supabase no avisa si el correo ya existe (no manda ningún mensaje): se nota porque viene sin «identidades»
       if(data && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0){ pantallaCrear('Ese correo ya tiene cuenta (quizá la creaste con Google). Pulsa «Continuar con Google» o «Ya tengo cuenta: entrar».', borr); return; }
       await evento('registro');
-      if(inv) guardarAlta({ nombre, hcp });
+      if(inv) guardarAlta({ email, nombre, hcp });
       if(data && data.session){ location.reload(); return; }
       // Sin confirmar por correo: entra directamente con su correo y contraseña
       try { const si = await client.auth.signInWithPassword({ email, password }); if(!si.error && si.data && si.data.session){ location.reload(); return; } } catch(x){}
-      olvidarAlta();
       pantallaMiraCorreo(email);   // por si la base aún pide confirmar el correo
     });
   }
@@ -340,6 +378,8 @@
 
   const aceptoHtml = '<label class="cg-acepto"><input type="checkbox" id="cgAcepto"><span>He leído y acepto la <a href="privacidad.html" target="_blank" rel="noopener">política de privacidad</a> y las <a href="condiciones.html" target="_blank" rel="noopener">condiciones de uso</a>.</span></label>';
   const leerHcp = id => { const v = parseFloat(String(($(id) || {}).value || '').replace(',', '.')); return isNaN(v) ? null : v; };
+  // Mismo límite que la base de datos, con un aviso que se entiende antes de enviar
+  const hcpMal = v => v === null ? 'Escribe tu hándicap. Por ejemplo 18,4.' : (v < -10 || v > 54) ? 'El hándicap tiene que estar entre -10 y 54. Por ejemplo 18,4.' : '';
 
 
   // ---------- Recordar si ya entró alguna vez ----------
@@ -379,59 +419,93 @@
   // Entrar en un grupo con el enlace de invitación
   async function pantallaUnirse(email, codigo){
     mostrar(cabecera('Cargando invitación…', '') );
-    let info = null;
-    try { const r = await client.rpc('info_invitacion', { p_codigo: codigo }); if(r.error) throw r.error; info = r.data; } catch(e){}
+    let info = null, fallo = null;
+    try { const r = await client.rpc('info_invitacion', { p_codigo: codigo }); if(r.error) fallo = r.error; else info = r.data; } catch(e){ fallo = e; }
+    // Sin la invitación: se sigue como si no la hubiera (quien ya tiene grupo vuelve a la app)
+    const sinInvitacion = () => { olvidarInvitacion(); if(perfilActual) location.reload(); else pantallaCompletar(email); };
+    // Un fallo (sin cobertura…) no es una invitación mala: se guarda y se vuelve a probar
+    const noSeHaPodido = error => {
+      mostrar(cabecera('No se ha podido entrar', esc(traducir(error)) + ' Tu invitación sigue guardada.')
+        + '<button type="button" class="cg-btn" id="cgReintentar">Reintentar</button>'
+        + '<button type="button" class="cg-link" id="cgSinInv">Seguir sin invitación</button>'
+        + '<button type="button" class="cg-link" id="cgSalir">Salir</button>');
+      $('cgReintentar').onclick = () => pantallaUnirse(email, codigo);
+      $('cgSinInv').onclick = sinInvitacion;
+      $('cgSalir').onclick = async () => { await client.auth.signOut(); location.reload(); };
+    };
+    if(fallo){ noSeHaPodido(fallo); return; }
     if(!info){
-      mostrar(cabecera('Esa invitación no vale', 'Puede que el administrador haya cambiado el enlace. Pídele uno nuevo.')
+      mostrar(cabecera('Esa invitación no vale', 'Puede que el código esté mal o que el administrador haya cambiado el enlace. Pídele uno nuevo.')
         + '<button type="button" class="cg-btn" id="cgSinInv">Seguir sin invitación</button>'
         + '<button type="button" class="cg-link" id="cgSalir">Salir</button>');
-      $('cgSinInv').onclick = () => { olvidarInvitacion(); pantallaCompletar(email); };
+      $('cgSinInv').onclick = sinInvitacion;
       $('cgSalir').onclick = async () => { await client.auth.signOut(); location.reload(); };
       return;
     }
     if(info.yaEstoy){
       const { error } = await client.rpc('unirse_grupo', { p_codigo: codigo, p_player: '', p_hcp: null, p_version: VERSION_PRIVACIDAD });
+      if(error){ noSeHaPodido(error); return; }
       olvidarInvitacion();
-      if(error){ msg(traducir(error)); return; }
       location.reload(); return;
     }
     // Registro de una sola pantalla: ya traemos nombre y hándicap, entramos directos (si el administrador dejó una lista de nombres, solo si coincide)
+    let aviso = '';
     const pre = leerAlta();
-    if(pre){
+    if(pre && (!pre.email || mismoCorreo(pre.email, email))){
+      guardarBorrador({ email, nombre: pre.nombre, hcp: comaHcp(pre.hcp), acepto: true });   // por si algo falla: no se vuelve a pedir
       olvidarAlta();
       const lib = info.libres || [], coincide = lib.find(n => n.toLowerCase() === String(pre.nombre).toLowerCase());
       if(!lib.length || coincide){
         const { error } = await client.rpc('unirse_grupo', { p_codigo: codigo, p_player: coincide || pre.nombre, p_hcp: coincide ? null : pre.hcp, p_version: VERSION_PRIVACIDAD });
-        if(!error){ olvidarInvitacion(); terminarAlta(); return; }
+        if(!error){ olvidarInvitacion(); olvidarBorrador(); terminarAlta(); return; }
+        aviso = traducir(error);
       }
     }
     let elegido = '';
     const libres = info.libres || [];
     const hg = await miHcpGlobal();
-    mostrar(cabecera('Te unes a «' + esc(info.grupo) + '»', libres.length ? 'Toca tu nombre. Si no estás en la lista, escríbelo abajo.' : (hg ? 'Escribe tu nombre.' : 'Escribe tu nombre y tu hándicap.'))
+    const borr = leerBorrador(email);
+    const nombrePuesto = (borr.nombre || (perfilActual && perfilActual.player_name) || nombreAlta() || '');
+    mostrar(cabecera('Te unes a «' + esc(info.grupo) + '»', libres.length ? 'Toca tu nombre. Si no estás en la lista, escríbelo abajo.'
+        : (nombrePuesto ? (hg ? 'Revisa tu nombre.' : 'Revisa tu nombre y pon tu hándicap.') : (hg ? 'Escribe tu nombre.' : 'Escribe tu nombre y tu hándicap.')))
       + (libres.length ? '<div class="cg-nombres">' + libres.map(n => '<button type="button" class="cg-nombre" data-n="' + esc(n) + '">' + esc(n) + '</button>').join('') + '</div>'
           + '<div class="cg-sep">¿No estás en la lista?</div>' : '')
-      + '<label class="cg-lbl">Tu nombre y apellidos<input id="cgNombre" type="text" autocomplete="name" value="' + esc((window.miPerfil && window.miPerfil.player_name) || '') + '"></label>'
+      + '<label class="cg-lbl">Tu nombre y apellidos<input id="cgNombre" type="text" autocomplete="name" value="' + esc(nombrePuesto) + '"></label>'
       + (hg ? '<div class="cg-hcp-global"><span>Tu hándicap</span><b>' + comaHcp(hg.hcp) + '</b><small>Entras con tu hándicap de siempre. Es el mismo en todos tus grupos.</small></div>'
-            : '<label class="cg-lbl">Tu hándicap<small>Por ejemplo 18,4</small><input id="cgHcp" type="text" inputmode="decimal"></label>')
+            : '<label class="cg-lbl">Tu hándicap<small>Por ejemplo 18,4</small><input id="cgHcp" type="text" inputmode="decimal" value="' + esc(borr.hcp || '') + '"></label>')
       + aceptoHtml + '<div id="cgMsg" class="cg-msg"></div>'
       + '<button type="button" class="cg-btn" id="cgEmpezar">Entrar en el grupo</button>'
+      + '<button type="button" class="cg-link" id="cgVolverInv">‹ Volver</button>'
       + '<button type="button" class="cg-link" id="cgSalir">No soy ' + esc(email || 'yo') + ': salir</button>');
+    if(borr.acepto) $('cgAcepto').checked = true;
+    recordar(email);
+    if(aviso) msg(aviso);
+    const marcar = () => gate.querySelectorAll('.cg-nombre').forEach(x => x.classList.toggle('on', x.dataset.n === elegido));
     gate.querySelectorAll('.cg-nombre').forEach(b => b.onclick = () => {
       elegido = elegido === b.dataset.n ? '' : b.dataset.n;
-      gate.querySelectorAll('.cg-nombre').forEach(x => x.classList.toggle('on', x.dataset.n === elegido));
-      if(elegido){ $('cgNombre').value = ''; if($('cgHcp')) $('cgHcp').value = ''; }
+      marcar();
+      const d = leerBorrador(email);
+      $('cgNombre').value = elegido ? '' : (d.nombre || nombrePuesto);
+      if($('cgHcp')) $('cgHcp').value = elegido ? '' : (d.hcp || '');
     });
+    // Si escribe su nombre, manda lo escrito y no el que había tocado en la lista
+    $('cgNombre').addEventListener('input', () => { if(elegido){ elegido = ''; marcar(); } });
+    // Atrás sin quedarse atascado: el código se recuerda para «Tengo una invitación»
+    $('cgVolverInv').onclick = () => {
+      guardarBorrador(Object.assign(leerBorrador(email), { email, codigo }));
+      olvidarInvitacion();
+      if(perfilActual) location.reload(); else pantallaBienvenida(email);
+    };
     $('cgSalir').onclick = async () => { await client.auth.signOut(); location.reload(); };
     $('cgEmpezar').onclick = e => ocupado(e.target, async () => {
       const nombre = elegido || $('cgNombre').value.trim();
       if(!nombre){ msg('Toca tu nombre o escríbelo.'); return; }
       const hcp = (elegido || hg) ? null : leerHcp('cgHcp');
-      if(!elegido && !hg && hcp === null){ msg('Escribe tu hándicap.'); return; }
+      if(!elegido && !hg && hcpMal(hcp)){ msg(hcpMal(hcp)); return; }
       if(!$('cgAcepto').checked){ msg('Para seguir tienes que aceptar la política de privacidad.'); return; }
       const { error } = await client.rpc('unirse_grupo', { p_codigo: codigo, p_player: nombre, p_hcp: hcp, p_version: VERSION_PRIVACIDAD });
       if(error){ msg(traducir(error)); return; }
-      olvidarInvitacion();
+      olvidarInvitacion(); olvidarBorrador();
       terminarAlta();
     });
   }
@@ -529,7 +603,7 @@
     + '<p>Un grupo es como un <b>equipo</b>: los amigos con los que juegas. Allí se apuntan las partidas y se ve quién gana.</p>'
     + '<p>Puedes estar en <b>varios grupos</b>. Tu <b>hándicap es uno solo</b> y es el mismo en todos.</p></details>';
   function pantallaBienvenida(email){
-    mostrar(cabecera(nombreAlta() ? '¡Hola, ' + esc(primerNombre(nombreAlta())) + '! 👋' : '¡Hola! 👋', 'Ya casi estás. Para jugar necesitas un grupo. Elige una de estas dos cosas:')
+    mostrar(cabecera(nombreAlta() ? '¡Hola, ' + esc(primerNombre(nombreAlta())) + '! 👋' : '¡Hola! 👋', 'Tu cuenta ya está creada. Falta un último paso para jugar: toca una de estas dos.')
       + '<button type="button" class="cg-camino" id="cgTengoInv"><span class="cg-camino-ico" aria-hidden="true">📩</span>'
       +   '<span class="cg-camino-txt"><b>Tengo una invitación</b><small>Un amigo te ha mandado un enlace o un código. Entras en su grupo.</small></span><i aria-hidden="true">›</i></button>'
       + '<button type="button" class="cg-camino" id="cgNuevoGrupo"><span class="cg-camino-ico" aria-hidden="true">⛳</span>'
@@ -556,7 +630,7 @@
     mostrar(cabecera('📩 Tu invitación', 'Pega aquí lo que te mandó tu amigo. Vale el enlace entero o solo el código.')
       + '<div class="cg-ayuda"><b>¿Qué pego?</b><span>Puedes pegar el <b>enlace</b>, todo el <b>mensaje</b> o solo el <b>código</b>. La app busca el código sola.</span>'
       +   '<span>El código son 8 letras y números. Por ejemplo: <code>AB12CD34</code></span></div>'
-      + '<label class="cg-lbl">Enlace o código<input id="cgCodigo" class="cg-codigo" type="text" autocapitalize="characters" autocomplete="off" placeholder="AB12CD34"></label>'
+      + '<label class="cg-lbl">Enlace o código<input id="cgCodigo" class="cg-codigo" type="text" autocapitalize="characters" autocomplete="off" placeholder="AB12CD34" value="' + esc((!perfil && leerBorrador(email).codigo) || '') + '"></label>'
       + '<div id="cgHallado" class="cg-msg ok" style="display:none;"></div>'
       + '<div id="cgMsg" class="cg-msg"></div>'
       + '<button type="button" class="cg-btn" id="cgUnirme">Seguir</button>'
@@ -733,24 +807,28 @@
     const p = (info.planes || []).find(x => x.id === info.plan) || {};
     const sinCuenta = !info.perfil;
     const hg = info.hg || null;
+    const borr = sinCuenta ? leerBorrador(info.email) : {};
+    const nombrePuesto = info.perfil ? info.perfil.player_name || '' : nombreSabido(borr);
     mostrar(cabecera('⛳ Crear tu grupo', 'Solo tres datos y listo. Tú serás el administrador.')
-      + '<ol class="cg-pasos-txt"><li>Pon un nombre a tu grupo.</li><li>Escribe tu nombre' + (hg ? '' : ' y tu hándicap') + '.</li><li>Toca «Crear el grupo». Luego invitas a tus amigos con un enlace.</li></ol>'
-      + '<label class="cg-lbl">Nombre del grupo<small>Por ejemplo: Los del sábado</small><input id="cgGrupo" type="text" maxlength="40"></label>'
-      + '<label class="cg-lbl">Tu nombre y apellidos<input id="cgNombre" type="text" autocomplete="name" value="' + esc(info.perfil ? info.perfil.player_name || '' : '') + '"></label>'
+      + '<ol class="cg-pasos-txt"><li>Pon un nombre a tu grupo.</li><li>' + (nombrePuesto ? 'Revisa' : 'Escribe') + ' tu nombre' + (hg ? '' : (nombrePuesto ? ' y pon tu hándicap' : ' y tu hándicap')) + '.</li><li>Toca «Crear el grupo». Luego invitas a tus amigos con un enlace.</li></ol>'
+      + '<label class="cg-lbl">Nombre del grupo<small>Por ejemplo: Los del sábado</small><input id="cgGrupo" type="text" maxlength="40" value="' + esc(borr.grupo || '') + '"></label>'
+      + '<label class="cg-lbl">Tu nombre y apellidos<input id="cgNombre" type="text" autocomplete="name" value="' + esc(nombrePuesto) + '"></label>'
       + (hg ? '<div class="cg-hcp-global"><span>Tu hándicap</span><b>' + comaHcp(hg.hcp) + '</b><small>Es el de siempre: el mismo en todos tus grupos.</small></div>'
-            : '<label class="cg-lbl">Tu hándicap<small>Por ejemplo 18,4</small><input id="cgHcp" type="text" inputmode="decimal"></label>')
+            : '<label class="cg-lbl">Tu hándicap<small>Por ejemplo 18,4</small><input id="cgHcp" type="text" inputmode="decimal" value="' + esc(borr.hcp || '') + '"></label>')
       + (sinCuenta ? aceptoHtml : '') + '<div id="cgMsg" class="cg-msg"></div>'
       + '<button type="button" class="cg-btn" id="cgCrearGrupo">Crear el grupo</button>'
       + '<button type="button" class="cg-link" id="cgVolverCg">‹ Volver</button>');
+    if(sinCuenta){ if(borr.acepto) $('cgAcepto').checked = true; recordar(info.email); }
     $('cgVolverCg').onclick = () => info.perfil ? pantallaMisGrupos(info.perfil) : pantallaBienvenida(info.email);
     $('cgCrearGrupo').onclick = e => ocupado(e.target, async () => {
       const grupo = $('cgGrupo').value.trim(), nombre = $('cgNombre').value.trim(), hcp = hg ? null : leerHcp('cgHcp');
       if(!grupo){ msg('Ponle un nombre al grupo.'); return; }
       if(!nombre){ msg('Escribe tu nombre.'); return; }
-      if(!hg && hcp === null){ msg('Escribe tu hándicap.'); return; }
+      if(!hg && hcpMal(hcp)){ msg(hcpMal(hcp)); return; }
       if($('cgAcepto') && !$('cgAcepto').checked){ msg('Para seguir tienes que aceptar la política de privacidad.'); return; }
       const { error } = await client.rpc('crear_grupo_con_plan', { p_plan: info.plan, p_nombre: grupo, p_player: nombre, p_hcp: hcp, p_version: VERSION_PRIVACIDAD });
       if(error){ msg(traducir(error)); return; }
+      olvidarBorrador(); olvidarAlta();
       try { if(window.acgolfEvento) await window.acgolfEvento('grupo_creado'); } catch(e){}
       olvidarCodigoAdmin();
       location.reload();
@@ -1914,6 +1992,7 @@
   }
 
   // ---------- Arranque ----------
+  let perfilActual = null;   // el perfil de quien ya lo tiene (window.miPerfil se pone después de la invitación)
   mostrar('<div class="cg-head">' + LOGO_APP + '<p class="cg-sub">Cargando…</p></div>');
   let recuperando = /type=recovery/.test(location.hash);
   if(client) client.auth.onAuthStateChange(ev => { if(ev === 'PASSWORD_RECOVERY'){ recuperando = true; pantallaNuevaClave(); } });
@@ -1939,7 +2018,8 @@
       session = (r && r.data && r.data.session) || null; falloSesion = r && r.error;
     } catch(e){ falloSesion = e; }
     if(!session && copia && (esFalloRed(falloSesion) || navigator.onLine === false)) session = { user: { id: copia.uid, email: copia.perfil.email, user_metadata: {} } };
-    if(session && session.user && session.user.user_metadata && session.user.user_metadata.nombre) nombreMeta = String(session.user.user_metadata.nombre);
+    const meta = (session && session.user && session.user.user_metadata) || {};
+    if(meta.nombre || meta.full_name || meta.name) nombreMeta = String(meta.nombre || meta.full_name || meta.name);   // Google lo trae como full_name
     if(recuperando && session){ pantallaNuevaClave(); return; }
     if(enlaceFallido && !session){ pantallaEnlaceFallido(); return; }
     // Ya no se puede jugar sin registro: una sesión anónima antigua se cierra
@@ -1958,8 +2038,10 @@
       let falta = false; try { falta = localStorage.getItem('acgolfFaltaClave') === '1'; localStorage.removeItem('acgolfFaltaClave'); } catch(e){}
       if(falta){ pantallaNuevaClave(); return; }
     }
+    perfilActual = perfil;
     if(codigoAdmin()){ pantallaCodigoAdmin(perfil.email, perfil, codigoAdmin()); return; }
     if(invitacion()){ pantallaUnirse(perfil.email, invitacion()); return; }
+    olvidarBorrador(); olvidarAlta();   // ya tiene grupo: lo guardado del registro no hace falta
     const eraAdmin = esAdminGuardado();
     let eraYo = ''; try { eraYo = localStorage.getItem('golfAppConvMe') || ''; } catch(e){}
     try { localStorage.setItem('acgolfEsAdmin', perfil.es_admin ? '1' : '0'); } catch(e){}
