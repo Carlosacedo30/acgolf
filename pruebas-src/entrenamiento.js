@@ -160,7 +160,7 @@
       h += '<button type="button" class="en-rojo" data-seguir="1">SEGUIR EL ENTRENO ›</button><button type="button" class="en-sec" data-empezar="1">Empezar uno nuevo</button>';
     } else h += '<button type="button" class="en-rojo" data-empezar="1">EMPEZAR EL HOYO ' + num(c, 0) + ' ›</button>';
     const hist = leer(HIST) || [];
-    if(hist.length) h += rotulo('Tus entrenos guardados') + hist.slice(0, 5).map(x => fila(esc(x.campo), esc(x.fecha) + ' · ' + x.hoyos + ' hoyos', x.golpes + ' golpes')).join('');
+    if(hist.length) h += rotulo('Tus entrenos guardados') + hist.slice(0, 5).map((x, k) => fila(esc(x.campo), esc(x.fecha) + ' · ' + x.hoyos + ' hoyos · ' + x.golpes + ' golpes', '<button type="button" class="en-borrar" data-borrar="' + k + '">Borrar</button>')).join('');
     return h;
   }
 
@@ -274,11 +274,18 @@
     e = { campoId: c.id, i: 0, fecha: new Date().toISOString(), hoyos: Array.from({ length: nHoyos(c) }, () => ({ paso: [] })) };
     guardar(); vista = 'hoyo'; cargarPuntos(c); pintar();
   }
+  async function borrar(k){
+    const hist = leer(HIST) || [], x = hist[Number(k)]; if(!x) return;
+    const texto = '¿Borrar este entrenamiento?\n' + x.campo + ', ' + x.fecha + ', ' + x.golpes + ' golpes. No se puede recuperar.';
+    if(!await (window.acgolfConfirmar ? window.acgolfConfirmar(texto) : Promise.resolve(confirm(texto)))) return;
+    hist.splice(Number(k), 1); escribir(HIST, hist); pintar(true); aviso('✓ Entrenamiento borrado');
+  }
   function pulsar(ev){
     const b = ev.target.closest('button'); if(!b) return;
     const d = b.dataset;
     if(d.salir) return cerrar();
     if(d.empezar) return empezar();
+    if(d.borrar) return borrar(d.borrar);
     if(d.seguir){ e = leer(CUR); campoId = e.campoId; vista = 'hoyo'; cargarPuntos(campo()); return pintar(); }
     if(d.gps) return activarGps();
     if(d.como){ vista = 'como'; return pintar(); }
