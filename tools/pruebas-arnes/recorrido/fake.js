@@ -60,7 +60,7 @@ const R={
   mi_perfil:d=>prof(d),
   planes_acgolf:()=>planes,
   crear_grupo_con_plan:(d,a)=>{const g={id:uid(),name:a.p_nombre,code:'ABCD1234',members:[]};d.groups.push(g);return join(d,g,a.p_player,a.p_hcp,true);},
-  info_invitacion:(d,a)=>{const g=d.groups.find(g=>g.code===a.p_codigo);return g?{grupo:g.name,libres:[],yaEstoy:g.members.some(m=>m.u===d.session)}:null;},
+  info_invitacion:(d,a)=>{const g=d.groups.find(g=>g.code===a.p_codigo);return g?{grupo:g.name,libres:g.libres||[],yaEstoy:g.members.some(m=>m.u===d.session)}:null;},
   nombre_invitacion:(d,a)=>(d.groups.find(g=>g.code===a.p_codigo)||{}).name||null,
   unirse_grupo:(d,a)=>{const g=d.groups.find(g=>g.code===a.p_codigo); if(!g) throw {message:'invitación no vale'}; return join(d,g,a.p_player,a.p_hcp,false);},
   invitacion_de_mi_grupo:d=>{const u=me(d),g=d.groups.find(g=>g.id===u.grupo);return {grupo:g.name,codigo:g.code};},
@@ -77,7 +77,7 @@ const R={
 };
 const client={
   from:Q,
-  rpc:(n,a)=>{const p=new Promise(r=>setTimeout(r,250)).then(()=>{ if(off()) return NET; window.__log.push(['rpc',n]); const d=load(); if(!R[n]){window.__unk[n]=(window.__unk[n]||0)+1; return {data:null,error:null};} try{return {data:clone(R[n](d,a||{})),error:null};}catch(e){return{data:null,error:{message:e.message||String(e)}};}}); p.abortSignal=()=>p; p.single=()=>p; p.maybeSingle=()=>p; return p;},
+  rpc:(n,a)=>{const p=new Promise(r=>setTimeout(r,250)).then(()=>{ if(off()) return NET; window.__log.push(['rpc',n]); const d=load(); const f=JSON.parse(localStorage.getItem('__falla')||'{}'); if(f[n]){const m=f[n]; delete f[n]; localStorage.setItem('__falla',JSON.stringify(f)); return {data:null,error:{message:m}};} if(!R[n]){window.__unk[n]=(window.__unk[n]||0)+1; return {data:null,error:null};} try{return {data:clone(R[n](d,a||{})),error:null};}catch(e){return{data:null,error:{message:e.message||String(e)}};}}); p.abortSignal=()=>p; p.single=()=>p; p.maybeSingle=()=>p; return p;},
   channel:()=>{const c={on(){return c;},subscribe(cb){setTimeout(()=>cb&&cb('SUBSCRIBED'),50);return c;},send(){},track(){},unsubscribe(){}};return c;},
   removeChannel(){}, removeAllChannels(){},
   storage:{from:()=>({getPublicUrl:p=>({data:{publicUrl:''}}),upload:async()=>({data:{},error:null}),list:async()=>({data:[],error:null})})},
