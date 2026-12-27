@@ -1,0 +1,84 @@
+/* © 2026 Carlos Acedo Domínguez. Todos los derechos reservados. Ver LICENSE. */
+/* «Modo entrenamiento»: pantallas de marcar, fondo blanco (norma de Carlos) */
+.en-ov{ position:fixed; inset:0; z-index:9000; background:#FFFFFF; color:#111316; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; font-family:'Barlow', system-ui, sans-serif; }
+.en-ov[hidden]{ display:none; }
+html.en-on{ overflow:hidden; }
+.en-caja{ max-width:480px; margin:0 auto; padding:calc(env(safe-area-inset-top, 0px) + 10px) 14px calc(env(safe-area-inset-bottom, 0px) + 18px); box-sizing:border-box; }
+.en-ov button{ -webkit-tap-highlight-color:transparent; cursor:pointer; }
+.en-ov button:active{ transform:scale(.97); }
+.en-top{ display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.en-ov .en-salir{ height:44px; padding:0 16px; border:2px solid #17233D; border-radius:999px; background:#FFFFFF; color:#17233D; font:900 16px 'Archivo', sans-serif; white-space:nowrap; }
+.en-cnt{ text-align:right; font:800 12px 'Archivo', sans-serif; letter-spacing:.14em; color:#4A5568; }
+.en-cnt b{ display:block; font-size:19px; letter-spacing:0; color:#17233D; white-space:nowrap; }
+.en-ov .en-h1{ text-align:center; font:900 40px/1.05 'Archivo', sans-serif; color:#C62B3A; margin:6px 0 0; }
+.en-ov .en-h1b{ font-size:30px; }
+.en-ov .en-sub{ text-align:center; font:italic 600 18px/1.3 'Playfair Display', serif; color:#7A5C17; margin:2px 0 0; }
+.en-ov p{ margin:0; }
+.en-campo{ display:block; margin-top:10px; font:800 13px 'Archivo', sans-serif; letter-spacing:.12em; text-transform:uppercase; color:#17233D; }
+.en-ov .en-campo select{ display:block; width:100%; margin-top:4px; height:48px; border:1.5px solid #C9A54A; border-radius:14px; background:#FFFFFF; color:#111316; font:800 16px 'Archivo', sans-serif; padding:0 10px; letter-spacing:0; text-transform:none; }
+.en-ov .en-nota{ text-align:center; font:600 17px/1.4 'Barlow', sans-serif; color:#3F474E; margin-top:12px; }
+.en-ov .en-izq{ text-align:left; }
+.en-ov .en-ejemplo{ margin-top:8px; border:2px dashed #7A5C17; border-radius:12px; padding:8px; text-align:center; font:800 15px 'Barlow', sans-serif; color:#7A5C17; }
+.en-f{ display:flex; justify-content:space-between; align-items:center; gap:8px; background:#F2F4F6; border:1px solid #DADFE3; border-radius:14px; padding:11px 14px; margin-top:7px; font:900 17px 'Archivo', sans-serif; color:#17233D; }
+.en-f small{ display:block; font:600 15px 'Barlow', sans-serif; color:#3F474E; }
+.en-f > span{ text-align:right; white-space:nowrap; }
+.en-f .en-bien{ color:#1B5E20; }
+.en-f .en-mal{ color:#B3262E; }
+.en-ov .en-k{ font:800 12px 'Archivo', sans-serif; letter-spacing:.16em; color:#17233D; text-transform:uppercase; margin:10px 2px 4px; }
+.en-tip{ margin-top:10px; border-radius:20px; border:1.5px solid #C9A54A; background:linear-gradient(160deg,#17233D,#0F1626); color:#F4F1E8; padding:11px 14px; font:600 17px/1.35 'Barlow', sans-serif; }
+.en-tip b{ display:block; font:800 12px 'Archivo', sans-serif; letter-spacing:.16em; color:#E9CF8C; margin-bottom:3px; }
+.en-prog{ display:flex; gap:3px; margin-top:8px; }
+.en-prog i{ flex:1; height:6px; border-radius:9px; background:#DADFE3; }
+.en-prog i.h{ background:#17233D; }
+.en-prog i.a{ background:#C9A54A; flex:2.2; }
+.en-obj{ margin-top:8px; border:2px solid #C62B3A; border-radius:16px; padding:8px 12px; text-align:center; font:600 16px/1.3 'Barlow', sans-serif; }
+.en-obj b{ display:block; font:900 20px 'Archivo', sans-serif; color:#B3262E; }
+.en-azul{ margin-top:8px; border-radius:20px; border:1.5px solid #C9A54A; background:linear-gradient(160deg,#17233D,#0F1626); color:#F4F1E8; padding:10px 14px; text-align:center; }
+.en-azul small{ display:block; font:800 12px 'Archivo', sans-serif; letter-spacing:.12em; color:#E9CF8C; }
+.en-azul .en-m{ display:block; font:900 42px/1.1 'Archivo', sans-serif; color:#FFFFFF; }
+.en-ov .en-obst{ font:700 16px/1.4 'Barlow', sans-serif; color:#FFFFFF; }
+.en-obst span{ white-space:nowrap; }
+.en-ov .en-gps{ margin-top:6px; min-height:42px; padding:0 16px; border-radius:999px; border:1.5px solid #E9CF8C; background:transparent; color:#E9CF8C; font:800 15px 'Archivo', sans-serif; }
+.en-ov .en-viento{ font:600 15px/1.35 'Barlow', sans-serif; color:#C5CEDC; border-top:1px solid rgba(217,190,122,.3); margin-top:7px; padding-top:6px; }
+.en-ov .en-solo{ border-top:0; margin:0; padding:0; }
+.en-r{ display:flex; gap:6px; }
+.en-r + .en-r{ margin-top:6px; }
+.en-ov .en-r button{ flex:1; min-width:0; height:46px; padding:0 2px; border:1px solid #CBD2D8; background:#F2F4F6; color:#111316; border-radius:999px; font:800 15px 'Archivo', sans-serif; white-space:nowrap; }
+.en-ov .en-r button.en-si{ background:#17233D; border-color:#17233D; color:#FFFFFF; }
+.en-dos{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.en-dos .en-r{ gap:4px; }
+.en-g{ margin-top:12px; display:flex; align-items:center; justify-content:space-between; gap:8px; border:1.5px solid #C9A54A; border-radius:18px; padding:8px 10px 8px 14px; }
+.en-g span{ font:900 15px 'Archivo', sans-serif; color:#17233D; }
+.en-g em{ font-style:normal; display:flex; align-items:center; gap:8px; }
+.en-ov .en-g button{ width:56px; height:56px; border-radius:14px; background:#F2F4F6; border:1px solid #CBD2D8; color:#111316; font:900 30px 'Archivo', sans-serif; padding:0; }
+.en-g big{ font:900 40px 'Archivo', sans-serif; min-width:44px; text-align:center; }
+.en-ov .en-notaHoyo{ display:block; box-sizing:border-box; width:100%; margin-top:8px; height:46px; border:1.5px dashed #7A5C17; border-radius:999px; background:#FFFFFF; color:#111316; text-align:center; font:700 16px 'Barlow', sans-serif; padding:0 14px; }
+.en-notaHoyo::placeholder{ color:#7A5C17; }
+.en-nav{ display:flex; gap:10px; margin-top:10px; }
+.en-ov .en-ant{ flex:0 0 112px; min-height:56px; border:2px solid #C9A54A; border-radius:999px; background:#FBF7EC; color:#17233D; font:900 16px 'Archivo', sans-serif; white-space:nowrap; }
+.en-ov .en-rojo{ display:block; flex:1; width:100%; margin-top:12px; min-height:56px; border:0; border-radius:999px; background:linear-gradient(180deg,#B3262E,#8A1A21); color:#FFFFFF; font:900 17px 'Archivo', sans-serif; }
+.en-ov .en-nav .en-rojo{ margin-top:0; width:auto; }
+.en-ov .en-sec{ display:block; width:100%; margin-top:10px; min-height:50px; border:2px solid #C9A54A; border-radius:999px; background:#FFFFFF; color:#17233D; font:900 16px 'Archivo', sans-serif; }
+.en-ov .en-link{ display:block; margin:8px auto 0; background:none; border:0; color:#3F474E; font:700 15px 'Barlow', sans-serif; text-decoration:underline; padding:10px; }
+.en-t{ display:grid; grid-template-columns:repeat(9, minmax(0,1fr)) minmax(0,1.35fr); gap:2px; margin-top:8px; text-align:center; }
+.en-t > div{ display:flex; flex-direction:column; align-items:center; gap:3px; }
+.en-t s{ text-decoration:none; font:800 13px 'Archivo', sans-serif; color:#17233D; }
+.en-t i{ font:600 14px 'Barlow', sans-serif; font-style:normal; color:#3F474E; }
+.en-t b{ width:100%; max-width:34px; aspect-ratio:1/1; box-sizing:border-box; display:flex; align-items:center; justify-content:center; font:900 15px 'Archivo', sans-serif; border-radius:5px; color:#111316; }
+.en-t .en-pa{ background:#FFFFFF; border:2px solid #8A939B; }
+.en-t .en-bi{ background:#E5484D; color:#FFFFFF; border-radius:50%; }
+.en-t .en-ea{ background:#F5B83D; border-radius:50%; }
+.en-t .en-bo{ background:#8DB8FF; }
+.en-t .en-do{ background:#2F5BD3; color:#FFFFFF; }
+.en-t .en-v{ background:#F2F4F6; color:#3F474E; }
+.en-t .en-tot b{ max-width:none; aspect-ratio:auto; height:32px; background:#F2F4F6; }
+.en-aviso{ position:fixed; left:16px; right:16px; bottom:calc(env(safe-area-inset-bottom, 0px) + 90px); z-index:2; background:#111316; color:#FFFFFF; border-radius:14px; padding:13px; text-align:center; font:800 16px 'Barlow', sans-serif; }
+.en-aviso[hidden]{ display:none; }
+@media (max-width:370px){
+  .en-ov .en-r button{ font-size:14px; }
+  .en-dos{ grid-template-columns:1fr; gap:0; }
+  .en-ov .en-h1{ font-size:34px; }
+  .en-ov .en-ant{ flex-basis:100px; font-size:15px; }
+  .en-ov .en-nav .en-rojo{ font-size:15px; }
+}
+.en-ov .en-notaHoyo:focus{ outline:2px solid #7A5C17; outline-offset:2px; box-shadow:none; }

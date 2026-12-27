@@ -1062,7 +1062,7 @@ s = open(p, encoding='utf-8').read()
 assert s.count('</head>') == 1 and s.count('<div class="pr-banda">Pruebas</div>') == 1
 # Letra Playfair Display (cursiva dorada de la fecha y del puesto), cargada igual que Archivo
 s = s.replace('</head>', '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,600&display=swap">\n<link rel="stylesheet" href="inicio-nuevo.css?v=14">\n<link rel="stylesheet" href="jugar-nuevo.css?v=1">\n<link rel="stylesheet" href="liga-nueva.css?v=1">\n<link rel="stylesheet" href="arbol-navidad.css?v=2">\n<link rel="stylesheet" href="cuenta-nueva.css?v=2">\n<link rel="stylesheet" href="cuenta-lista.css?v=3">\n</head>', 1)
-s = s.replace('<div class="pr-banda">Pruebas</div>', '<script src="inicio-nuevo.js?v=7"></script>\n<script src="otros-grupos.js?v=12"></script>\n<script src="jugar-nuevo.js?v=5"></script>\n<script src="liga-nueva.js?v=1"></script>\n<script src="arbol-navidad.js?v=5"></script>\n<script src="cuenta-nueva.js?v=7"></script>\n<div class="pr-banda">Pruebas</div>', 1)
+s = s.replace('<div class="pr-banda">Pruebas</div>', '<script src="inicio-nuevo.js?v=7"></script>\n<script src="otros-grupos.js?v=12"></script>\n<script src="jugar-nuevo.js?v=7"></script>\n<script src="liga-nueva.js?v=1"></script>\n<script src="arbol-navidad.js?v=5"></script>\n<script src="cuenta-nueva.js?v=7"></script>\n<div class="pr-banda">Pruebas</div>', 1)
 open(p, 'w', encoding='utf-8').write(s)
 EOF
 
@@ -1584,5 +1584,16 @@ f='pruebas/index.html'; s=open(f,encoding='utf-8').read()
 for n in ['ryder.js','grupos.js']:
     s,c=re.subn(r'((?<![\w/-])' + re.escape(n) + r'\?v=[0-9a-z]+)"', r'\1r"', s)
     assert c==1, (n,c)
+open(f,'w',encoding='utf-8').write(s)
+PY
+
+# 27-dic-2026: «Modo entrenamiento» (entrenamiento.js/.css), se abre desde «Jugar»
+python3 - <<'PY'
+f='pruebas/index.html'; s=open(f,encoding='utf-8').read()
+assert '</head>' in s
+s=s.replace('</head>','<link rel="stylesheet" href="entrenamiento.css?v=2">\n</head>',1)
+# va delante de jugar-nuevo.js: «Jugar» solo pinta la fila si el modo está cargado
+assert '<script src="jugar-nuevo.js' in s
+s=s.replace('<script src="jugar-nuevo.js','<script src="entrenamiento.js?v=2"></script>\n<script src="jugar-nuevo.js',1)
 open(f,'w',encoding='utf-8').write(s)
 PY

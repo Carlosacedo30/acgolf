@@ -39,6 +39,7 @@
       { t: 'Próximos partidos', s: 'Mira las fechas, las horas y quién se ha apuntado.', foco: () => fila('#jgPant', /^Pr[oó]ximos partidos/i) },
       { t: 'Cartas', s: 'Un juego de cartas para reíros en el campo.', foco: () => fila('#jgPant', /^Cartas/i) },
       { t: 'Las Vegas', s: 'Por parejas: los dos golpes se juntan en un número. Un 4 y un 5 es un 45.', foco: () => fila('#jgPant', /^Las Vegas/i) },
+      { t: 'Modo entrenamiento', s: 'Juega hoyo a hoyo, apunta tus golpes y al final te doy un consejo.', foco: () => fila('#jgPant', /^Modo entrenamiento/i) },
       { t: 'Ryder Cup', s: 'Equipos contra equipos, como los profesionales.', foco: () => fila('#jgPant', /^Ryder Cup/i) },
       { t: 'Campos de golf', s: 'Busca tu campo antes de salir.', foco: () => fila('#jgPant', /^Campos de golf/i) }
     ],
