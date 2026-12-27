@@ -532,5 +532,7 @@ html.in-on body .mv-n{ white-space:normal !important; overflow-wrap:break-word; 
 html.in-on body #sgPanel .sg-marcaje :is(.sg-h, .sg-emb-f, .sg-emb-f span, .sg-emb-f b){ color:var(--ld-txc); }
 html.in-on body #sgPanel .sg-marcaje :is(.sg-h small, .sg-emb-f em){ color:var(--ld-suavec); }
 html.in-on body #sgPanel .sg-marcaje .sg-nota{ color:var(--ld-suavec); }
+html.in-on body #sgPanel .sg-patro :is(.sg-vacio, .sg-vacio b){ color:var(--ld-suavec); }
+html.in-on body #sgPanel .sg-marcaje .sg-nota b{ color:var(--ld-txc); }
 html.in-on body #sgPanel .sg-marcaje .sg-h4{ color:var(--ld-oro); }
 html.in-on body #sgPanel .sg-marcaje .sg-tabla th{ color:var(--ld-suavec); }

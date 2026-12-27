@@ -6,7 +6,7 @@ const CARTAS = [0,1,2,3,4].map(k => ({ campo: 'Club Hato Verde', par: PAR, golpe
 const FOTOS = process.env.FOTOS;
 (async () => {
   const { p, espera, bien, fin } = await abrir();
-  const falsa = () => p.evaluate(c => { const db = initSupabase(), o = db.rpc.bind(db); db.rpc = (n, a) => n === 'ultimas_tarjetas' ? Promise.resolve({ data: c, error: null }) : o(n, a); }, CARTAS);
+  const falsa = () => p.evaluate(c => { const db = initSupabase(), o = db.rpc.bind(db); db.rpc = (n, a) => n === 'ultimas_tarjetas' ? Promise.resolve({ data: c, error: null }) : n === 'entreno_apuntar' ? ((window.__contados = (window.__contados || []).concat(a.p_inicios)), Promise.resolve({ data: true, error: null })) : o(n, a); }, CARTAS);
   const texto = () => p.evaluate(() => document.getElementById('enCaja').innerText.replace(/\s+/g, ' '));
   const pulsa = async s => { await p.locator('#enOv ' + s).first().click(); await espera(150); };
   const foto = async n => { if (!FOTOS) return; await p.screenshot({ path: FOTOS + '/' + n + '.png' }); };
@@ -57,6 +57,7 @@ const FOTOS = process.env.FOTOS;
   const si = async () => { await p.locator('.cf-si').click(); await espera(400); };
   await pulsa('[data-borrar="0"]'); await p.locator('.cf-no').click(); await espera(300); bien(await p.locator('#enOv [data-borrar="0"]').count() === 1, '«No borrar» lo deja');
   await pulsa('[data-borrar="0"]'); await si(); bien(await p.locator('#enOv [data-borrar]').count() === 0, 'borra un entreno guardado');
+  const c = await p.evaluate(() => window.__contados || []); bien(c.length === 1 && !isNaN(new Date(c[0])), 'contador: el entreno se cuenta una sola vez (' + c.length + ')');
   await pulsa('[data-salir]'); bien(!await p.locator('#enOv').isVisible(), '«Salir» cierra');
   await fin();
 })().catch(e => { console.log('MAL   ' + e.message.split('\n')[0]); process.exit(1); });

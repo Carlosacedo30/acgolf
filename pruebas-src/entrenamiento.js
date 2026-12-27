@@ -269,6 +269,34 @@
   }
   const guardar = () => escribir(CUR, e);
 
+  // Contador para el super administrador: solo quién y qué día (nunca golpes ni notas). Los entrenos que ya estaban
+  // guardados en el móvil se cuentan una vez; a cada uno se le pone una hora fija para no contarlo dos veces.
+  const ENVIADOS = 'acgolfEntrenosContados';
+  let contando = false;
+  async function contar(){
+    const c = cliente(); if(contando || !c || navigator.onLine === false) return;
+    const hist = leer(HIST) || [];
+    let cambiado = false;
+    hist.forEach((x, k) => {
+      if(x.inicio) return;
+      const m = /^(\d+)\/(\d+)\/(\d{4})$/.exec(x.fecha || ''); if(!m) return;
+      x.inicio = new Date(Date.UTC(+m[3], +m[2] - 1, +m[1], 11, 0, hist.length - k)).toISOString(); cambiado = true;
+    });
+    if(cambiado) escribir(HIST, hist);
+    const cur = leer(CUR), enMarcha = cur && cur.hoyos && cur.hoyos.some(h => h.golpes) ? [cur.fecha] : [];
+    const ya = leer(ENVIADOS) || [];
+    const faltan = hist.map(x => x.inicio).concat(enMarcha).filter(f => f && !ya.includes(f));
+    if(!faltan.length) return;
+    contando = true;
+    try {
+      const r = await c.rpc('entreno_apuntar', { p_inicios: faltan });
+      if(r && r.data === true) escribir(ENVIADOS, ya.concat(faltan).slice(-80));
+    } catch(err){ /* sin conexión: se manda otro día */ }
+    contando = false;
+  }
+  setTimeout(contar, 9000);
+  window.addEventListener('online', contar);
+
   function empezar(){
     const c = campo();
     e = { campoId: c.id, i: 0, fecha: new Date().toISOString(), hoyos: Array.from({ length: nHoyos(c) }, () => ({ paso: [] })) };
@@ -278,7 +306,9 @@
     const hist = leer(HIST) || [], x = hist[Number(k)]; if(!x) return;
     const texto = '¿Borrar este entrenamiento?\n' + x.campo + ', ' + x.fecha + ', ' + x.golpes + ' golpes. No se puede recuperar.';
     if(!await (window.acgolfConfirmar ? window.acgolfConfirmar(texto) : Promise.resolve(confirm(texto)))) return;
-    hist.splice(Number(k), 1); escribir(HIST, hist); pintar(true); aviso('✓ Entrenamiento borrado');
+    await contar();
+    const actual = leer(HIST) || [];
+    actual.splice(Number(k), 1); escribir(HIST, actual); pintar(true); aviso('✓ Entrenamiento borrado');
   }
   function pulsar(ev){
     const b = ev.target.closest('button'); if(!b) return;
@@ -294,8 +324,8 @@
     if(d.guardar){
       const c = campo(), s = numeros(c);
       const hist = leer(HIST) || [];
-      hist.unshift({ campo: c.name, campoId: c.id, fecha: new Date(e.fecha).toLocaleDateString('es-ES'), golpes: s.golpes, hoyos: s.jug.length, detalle: e.hoyos });
-      escribir(HIST, hist.slice(0, 40)); escribir(CUR, null); e = null; vista = 'antes'; pintar(); return aviso('✓ Entrenamiento guardado');
+      hist.unshift({ inicio: e.fecha, campo: c.name, campoId: c.id, fecha: new Date(e.fecha).toLocaleDateString('es-ES'), golpes: s.golpes, hoyos: s.jug.length, detalle: e.hoyos });
+      escribir(HIST, hist.slice(0, 40)); escribir(CUR, null); e = null; contar(); vista = 'antes'; pintar(); return aviso('✓ Entrenamiento guardado');
     }
     if(!e) return;
     const x = e.hoyos[e.i], par = parDe(campo(), e.i);
@@ -306,7 +336,7 @@
     }
     if(d.g){
       x.golpes = x.golpes ? Math.min(15, Math.max(1, x.golpes + Number(d.g))) : Number(d.g) > 0 ? par : par - 1;
-      guardar(); return pintar(true);
+      guardar(); contar(); return pintar(true);
     }
     if(d.ir){
       if(Number(d.ir) > 0 && !x.golpes) return aviso('Pon los golpes del hoyo con + o −');
