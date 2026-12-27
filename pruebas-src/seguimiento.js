@@ -11,7 +11,7 @@
   const fechaHora = d => d ? new Date(d).toLocaleString('es-ES', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }) : '—';
   const pct = (a, b) => b ? Math.round(a * 100 / b) + ' %' : '—';
   let periodo = '7';
-  let guardado = null, abierta = null, patro = null, marcaje = null;
+  let guardado = null, abierta = null, patro = null, marcaje = null, entrenos = null;
   // Desde cuándo cuenta cada periodo (igual que en la base de datos)
   function desdePeriodo(){
     if(periodo === 'todo') return 0;
@@ -41,6 +41,7 @@
     catch(e){ caja.innerHTML = '<p class="sg-carga">No se pudieron cargar los datos. Prueba en un rato.</p>'; return; }
     const { data, error } = res;
     if(error){ caja.innerHTML = '<p class="sg-carga">No se pudieron cargar los datos. Prueba en un rato.</p>'; return; }
+    try { entrenos = ((await client.rpc('sa_entrenos')) || {}).data || null; } catch(e){ entrenos = null; }
     guardado = data; patro = (resP && resP.data) || null; marcaje = (resM && resM.data) || null;
     dibujar(caja);
   }
@@ -125,6 +126,25 @@
       + '<p class="sg-nota">«Intentan» = pulsaron Crear cuenta, Entrar o Instalar. Si instalan la app en iPhone, el origen se puede perder: por eso se mira antes de instalar.</p></div>';
   }
 
+  // ---------- Modo entrenamiento: quién lo usa (27-dic-2026) ----------
+  function seccionEntreno(nombreP){
+    if(!Array.isArray(entrenos)) return '';
+    const desde = desdePeriodo(), quien = new Map();
+    entrenos.filter(x => new Date(x.inicio).getTime() >= desde).forEach(x => {
+      const q = quien.get(x.u) || { nombre: x.nombre, n: 0, ultimo: x.inicio };
+      q.n++; if(x.inicio > q.ultimo) q.ultimo = x.inicio;
+      quien.set(x.u, q);
+    });
+    const l = [...quien.values()].sort((a, b) => b.n - a.n || (a.ultimo < b.ultimo ? 1 : -1));
+    const total = l.reduce((a, q) => a + q.n, 0);
+    return '<div class="sg-patro sg-marcaje sg-entreno"><h3 class="sg-h">🏌️ Modo entrenamiento <small>' + nombreP + '</small></h3>'
+      + (l.length ? '<p class="sg-nota"><b>' + l.length + '</b> ' + (l.length === 1 ? 'jugador lo ha usado' : 'jugadores lo han usado') + ' · <b>' + total + '</b> ' + (total === 1 ? 'entreno' : 'entrenos') + '</p>'
+          + '<table class="sg-tabla"><thead><tr><th>Jugador</th><th>Entrenos</th><th>Último día</th></tr></thead><tbody>'
+          + l.map(q => '<tr><td>' + esc(q.nombre) + '</td><td><b>' + q.n + '</b></td><td>' + fecha(q.ultimo) + '</td></tr>').join('') + '</tbody></table>'
+        : '<p class="sg-vacio">Nadie lo ha usado en este tiempo.</p>')
+      + '</div>';
+  }
+
   function dibujar(caja){
     const d = guardado || {}, P = (d.periodos || {})[periodo] || {}, T = d.totales || {};
     const nombreP = { hoy:'hoy', '7':'en los últimos 7 días', '30':'en los últimos 30 días', todo:'desde el principio' }[periodo];
@@ -150,6 +170,7 @@
       '<div class="sg-tot">En total: <b>' + (T.usuarios || 0) + '</b> cuentas · <b>' + (T.grupos || 0) + '</b> grupos · <b>' + (T.partidas || 0) + '</b> partidas'
         + (T.invitados ? ' · <b>' + T.invitados + '</b> probando sin cuenta' : '') + '</div>'
       + '<div class="sg-per">' + [['hoy','Hoy'],['7','7 días'],['30','30 días'],['todo','Todo']].map(p => '<button type="button" data-p="' + p[0] + '" class="' + (p[0] === periodo ? 'on' : '') + '">' + p[1] + '</button>').join('') + '</div>'
+      + seccionEntreno(nombreP)
       + seccionMarcaje(nombreP)
       + '<p class="sg-nota">Lo que ha pasado <b>' + nombreP + '</b>:</p>'
       + '<div class="sg-fichas">' + fichas.map(f => (f[4] ? '<button type="button" class="sg-ficha sg-toca' + (abierta === f[4] ? ' on' : '') + '" data-ver="' + f[4] + '">' : '<div class="sg-ficha">') + '<i>' + f[0] + '</i><b>' + (f[1] || 0) + '</b><span>' + f[2] + '</span>' + (f[3] ? '<small>' + f[3] + '</small>' : '') + (f[4] ? '</button>' : '</div>')).join('') + '</div>'
