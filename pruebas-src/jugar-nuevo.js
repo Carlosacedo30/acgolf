@@ -27,6 +27,7 @@
     + fila('ritmo', '<circle cx="12" cy="13" r="7.5"/><path d="M12 13V8.5M12 3.5v2M9.5 3.5h5"/>', 'Ritmo del campo', 'Dónde va cada grupo (administrador)')
     + fila('ganadores', '<path d="M12 4.2l2.3 4.8 5.2.7-3.8 3.6.9 5.2-4.6-2.5-4.6 2.5.9-5.2-3.8-3.6 5.2-.7z"/>', 'Ganadores de la semana', 'Partidas de esta semana')
     + '</div><div class="jg-bloque"><div class="jg-sec">Otras formas de jugar</div>'
+    + (window.acgolfEntreno ? fila('entreno', '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/>', 'Modo entrenamiento', 'Hoyo a hoyo, con consejos') : '')
     + fila('cartas', '<rect x="6" y="3.5" width="12" height="17" rx="2.2"/><path d="M12 8.2c-1.6 1.7-3 2.8-3 4.3a1.7 1.7 0 0 0 3 1 1.7 1.7 0 0 0 3-1c0-1.5-1.4-2.6-3-4.3zM12 13.5V16"/>', 'Cartas', 'Para reírse en el campo')
     + fila('americana', '<circle cx="7.5" cy="16.5" r="3"/><circle cx="16.5" cy="16.5" r="3"/><circle cx="12" cy="7.5" r="3"/>', 'Americana', 'Tres jugadores, 6 puntos por hoyo')
     + fila('vegas', '<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.1"/><circle cx="15" cy="15" r="1.1"/><circle cx="15" cy="9" r="1.1"/><circle cx="9" cy="15" r="1.1"/>', 'Las Vegas', 'Parejas: los golpes se juntan')
@@ -74,6 +75,7 @@
       return;
     }
     if(va === 'americana'){ cerrar(); if(window.acgolfAmericana) window.acgolfAmericana.abrir(); return; }
+    if(va === 'entreno'){ cerrar(); if(window.acgolfEntreno) window.acgolfEntreno.abrir(); return; }
     if(va === 'vegas'){ cerrar(); if(window.acgolfVegas) window.acgolfVegas.abrir(); return; }
     if(va === 'ritmo'){ cerrar(); if(window.acgolfRitmo) window.acgolfRitmo.abrir(); return; }
     if(va === 'ryins'){ cerrar(); if(window.acgolfRyderIns) window.acgolfRyderIns.abrir(); return; }
