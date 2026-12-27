@@ -22,9 +22,6 @@ sed -i "s#https://qjtsjcfalettgvrlwwnr.supabase.co/storage/v1/object/public/voce
 grep -q svnkgmbfanwftncopqjg "$DEST/js/rondas-compartidas.js" || { echo "ERROR: acgolf.es no apunta a la base real"; exit 1; }
 if grep -rq qjtsjcfalettgvrlwwnr "$DEST/js/rondas-compartidas.js"; then echo "ERROR: acgolf.es apunta a la base de pruebas"; exit 1; fi
 touch "$DEST/.nojekyll"
-# «Modo entrenamiento» (27-dic-2026): SOLO en pruebas hasta que Carlos dé permiso. Para pasarlo, quitar este bloque.
-rm -f "$DEST/entrenamiento.js" "$DEST/entrenamiento.css"
-sed -i '/<script src="entrenamiento\.js/d; /<link rel="stylesheet" href="entrenamiento\.css/d' "$DEST/index.html"
 # Las direcciones de pruebas pasan a ser acgolf.es
 grep -rl "carlosacedo30.github.io/acgolf/pruebas/" "$DEST" --include=*.js --include=*.html | xargs -r sed -i "s#https://carlosacedo30.github.io/acgolf/pruebas/#https://acgolf.es/#g"
 python3 - "$DEST/index.html" <<'PY'
