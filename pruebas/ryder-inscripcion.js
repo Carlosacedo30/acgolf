@@ -620,7 +620,7 @@
       faltaHcp: mi >= 0 && x.hcpFed[mio] == null, faltanNormas: cap >= 0 && !x.cerrada && !x.normas[cap + 1], admin: manda, capitan: cap >= 0, elec, meToca };
   }
   window.acgolfRyderIns = { estadoEntrada, _imagen: x => imagenPantalla(x || r), abrir: () => abrir(null, ''), abrirCodigo: code => abrir(code, '', true), abrirEleccion: code => abrir(code, '', false, false, true), abrirNormas: code => abrir(code, '', false, true),
-    marcarCreada: async (code, ryderCode) => { if(r && r.code === code) await cambiar(x => { if(x.eleccion) x.eleccion.creada = ryderCode; return null; }); }, nueva: async () => { await abrir(null, ''); if(!r){ creando = true; pintar(); } else { editando = false; } }, cerrar };
+    marcarCreada: async (code, ryderCode) => { if(r && r.code === code) await cambiar(x => { if(x.eleccion) x.eleccion.creada = ryderCode; return null; }); }, nueva: async otra => { await abrir(null, ''); if(!r || otra){ creando = true; pintar(); } else { editando = false; } }, cerrar };
 
   // Enlace de WhatsApp: ?ryder=CODIGO&equipo=betis. Se recuerda en el móvil (como la invitación del grupo) porque quien
   // no tiene cuenta tiene que registrarse y confirmar su correo, y en esa vuelta el enlace se pierde. Se abre en cuanto hay sesión.
