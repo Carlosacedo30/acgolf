@@ -81,3 +81,20 @@
 .ri-caph b.ri-hc{ display:inline; margin:0; font:900 17px Archivo,system-ui,sans-serif; color:#C6F24E; }
 .ri-caph em{ font:600 14px Barlow,system-ui,sans-serif; font-style:normal; color:#9AA3AB; }
 .ri-caph-b{ min-width:48px; }
+
+/* Elección de capitanes */
+.re-t{ border:2px solid var(--c); }
+.re-t b{ display:block; font:900 21px Archivo,system-ui,sans-serif; }
+.re-t small{ display:block; margin-top:6px; font-size:16px; color:#C9CFD4; line-height:1.35; }
+.re-p{ padding:8px 0; border-top:1px solid #33383E; } .re-p:first-child{ border-top:0; }
+.re-p > small{ color:#9AA3AB; font-size:14px; }
+.re-d{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:4px; }
+.re-j{ border-left:4px solid var(--c); padding-left:8px; font-size:16px; line-height:1.25; }
+.re-j i{ color:#9AA3AB; }
+.re-k{ color:#9AA3AB; font-size:15px; }
+.re-h{ display:block; color:#9AA3AB; font-size:14px; }
+.re-el{ flex:none; border:0; border-radius:999px; background:#C6F24E; color:#111316; padding:10px 16px; font:900 16px Archivo,system-ui,sans-serif; cursor:pointer; }
+/* Las tarjetas de la elección son azules: letra clara siempre. */
+.re-t b{ color:#fff !important; }
+.re-p .re-j{ color:#fff !important; }
+.re-p .re-j i{ color:#C9CFD4 !important; }

@@ -31,17 +31,18 @@
   let ov = null;
   let verNormas = false;  // pantalla de las normas
   let selN = { p1: '', p4: '', p6: '' };
+  let verElec = false;  // pantalla «Elección de capitanes»
 
   function deFila(row){
     const mg = Array.isArray(row.match_groups) ? row.match_groups : [];
     const meta = (mg.find(g => g && g.meta) || {}).meta || {};
     const eqs = mg.filter(g => g && g.equipo).slice(0, 2).map((g, i) => ({ nombre: String(g.nombre || ('Equipo ' + (i + 1))), color: g.color || COLORES[i], capitan: String(g.capitan || ''), players: Array.isArray(g.players) ? g.players.slice() : [] }));
     while(eqs.length < 2) eqs.push({ nombre: 'Equipo ' + (eqs.length + 1), color: COLORES[eqs.length], capitan: '', players: [] });
-    return { id: row.id, grupoId: row.grupo_id || (r && r.id === row.id ? r.grupoId : undefined), code: row.code, updatedAt: row.updated_at, hcpFed: (meta.hcp_fed && typeof meta.hcp_fed === 'object') ? meta.hcp_fed : {}, normas: (meta.normas && typeof meta.normas === 'object') ? meta.normas : {}, titulo: meta.titulo || '', fecha: meta.fecha || '', campo: meta.campo || '', cerrada: !!meta.cerrada, abierta: (meta.abierta === undefined ? undefined : !!meta.abierta), equipos: eqs };
+    return { id: row.id, grupoId: row.grupo_id || (r && r.id === row.id ? r.grupoId : undefined), code: row.code, updatedAt: row.updated_at, hcpFed: (meta.hcp_fed && typeof meta.hcp_fed === 'object') ? meta.hcp_fed : {}, normas: (meta.normas && typeof meta.normas === 'object') ? meta.normas : {}, titulo: meta.titulo || '', fecha: meta.fecha || '', campo: meta.campo || '', cerrada: !!meta.cerrada, eleccion: meta.eleccion || null, abierta: (meta.abierta === undefined ? undefined : !!meta.abierta), equipos: eqs };
   }
   function aGrupos(x){
     return x.equipos.map((e, i) => ({ equipo: String(i + 1), nombre: e.nombre, color: e.color, capitan: e.capitan || '', players: e.players, handicaps: [], scores: {} }))
-      .concat([{ players: [], handicaps: [], scores: {}, meta: Object.assign({ titulo: x.titulo, fecha: x.fecha, campo: x.campo, cerrada: !!x.cerrada }, x.abierta === undefined ? {} : { abierta: !!x.abierta }, x.hcpFed && Object.keys(x.hcpFed).length ? { hcp_fed: x.hcpFed } : {}, x.normas && Object.keys(x.normas).length ? { normas: x.normas } : {}) }]);
+      .concat([{ players: [], handicaps: [], scores: {}, meta: Object.assign({ titulo: x.titulo, fecha: x.fecha, campo: x.campo, cerrada: !!x.cerrada }, x.abierta === undefined ? {} : { abierta: !!x.abierta }, x.hcpFed && Object.keys(x.hcpFed).length ? { hcp_fed: x.hcpFed } : {}, x.normas && Object.keys(x.normas).length ? { normas: x.normas } : {}, x.eleccion ? { eleccion: x.eleccion } : {}) }]);
   }
   const esCap = (x, n) => x.equipos.some(e => e.capitan && norm(e.capitan) === norm(n));
   const tituloDe = x => x.titulo || (x.equipos[0].nombre + ' – ' + x.equipos[1].nombre);
@@ -174,6 +175,83 @@
     r = deFila(data); alert('¡Hecho! Tu elección está enviada.'); pintar(); return true;
   }
 
+  // ---------- Elección de capitanes: las partidas se eligen por turnos ----------
+  // Un capitán pone un jugador y el otro contesta; en la partida siguiente empieza el contrario.
+  function turno(x){
+    const el = x.eleccion, ps = (el && el.partidas) || [], usados = [];
+    ps.forEach(p => { if(p.a) usados.push(p.a); if(p.b) usados.push(p.b); });
+    const ult = ps[ps.length - 1], abierta = !!ult && (!ult.a || !ult.b);
+    const total = Math.min(x.equipos[0].players.length, x.equipos[1].players.length);
+    const lado = abierta ? (ult.a ? 1 : 0) : ((el ? el.empieza : 0) + ps.length) % 2;
+    const fuera = ps.reduce((a, p) => a.concat([p.a, p.b].filter((n, k) => n && !x.equipos[k].players.includes(n))), []);
+    return { ps, abierta, total, lado, usados, fuera, hechas: usados.length, fin: !abierta && ps.length >= total,
+      libres: k => x.equipos[k].players.filter(n => !usados.includes(n)) };
+  }
+  const hcpFedTxt = (x, n) => x.hcpFed[n] != null ? 'HCP Fed ' + hcpTxt(x.hcpFed[n]) : 'HCP Fed sin poner';
+  function tarjetaElec(x){
+    const mi = miEquipoCap(x);
+    if(!admin() && mi < 0) return '';
+    if(!x.eleccion && !admin()) return '';
+    let t = 'Los capitanes eligen las partidas por turnos, cada uno desde su móvil.';
+    if(x.eleccion){ const u = turno(x); t = u.fin ? 'Ya están elegidas las ' + u.ps.length + ' partidas.' : (u.lado === mi ? '¡Te toca elegir!' : 'Le toca al capitán del ' + esc(x.equipos[u.lado].nombre) + '.'); }
+    return '<div class="ri-tj ri-hcp"><b>Elección de capitanes</b><small>' + t + '</small><button type="button" class="ri-btn ri-pri" data-ri="elec">Ver la elección</button></div>';
+  }
+  function filaPartida(x, p, i){
+    const lado = (n, k) => '<span class="re-j" style="--c:' + esc(x.equipos[k].color) + '">' + (n ? esc(n) : '<i>Falta</i>') + '</span>';
+    return '<div class="re-p"><small>Partida ' + (i + 1) + '</small><div class="re-d">' + lado(p.a, 0) + lado(p.b, 1) + '</div></div>';
+  }
+  function pintarElec(o){
+    const x = r, mi = miEquipoCap(x);
+    let h = '<div class="ri-in">' + cabecera(x).replace('Ryder Cup</div>', 'Elección de capitanes</div>');
+    if(!x.eleccion){
+      const [A, B] = x.equipos, a = A.players.length, b = B.players.length;
+      h += '<div class="ri-tj"><div class="ri-dat" style="color:#F2F4F5">' + esc(A.nombre) + ': <b>' + a + '</b> jugadores · ' + esc(B.nombre) + ': <b>' + b + '</b> jugadores.<br>Saldrán <b>' + Math.min(a, b) + '</b> partidas individuales.' + (a !== b ? ' Sobran ' + Math.abs(a - b) + ' del ' + esc((a > b ? A : B).nombre) + '.' : '') + '</div></div>';
+      h += admin() ? '<div class="ri-dat">Antes de empezar, quita de la lista a quien no venga. ¿Quién empieza?</div>'
+        + '<button type="button" class="ri-btn ri-pri" data-ri="elecempezar" data-i="2">Sortear quién empieza</button>'
+        + x.equipos.map((e, k) => '<button type="button" class="ri-btn ri-sec" data-ri="elecempezar" data-i="' + k + '">Empieza ' + esc(e.nombre) + '</button>').join('')
+        : '<div class="ri-vacio">Todavía no ha empezado.</div>';
+    } else {
+      const u = turno(x), e = x.equipos[u.lado], puede = !u.fin && !u.fuera.length && (admin() || mi === u.lado);
+      if(u.fuera.length) h += '<div class="rn-av">' + esc(u.fuera.join(', ')) + ' ya no está en la lista. ' + (admin() ? 'Deshaz su elección.' : 'Avisa al organizador.') + '</div>';
+      if(u.fin) h += '<div class="ri-tj ri-ok"><b>¡Partidas elegidas!</b><span>' + (admin() ? 'Revísalas y pulsa «Crear las partidas».' : 'El organizador las creará.') + '</span></div>';
+      else {
+        const rival = u.abierta ? (u.lado ? u.ps[u.ps.length - 1].a : u.ps[u.ps.length - 1].b) : '';
+        const num = u.abierta ? u.ps.length : u.ps.length + 1;
+        h += '<div class="ri-tj re-t" style="--c:' + esc(e.color) + '"><b>' + (mi === u.lado ? 'Te toca elegir' : 'Elige el capitán del ' + esc(e.nombre)) + '</b><small>Partida ' + num + ' de ' + u.total + ': '
+          + (rival ? 'quién juega contra ' + esc(rival) + ' (' + esc(hcpFedTxt(x, rival)) + ')' : 'poner el primer jugador') + '</small></div>';
+      }
+      if(u.ps.length) h += '<div class="ri-tj">' + u.ps.map((p, i) => filaPartida(x, p, i)).join('') + '</div>';
+      if(puede) h += '<div class="ri-tj"><small class="re-k">Jugadores libres del ' + esc(e.nombre) + '</small><div class="ri-li">'
+        + u.libres(u.lado).map(n => '<div><span>' + esc(n) + '<small class="re-h">' + esc(hcpFedTxt(x, n)) + '</small></span><button type="button" class="re-el" data-ri="elecop" data-n="' + esc(n) + '">Elegir</button></div>').join('') + '</div></div>';
+      if(admin()){
+        h += '<div class="ri-adm"><h3>Solo administrador</h3>'
+          + (u.fin && !u.fuera.length ? '<button type="button" class="ri-btn ri-pri" data-ri="eleccrear">Crear las partidas</button>' : '')
+          + '<button type="button" class="ri-btn ri-sec" data-ri="elecwa">Mandar el enlace a los capitanes</button>'
+          + (u.hechas ? '<button type="button" class="ri-btn ri-sec" data-ri="elecdeshacer">Deshacer la última elección</button>' : '')
+          + '<button type="button" class="ri-link" data-ri="elecborrar">Empezar de cero</button></div>';
+      }
+    }
+    o.innerHTML = h + '<button type="button" class="ri-link" data-ri="elecvolver">Volver</button></div>';
+  }
+  async function elegir(nombre){
+    const client = initSupabase(); if(!client || !r || !r.eleccion) return;
+    if(!await acgolfConfirmar('¿Eliges a ' + nombre + '?')) return;
+    const { data, error } = await client.rpc('ryder_elegir', { p_code: r.code, p_jugador: nombre, p_paso: turno(r).hechas });
+    if(error){ alert(error.message || 'No se pudo guardar. Revisa la conexión e inténtalo otra vez.'); const f = await traer(r.code).catch(() => null); if(f) r = f; }
+    else r = deFila(data);
+    pintar();
+  }
+  async function deshacer(){
+    await cambiar(x => {
+      if(!x.eleccion) return 'No hay nada que deshacer.';
+      const ps = x.eleccion.partidas.map(p => Object.assign({}, p)), p = ps[ps.length - 1];
+      if(!p) return 'No hay nada que deshacer.';
+      if(p.a && p.b) delete p[((x.eleccion.empieza + ps.length - 1) % 2) ? 'a' : 'b'];  // se quita la contestación
+      else ps.pop();
+      x.eleccion = { empieza: x.eleccion.empieza, partidas: ps }; return null;
+    });
+  }
+
   // ---------- Pantalla ----------
   function ventana(){
     if(ov) return ov;
@@ -191,6 +269,7 @@
     if(creando){ pintarCrear(o); return; }
     if(editando && r){ pintarEditar(o); return; }
     if(verNormas && r && !esInvitado()){ pintarNormas(o); return; }
+    if(verElec && r && !esInvitado() && (admin() || miEquipoCap(r) >= 0)){ pintarElec(o); return; }
     if(esInvitado()){
       o.innerHTML = '<div class="ri-in">' + cabecera(null) + '<div class="ri-tj"><b style="font:900 21px Archivo,system-ui,sans-serif">Para apuntarte necesitas tu cuenta</b>'
         + '<div class="ri-dat" style="color:#F2F4F5">En la Ryder no se admiten invitados. Crea tu cuenta en acgolf (es gratis y lleva un minuto) y vuelve a pulsar tu enlace de WhatsApp. Si ya la has creado y confirmado, te llevaremos a tu equipo.</div></div>'
@@ -210,7 +289,7 @@
     let h = '<div class="ri-in">' + cabecera(x)
       + (admin() ? '<div class="ri-tj ri-hcp"><b>Hándicap de federación</b><small>Enviados: <b style="display:inline;font-size:15px;color:#C6F24E">' + (todos.length - faltan) + ' de ' + todos.length + '</b>. Toca «HCP» junto a un nombre para escribirlo o corregirlo.</small>'
         + '<button type="button" class="ri-btn ri-pri" data-ri="hcpwa">Pedir el hándicap por WhatsApp</button></div>' : '')
-      + bandaCapitanes(x) + ((admin() || miEquipoCap(x) >= 0) ? tarjetaNormas(x) : '') + marcador(x);
+      + bandaCapitanes(x) + tarjetaElec(x) + ((admin() || miEquipoCap(x) >= 0) ? tarjetaNormas(x) : '') + marcador(x);
     if(x.cerrada && mi < 0){
       h += '<div class="ri-tj"><b style="font:900 19px Archivo,system-ui,sans-serif">La lista está cerrada</b><div class="ri-dat">Ya no se admiten más jugadores. Habla con el organizador.</div></div>';
     } else if(mi >= 0){
@@ -477,6 +556,20 @@
         else if(!r.cerrada && !await acgolfConfirmar('Se cierra la lista y pasas a preparar los partidos. ¿Seguimos?')) { /* nada */ }
         else { const ok = r.cerrada || await cambiar(x => { x.cerrada = true; return null; }); if(ok){ const lista = r; cerrar(); window.acgolfRyder.desdeLista(lista); } }
       }
+      else if(a === 'elec'){ verElec = true; pintar(); ventana().scrollTop = 0; }
+      else if(a === 'elecvolver'){ verElec = false; pintar(); }
+      else if(a === 'elecempezar'){
+        const k = i === 2 ? (Math.random() < .5 ? 0 : 1) : i;
+        if(await acgolfConfirmar('Empieza el ' + r.equipos[k].nombre + '. La lista se cierra y empieza la elección. ¿Seguimos?')) await cambiar(x => { if(x.eleccion) return 'La elección ya había empezado.'; x.cerrada = true; x.eleccion = { empieza: k, partidas: [] }; return null; });
+      }
+      else if(a === 'elecop') await elegir(b.dataset.n);
+      else if(a === 'elecdeshacer') await deshacer();
+      else if(a === 'elecborrar'){ if(await acgolfConfirmar('¿Borrar todas las partidas elegidas y empezar de cero?')) await cambiar(x => { x.eleccion = null; return null; }); }
+      else if(a === 'elecwa') soloTexto('Capitanes: es hora de elegir las partidas de la Ryder. Pulsa el enlace, entra con tu cuenta y elige cuando te toque:\n' + base() + '?ryder=' + r.code + '&eleccion=1\n\nGracias.');
+      else if(a === 'eleccrear'){
+        if(!window.acgolfRyder || !window.acgolfRyder.desdeLista){ alert('No está disponible ahora mismo.'); }
+        else { const lista = r; verElec = false; cerrar(); window.acgolfRyder.desdeLista(lista); }
+      }
       else if(a === 'cerrarlista') await cambiar(x => { x.cerrada = !x.cerrada; return null; });
       else if(a === 'marcador') mandarWA(mensajeMarcador());
       else if(a === 'normaswa') soloTexto('Capitanes: aquí están las normas de la Ryder. Pulsa el enlace, entra con tu cuenta, lee las normas, elige y pulsa «Apruebo y envío mi elección»:\n' + base() + '?ryder=' + r.code + '&normas=1\n\nGracias.');
@@ -494,8 +587,8 @@
     } finally { delete b.dataset.busy; }
   }
 
-  async function abrir(code, equipo, porEnlace, aNormas){
-    const o = ventana(); o.hidden = false; document.body.style.overflow = 'hidden'; creando = false; editando = false; verNormas = false;
+  async function abrir(code, equipo, porEnlace, aNormas, aElec){
+    const o = ventana(); o.hidden = false; document.body.style.overflow = 'hidden'; creando = false; editando = false; verNormas = false; verElec = !!aElec;
     if(equipo !== undefined) elegido = norm(equipo);
     o.innerHTML = '<div class="ri-in"><div class="ri-vacio">Cargando…</div></div>';
     pedida = !!code && !!porEnlace;
@@ -515,7 +608,7 @@
   // Enlace de WhatsApp: ?ryder=CODIGO&equipo=betis. Se recuerda en el móvil (como la invitación del grupo) porque quien
   // no tiene cuenta tiene que registrarse y confirmar su correo, y en esa vuelta el enlace se pierde. Se abre en cuanto hay sesión.
   const qs = new URLSearchParams(location.search), cq = (qs.get('ryder') || '').trim().toUpperCase();
-  if(cq){ try { localStorage.setItem(PEND, JSON.stringify({ c: cq, e: (qs.get('equipo') || ''), n: qs.get('normas') === '1', t: Date.now() })); } catch(e){} }
+  if(cq){ try { localStorage.setItem(PEND, JSON.stringify({ c: cq, e: (qs.get('equipo') || ''), n: qs.get('normas') === '1', el: qs.get('eleccion') === '1', t: Date.now() })); } catch(e){} }
   const pend = leerPend();
   if(pend){
     let n = 0;
@@ -523,7 +616,7 @@
       if(++n > 120){ clearInterval(t); return; }
       if(typeof initSupabase !== 'function' || !(window.miPerfil || esInvitado())) return;
       clearInterval(t);
-      abrir(pend.c, pend.e || '', true, !!pend.n);
+      abrir(pend.c, pend.e || '', true, !!pend.n, !!pend.el);
     }, 500);
   }
   // Botón en el menú del Inicio, junto a «Ryder Cup» (en la app nueva de pruebas lo cubre la fila de «Jugar»)
@@ -545,6 +638,12 @@
     const f = await traer(r.code).catch(() => null);
     if(f && f.updatedAt !== r.updatedAt){ r = f; pintar(); }
   }, 10000);
+  // Durante la elección se refresca cada 3 segundos para que el turno pase solo de un capitán al otro
+  setInterval(async () => {
+    if(document.hidden || !verElec || !r || !ov || ov.hidden) return;
+    const f = await traer(r.code).catch(() => null);
+    if(f && verElec && f.updatedAt !== r.updatedAt){ const y = ov.scrollTop; r = f; pintar(); ov.scrollTop = y; }
+  }, 3000);
   // Al volver a la app desde WhatsApp se refresca
   document.addEventListener('visibilitychange', async () => {
     if(document.hidden || !r || !ov || ov.hidden || creando || editando) return;

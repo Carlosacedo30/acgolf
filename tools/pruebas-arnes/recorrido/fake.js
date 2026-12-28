@@ -73,6 +73,8 @@ const R={
   delete_round:(d,a)=>{d.t.rounds=(d.t.rounds||[]).filter(r=>r.code!==a.p_code);save(d);return true;},
   partidas_cerradas:()=>[],
   ryder_grupo:(d,a)=>{const r=(d.t.rounds||[]).find(r=>r.code===a.p_code&&r.round_name==='Ryder Cup'); const g=r&&d.groups.find(g=>g.id===r.grupo_id); return g&&g.members.some(m=>m.u===d.session)?g.id:null;},
+  ryder_ins_leer:(d,a)=>(d.t.rounds||[]).find(r=>r.round_name==='Inscripción Ryder'&&(!a.p_code||r.code===a.p_code))||null,
+  ryder_elegir:(d,a)=>{const r=(d.t.rounds||[]).find(r=>r.code===a.p_code); const el=r.match_groups.find(g=>g.meta).meta.eleccion, ps=el.partidas, u=ps[ps.length-1], ab=u&&(!u.a||!u.b); const lado=ab?(u.a?'b':'a'):((el.empieza+ps.length)%2?'b':'a'); if(ab) u[lado]=a.p_jugador; else ps.push({[lado]:a.p_jugador}); r.updated_at=new Date().toISOString()+Math.random(); save(d); return r;},
   cambiar_grupo:(d,a)=>{me(d).grupo=a.p_grupo;save(d);return true;},
 };
 const client={
