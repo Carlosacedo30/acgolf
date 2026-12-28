@@ -71,6 +71,7 @@
   let vista = 'marcador'; // 'marcador' | 'duelo' | 'crear' | 'info'
   let dueloIdx = -1, hoyoSel = 0, borr = {}, avisoOtro = ''; // golpes puestos en este móvil y todavía sin guardar, por partido y hoyo (no se pierden al cambiar de hoyo)
   let borrador = null;    // creando una Ryder nueva
+  let ins = null, sinLeer = false, gestionando = false; // la inscripción de mi grupo, para la tarjeta de entrada
   let pasadas = [], pasada = null; // Ryders ya terminadas (todos sus partidos finalizados)
 
   // ---------- Base de datos ----------
@@ -368,8 +369,10 @@
     const ov = ventana(); ov.hidden = false; document.body.classList.add('ry-abierta');
     vista = 'marcador';
     $('ryBody').innerHTML = '<div class="ry-cargando">Cargando…</div>';
-    try { ryder = await traerUltima(); } catch(e){ ryder = null; }
+    sinLeer = false; gestionando = false;
+    try { ryder = await traerUltima(); } catch(e){ ryder = null; sinLeer = true; }
     try { pasadas = await traerTerminadas(); } catch(e){ pasadas = []; }
+    try { ins = window.acgolfRyderIns && window.acgolfRyderIns.estadoEntrada ? await window.acgolfRyderIns.estadoEntrada() : null; } catch(e){ ins = null; sinLeer = true; }
     if(ryder) vigilar();
     pintar();
   }
@@ -396,14 +399,6 @@
 
   // ---------- Marcador ----------
   const anteriores = () => pasadas.filter(x => !ryder || x.code !== ryder.code);
-  const histBtn = () => anteriores().length ? '<button type="button" class="ry-btn ry-sec" id="ryHist">Ryders anteriores</button>' : '';
-  function ponerHist(){
-    const b = $('ryHist'); if(b){ b.onclick = () => { vista = 'historial'; pintar(); }; return; }
-    if(!anteriores().length || !$('ryInfo')) return;
-    const x = document.createElement('button'); x.type = 'button'; x.className = 'ry-btn ry-sec'; x.id = 'ryHist'; x.textContent = 'Ryders anteriores';
-    x.onclick = () => { vista = 'historial'; pintar(); };
-    $('ryInfo').parentNode.insertBefore(x, $('ryInfo'));
-  }
   function resultadoDe(r){
     const p = puntos(r), m = r.meta;
     return p.A > p.B ? 'ganó ' + m.nombreA : p.B > p.A ? 'ganó ' + m.nombreB : 'empate';
@@ -436,28 +431,69 @@
     $('ryBody').innerHTML = h;
     $('ryVolver').onclick = () => { vista = 'historial'; pintar(); };
   }
+  // ---------- Entrada a la Ryder: una tarjeta según el momento y un solo botón rojo (Carlos, 28-dic-2026) ----------
+  // La inscripción ya está «gastada» si de ella salió una Ryder (marcada o con los mismos equipos y día)
+  const yaJugada = x => x.creada || [ryder].concat(pasadas).some(r => r && norm(r.meta.nombreA) === norm(x.nombreA) && norm(r.meta.nombreB) === norm(x.nombreB) && (!x.fecha || r.meta.date === x.fecha));
+  const pasosHtml = n => '<div class="ry-pasos">' + ['Apuntarse', 'Elegir', 'Jugar'].map((t, i) => '<div class="' + (i < n ? 'hecho' : '') + (i === n - 1 ? ' ahora' : '') + '"><i></i><span>' + (i + 1) + '. ' + t + '</span></div>').join('') + '</div>';
+  const grisHtml = l => '<div class="ry-gris">' + l.map(x => '<button type="button" id="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>';
+  function pintarEntrada(){
+    const body = $('ryBody'), API = window.acgolfRyderIns, x = ins && !yaJugada(ins) ? ins : null;
+    const esAdmin = x ? x.admin : admin();
+    let tit = 'Todavía no hay Ryder', sub = '', pasos = '', texto = '', rojo = null, otro = null;
+    const gris = [['ryInfo', 'Cómo se juega']];
+    const ir = f => () => { cerrar(); if(API) f(); };
+    if(x){
+      const verElec = ir(() => API.abrirEleccion(x.code)), verIns = ir(() => API.abrirCodigo(x.code));
+      tit = esc(x.titulo); sub = esc([x.fechaTxt, x.campo].filter(Boolean).join(' · '));
+      pasos = pasosHtml(x.cerrada || x.elec !== 'no' ? 2 : 1);
+      const estoy = x.miEquipo ? '✓ Estás en el ' + esc(x.miEquipo) : '';
+      if(!x.cerrada){
+        texto = (estoy ? estoy + '<br>' : '') + 'Apuntados: ' + esc(x.nombreA) + ' ' + x.nA + ' · ' + esc(x.nombreB) + ' ' + x.nB;
+        if(!x.miEquipo) rojo = ['Apuntarme', verIns];
+        else if(x.faltaHcp) rojo = ['Enviar mi hándicap', verIns];
+        else if(x.faltanNormas) rojo = ['Leer las normas y elegir', ir(() => API.abrirNormas(x.code))];
+      } else if(x.elec === 'no'){
+        texto = (estoy || 'La lista está cerrada.') + '<br>' + (x.miEquipo || x.admin ? 'Faltan las partidas' : 'Habla con el organizador.');
+        if(x.admin) rojo = ['Empezar la elección', verElec];
+        else if(x.capitan) otro = ['Ver la elección', verElec];
+      } else if(x.elec === 'turno'){
+        texto = (estoy ? estoy + '<br>' : '') + 'Los capitanes están eligiendo las partidas';
+        if(x.meToca) rojo = ['Elegir jugador', verElec];
+        else if(x.admin) rojo = ['Seguir la elección', verElec];
+        else if(x.capitan) otro = ['Ver la elección', verElec];
+      } else {
+        texto = (estoy ? estoy + '<br>' : '') + 'Las partidas ya están elegidas';
+        if(x.admin) rojo = ['Crear las partidas', verElec];
+        else if(x.capitan) otro = ['Ver la elección', verElec];
+      }
+      gris.push(['ryLista', 'Ver apuntados']);
+      if(x.admin) gris.push(['ryGestionar', 'Gestionar']);
+    } else if(sinLeer){
+      tit = 'No se pudo cargar'; texto = 'Revisa la cobertura y vuelve a probar.'; otro = ['Volver a probar', abrir];
+    } else {
+      texto = esAdmin ? 'Dos equipos frente a frente.' : 'La organiza el administrador de tu grupo.';
+      if(esAdmin){ rojo = ['Organizar una Ryder', ir(() => API.nueva())]; gris.push(['ryMas', 'Más opciones']); }
+    }
+    if(anteriores().length) gris.push(['ryHist', 'Ryders anteriores']);
+    body.innerHTML = '<div class="ry-tit">Ryder Cup</div><div class="ry-entrada"><h2>' + tit + '</h2>' + (sub ? '<p class="ry-e-sub">' + sub + '</p>' : '') + pasos + '<p class="ry-e-txt">' + texto + '</p>'
+      + (rojo ? '<button type="button" class="ry-btn ry-rojo" id="ryAccion">' + rojo[0] + '</button>' : '')
+      + (otro ? '<button type="button" class="ry-btn ry-sec" id="ryOtro">' + otro[0] + '</button>' : '') + '</div>'
+      + grisHtml(gris)
+      + (!x && esAdmin ? '<div id="ryMasCaja" hidden><button type="button" class="ry-btn ry-sec" id="ryNueva">Crear sin inscripción, eligiendo jugadores</button></div>' : '');
+    if(rojo) $('ryAccion').onclick = rojo[1];
+    if(otro) $('ryOtro').onclick = otro[1];
+    if($('ryLista')) $('ryLista').onclick = ir(() => API.abrirCodigo(x.code));
+    if($('ryGestionar')) $('ryGestionar').onclick = ir(async () => { await API.abrirCodigo(x.code); const a = document.querySelector('#riOverlay .ri-adm'); if(a) a.scrollIntoView(); });
+    if($('ryMas')) $('ryMas').onclick = () => { $('ryMasCaja').hidden = !$('ryMasCaja').hidden; };
+    if($('ryNueva')) $('ryNueva').onclick = empezarCrear;
+    if($('ryHist')) $('ryHist').onclick = () => { vista = 'historial'; pintar(); };
+    $('ryInfo').onclick = verInfo;
+  }
+
   function pintarMarcador(){
     const body = $('ryBody');
-    if(!ryder){
-      body.innerHTML = '<div class="ry-tit">Ryder Cup</div>'
-        + '<p class="ry-p">Dos equipos, partidos a match play con hándicap en tres modalidades: foursome, fourball e individuales. Ganar un partido da 1 punto al equipo; empatarlo, medio punto a cada uno.</p>'
-        + '<button type="button" class="ry-info-btn" id="ryInfo"><span aria-hidden="true">i</span>Cómo se juega: modalidades, puntos y quién sale primero</button>'
-        + (admin()
-          ? '<div class="ry-publica"><b>Publica tu Ryder</b>'
-            + '<div class="ry-paso"><span>1</span><p>Pones el nombre, el día, el campo, y el nombre, color y capitán de cada equipo.</p></div>'
-            + '<div class="ry-paso"><span>2</span><p>Lo mandas al WhatsApp: se crean <b>dos enlaces</b>, uno por equipo. Cada jugador pulsa el suyo y elige con quién juega.</p></div>'
-            + '<div class="ry-paso"><span>3</span><p>Cuando cierres la lista, la app te prepara los partidos por hándicap y tú los cambias.</p></div>'
-            + '<button type="button" class="ry-btn" id="ryPublica">Publicar mi Ryder</button></div>'
-            + '<button type="button" class="ry-btn ry-sec" id="ryLista">Ver la lista de inscripción</button>'
-            + '<button type="button" class="ry-info-btn" id="ryNueva">Crear una Ryder eligiendo jugadores</button>'
-          : '<button type="button" class="ry-btn" id="ryLista">Ver la lista de inscripción</button><p class="ry-p">Todavía no hay ninguna Ryder en marcha. La organiza el administrador del grupo.</p>');
-      ponerHist();
-      if($('ryNueva')) $('ryNueva').onclick = empezarCrear;
-      if($('ryPublica')) $('ryPublica').onclick = () => { cerrar(); if(window.acgolfRyderIns && window.acgolfRyderIns.nueva) window.acgolfRyderIns.nueva(); };
-      if($('ryLista')) $('ryLista').onclick = () => { cerrar(); if(window.acgolfRyderIns) window.acgolfRyderIns.abrir(); };
-      $('ryInfo').onclick = verInfo;
-      return;
-    }
+    // Sin partidos todavía, o con una inscripción nueva en marcha y la Ryder anterior ya acabada: la tarjeta de entrada
+    if(!ryder || (ins && !yaJugada(ins) && ryder.duelos.every(d => estado(ryder, d).terminado))) return pintarEntrada();
     const m = ryder.meta, p = puntos(ryder), total = ryder.duelos.length;
     const paraGanar = total / 2 + .5;
     const ganado = p.A >= paraGanar ? 'A' : p.B >= paraGanar ? 'B' : (total && p.A + p.B === total && p.A === p.B ? '=' : null);
@@ -467,8 +503,8 @@
       + '<div class="ry-pts"><div class="ry-eq a">' + esc(m.nombreA) + '</div><div class="ry-num a">' + pts(p.A) + '</div><div class="ry-num b">' + pts(p.B) + '</div><div class="ry-eq b">' + esc(m.nombreB) + '</div></div>'
       + '<div class="ry-prev"><span>' + pts(p.pa) + '</span> Previsto <span>' + pts(p.pb) + '</span></div>'
       + '<div class="ry-meta">' + (ganado === 'A' ? '🏆 ¡Ganan los ' + esc(m.nombreA) + '!' : ganado === 'B' ? '🏆 ¡Ganan los ' + esc(m.nombreB) + '!' : ganado === '=' ? 'Empate final' : 'Para ganar: ' + pts(paraGanar) + ' puntos de ' + total) + '</div></div>';
-    h += histBtn();
-    h += '<button type="button" class="ry-info-btn" id="ryInfo"><span aria-hidden="true">i</span>Cómo se juega: modalidades, puntos y quién sale primero</button>';
+    if(!ganado) h += pasosHtml(3);
+    if(mio >= 0 && !ryder.duelos[mio].cerrado) h += '<button type="button" class="ry-btn ry-rojo" id="ryMio">Anotar mi partido</button>';
     const hor = horario(ryder);
     if(ryder.duelos.length) h += '<button type="button" class="ry-btn ghost" id="ryHoja">Hoja de salidas</button>';
     ORDEN_MODOS.forEach(t => {
@@ -496,12 +532,14 @@
               + '<span class="ry-rp-pts" style="background:' + esc(col) + '">' + ptsTxt + '</span></div>';
           }).join('') + '</div>';
     }
-    h += '<div class="ry-acc">'
-      + (mio >= 0 && !ryder.duelos[mio].cerrado ? '<button type="button" class="ry-btn" id="ryMio">Anotar mi partido</button>' : '')
-      + '<button type="button" class="ry-btn ghost" id="ryLista">Apuntarme a la Ryder</button>'
-      + (admin() && ryder.duelos.length ? '<button type="button" class="ry-btn ghost" id="ryCorreo">Enviar los partidos por correo</button>' : '')
-      + (admin() ? '<button type="button" class="ry-btn ghost" id="ryEditar">Editar día, hora y campo</button><button type="button" class="ry-btn ghost" id="ryNueva">Crear otra Ryder</button>'
-        + '<button type="button" class="ry-btn borrar" id="ryBorrar">Borrar esta Ryder</button>' : '')
+    const gris = [['ryInfo', 'Cómo se juega']];
+    if(anteriores().length) gris.push(['ryHist', 'Ryders anteriores']);
+    if(ins && !yaJugada(ins)) gris.push(['ryLista', 'Inscripción nueva']);
+    if(admin()) gris.push(['ryGestionar', 'Gestionar']);
+    h += grisHtml(gris) + '<div class="ry-acc">'
+      + (admin() ? '<div id="ryGestion"' + (gestionando ? '' : ' hidden') + '>' + (ryder.duelos.length ? '<button type="button" class="ry-btn ghost" id="ryCorreo">Enviar los partidos por correo</button>' : '')
+        + '<button type="button" class="ry-btn ghost" id="ryEditar">Editar día, hora y campo</button><button type="button" class="ry-btn ghost" id="ryNueva">Crear otra Ryder</button>'
+        + '<button type="button" class="ry-btn borrar" id="ryBorrar">Borrar esta Ryder</button></div>' : '')
       + '<p class="ry-nota">Ganar un partido = 1 punto · Empatarlo = ½ punto para cada equipo. «Previsto» es cómo quedaría si todo acabara como va ahora. Hándicap: individuales al 100 %, fourball al 90 % y foursome la mitad de la suma de la pareja.</p></div>';
     body.innerHTML = h;
     body.querySelectorAll('.ry-fila').forEach(b => b.onclick = () => abrirDuelo(+b.dataset.i));
@@ -513,7 +551,8 @@
     if($('ryCorreo')) $('ryCorreo').onclick = enviarPartidos;
     if($('ryHoja')) $('ryHoja').onclick = () => { vista = 'hoja'; pintar(); const ov = $('ryOverlay'); if(ov) ov.scrollTop = 0; };
     if($('ryInfo')) $('ryInfo').onclick = verInfo;
-    ponerHist();
+    if($('ryHist')) $('ryHist').onclick = () => { vista = 'historial'; pintar(); };
+    if($('ryGestionar')) $('ryGestionar').onclick = () => { gestionando = !gestionando; $('ryGestion').hidden = !gestionando; if(gestionando) $('ryGestion').scrollIntoView({ block: 'nearest' }); };
   }
 
   // ---------- Cómo se juega (información completa) ----------

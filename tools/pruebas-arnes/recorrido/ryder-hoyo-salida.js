@@ -42,7 +42,7 @@ const { abrir } = require('./comun');
     return [d(12, 9), d(12, 12)].map(y => window.acgolfRyder.estado({ meta: { courseId: 'hato-verde' } }, y).hoyos[0]).join(); });
   bien(rec === 'B,=', 'bola recogida (12) pierde aunque reciba golpes; si recogen los dos, empate (' + rec + ')');
   await p.click('#ryCerrar'); await p.evaluate(() => window.acgolfRyder.abrir()); await espera(2500);
-  await p.click('#ryEditar'); await espera(500);
+  await p.click('#ryGestionar'); await p.click('#ryEditar'); await espera(500);
   bien(await p.locator('.ry-sal-fila .ry-sal').count() === 2, '«Editar» se abre y deja ver el hoyo de salida de cada partido');
   await p.evaluate(() => { document.getElementById('ryFecha').value = '2027-01-03'; const h = document.querySelector('.ry-hp'); h.value = '09:30'; });
   await p.click('#rySigEd'); await espera(1500);
