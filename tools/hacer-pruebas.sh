@@ -1597,3 +1597,13 @@ assert '<script src="jugar-nuevo.js' in s
 s=s.replace('<script src="jugar-nuevo.js','<script src="entrenamiento.js?v=4"></script>\n<script src="jugar-nuevo.js',1)
 open(f,'w',encoding='utf-8').write(s)
 PY
+
+# --- 28-dic-2026: un correo largo cabe entero en la ventana de «¿Enviar…?» (versión nueva del confirmador) ---
+python3 - <<'PYEOF'
+import re
+p = 'pruebas/index.html'
+s = open(p, encoding='utf-8').read()
+s, n = re.subn(r'confirmar-nuevo\.js\?v=(\d+)', lambda m: 'confirmar-nuevo.js?v=' + str(int(m.group(1)) + 1), s)
+assert n == 1
+open(p, 'w', encoding='utf-8').write(s)
+PYEOF

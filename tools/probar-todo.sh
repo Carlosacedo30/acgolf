@@ -44,6 +44,7 @@ pasar "Marcador de liga" node $T/marcador-liga.js 8833
 pasar "Jugador sin móvil y «no ha elegido»" node $T/marcador-sin-movil.js 8833
 pasar "Añadir jugador en liga con marcadores" node $T/marcador-anadir.js 8833
 pasar "Control de partida" node $T/control-partida.js 8833
+pasar "Correo largo cabe en la confirmación" node $T/correo-largo.js 8833
 pasar "Árbol de Navidad" python3 $T/arbol-imagen.py
 pasar "Circuito sin parpadeo" python3 $T/circuito-sin-parpadeo.py
 pasar "Palabras enteras (no se cortan)" python3 $T/palabras-enteras.py
