@@ -367,7 +367,7 @@
   }
   async function abrir(){
     const ov = ventana(); ov.hidden = false; document.body.classList.add('ry-abierta');
-    vista = 'marcador';
+    vista = 'entrada';
     $('ryBody').innerHTML = '<div class="ry-cargando">Cargando…</div>';
     sinLeer = false; gestionando = false;
     try { ryder = await traerUltima(); } catch(e){ ryder = null; sinLeer = true; }
@@ -394,6 +394,7 @@
     if(vista === 'historial') return pintarHistorial();
     if(vista === 'pasada' && pasada) return pintarPasada();
     if(vista === 'duelo' && ryder && ryder.duelos[dueloIdx]) return pintarDuelo();
+    if(vista === 'entrada') return pintarEntrada();
     vista = 'marcador'; pintarMarcador();
   }
 
@@ -439,10 +440,19 @@
   function pintarEntrada(){
     const body = $('ryBody'), API = window.acgolfRyderIns, x = ins && !yaJugada(ins) ? ins : null;
     const esAdmin = x ? x.admin : admin();
+    const acabada = !!ryder && ryder.duelos.length > 0 && ryder.duelos.every(d => estado(ryder, d).terminado);
+    const hecha = ryder && !(x && acabada) ? ryder : null;  // la Ryder con partidas (una inscripción nueva manda sobre una ya acabada)
     let tit = 'Todavía no hay Ryder', sub = '', pasos = '', texto = '', rojo = null, otro = null;
     const gris = [['ryInfo', 'Cómo se juega']];
     const ir = f => () => { cerrar(); if(API) f(); };
-    if(x){
+    if(hecha){
+      const m = hecha.meta, p = puntos(hecha), golpes = hecha.duelos.some(d => d.cerrado || d.ga.concat(d.gb).some(l => (l || []).some(v => v != null)));
+      tit = esc(m.titulo || 'Ryder Cup'); sub = esc([m.date ? fechaLarga(m.date) : '', campoDe(m.courseId).name].filter(Boolean).join(' · '));
+      if(!acabada) pasos = pasosHtml(3);
+      texto = acabada ? '🏆 Terminada: ' + esc(resultadoDe(hecha)) : golpes ? 'En juego: ' + esc(m.nombreA) + ' ' + (pts(p.A) || '0') + ' – ' + (pts(p.B) || '0') + ' ' + esc(m.nombreB) : 'Las partidas ya están hechas';
+      rojo = [acabada ? 'Ver los resultados' : 'Entrar en la Ryder', () => { vista = 'marcador'; pintar(); const o = $('ryOverlay'); if(o) o.scrollTop = 0; }];
+      if(x) gris.push(['ryLista', 'Inscripción nueva']);
+    } else if(x){
       const verElec = ir(() => API.abrirEleccion(x.code)), verIns = ir(() => API.abrirCodigo(x.code));
       tit = esc(x.titulo); sub = esc([x.fechaTxt, x.campo].filter(Boolean).join(' · '));
       pasos = pasosHtml(x.cerrada || x.elec !== 'no' ? 2 : 1);
@@ -478,10 +488,16 @@
     body.innerHTML = '<div class="ry-tit">Ryder Cup</div><div class="ry-entrada"><h2>' + tit + '</h2>' + (sub ? '<p class="ry-e-sub">' + sub + '</p>' : '') + pasos + '<p class="ry-e-txt">' + texto + '</p>'
       + (rojo ? '<button type="button" class="ry-btn ry-rojo" id="ryAccion">' + rojo[0] + '</button>' : '')
       + (otro ? '<button type="button" class="ry-btn ry-sec" id="ryOtro">' + otro[0] + '</button>' : '') + '</div>'
+      + ((x || hecha) && esAdmin ? '<button type="button" class="ry-btn ry-sec" id="ryOtra">Crear una Ryder</button>' : '')
       + grisHtml(gris)
-      + (!x && esAdmin ? '<div id="ryMasCaja" hidden><button type="button" class="ry-btn ry-sec" id="ryNueva">Crear sin inscripción, eligiendo jugadores</button></div>' : '');
+      + (!x && !hecha && esAdmin ? '<div id="ryMasCaja" hidden><button type="button" class="ry-btn ry-sec" id="ryNueva">Crear sin inscripción, eligiendo jugadores</button></div>' : '');
     if(rojo) $('ryAccion').onclick = rojo[1];
     if(otro) $('ryOtro').onclick = otro[1];
+    if($('ryOtra')) $('ryOtra').onclick = async () => {
+      // Con una en marcha se avisa: la pantalla pasaría a enseñar la nueva
+      if(!acabada && !(await (window.acgolfConfirmar || confirm)('Ya hay una Ryder en marcha. Si creas otra, esta pantalla enseñará la nueva. ¿Seguimos?'))) return;
+      cerrar(); if(API) API.nueva(true);
+    };
     if($('ryLista')) $('ryLista').onclick = ir(() => API.abrirCodigo(x.code));
     if($('ryGestionar')) $('ryGestionar').onclick = ir(async () => { await API.abrirCodigo(x.code); const a = document.querySelector('#riOverlay .ri-adm'); if(a) a.scrollIntoView(); });
     if($('ryMas')) $('ryMas').onclick = () => { $('ryMasCaja').hidden = !$('ryMasCaja').hidden; };
@@ -492,13 +508,12 @@
 
   function pintarMarcador(){
     const body = $('ryBody');
-    // Sin partidos todavía, o con una inscripción nueva en marcha y la Ryder anterior ya acabada: la tarjeta de entrada
-    if(!ryder || (ins && !yaJugada(ins) && ryder.duelos.every(d => estado(ryder, d).terminado))) return pintarEntrada();
+    if(!ryder) return pintarEntrada();
     const m = ryder.meta, p = puntos(ryder), total = ryder.duelos.length;
     const paraGanar = total / 2 + .5;
     const ganado = p.A >= paraGanar ? 'A' : p.B >= paraGanar ? 'B' : (total && p.A + p.B === total && p.A === p.B ? '=' : null);
     const mio = ryder.duelos.findIndex(d => d.a.includes(yo()) || d.b.includes(yo()));
-    let h = '<div class="ry-cab" style="--ca:' + esc(m.colorA) + ';--cb:' + esc(m.colorB) + '">'
+    let h = '<button type="button" class="ry-volver" id="ryEnt">‹ Ryder Cup</button><div class="ry-cab" style="--ca:' + esc(m.colorA) + ';--cb:' + esc(m.colorB) + '">'
       + '<div class="ry-cab-t">' + esc(m.titulo || 'Ryder Cup') + '<small>' + esc(fechaLarga(m.date)) + (m.hora ? ' · ' + esc(m.hora) : '') + ' · ' + esc(campoDe(m.courseId).name) + '</small></div>'
       + '<div class="ry-pts"><div class="ry-eq a">' + esc(m.nombreA) + '</div><div class="ry-num a">' + pts(p.A) + '</div><div class="ry-num b">' + pts(p.B) + '</div><div class="ry-eq b">' + esc(m.nombreB) + '</div></div>'
       + '<div class="ry-prev"><span>' + pts(p.pa) + '</span> Previsto <span>' + pts(p.pb) + '</span></div>'
@@ -542,6 +557,7 @@
         + '<button type="button" class="ry-btn borrar" id="ryBorrar">Borrar esta Ryder</button></div>' : '')
       + '<p class="ry-nota">Ganar un partido = 1 punto · Empatarlo = ½ punto para cada equipo. «Previsto» es cómo quedaría si todo acabara como va ahora. Hándicap: individuales al 100 %, fourball al 90 % y foursome la mitad de la suma de la pareja.</p></div>';
     body.innerHTML = h;
+    $('ryEnt').onclick = () => { vista = 'entrada'; pintar(); $('ryOverlay').scrollTop = 0; };
     body.querySelectorAll('.ry-fila').forEach(b => b.onclick = () => abrirDuelo(+b.dataset.i));
     if($('ryMio')) $('ryMio').onclick = () => abrirDuelo(mio);
     if($('ryLista')) $('ryLista').onclick = () => { cerrar(); if(window.acgolfRyderIns) window.acgolfRyderIns.abrir(); };

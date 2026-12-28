@@ -10,7 +10,7 @@ const FOTOS = process.env.FOTOS;
       { meta: { courseId: 'hato-verde', date: '2027-01-03', fecha: '2027-01-03', hora: '09:00', nombreA: 'Sevilla', nombreB: 'Betis', colorA: '#C8102E', colorB: '#1F7A3D' }, players: [] },
       { equipo: 'A', players: A }, { equipo: 'B', players: B }].concat(A.map((a, i) => ({ duelo: true, tipo: 'individual', a: [a], b: [B[i]], ha: [18], hb: [18], ga: [], gb: [], players: [a, B[i]] }))) });
     localStorage.setItem('__fakedb', JSON.stringify(d)); });
-  const mio = async () => { await p.evaluate(() => window.acgolfRyder.abrir()); await espera(2500); await p.click('#ryMio'); await espera(1000); };
+  const mio = async () => { await p.evaluate(() => window.acgolfRyder.abrir()); await espera(2500); await p.click('#ryAccion'); await espera(400); await p.click('#ryMio'); await espera(1000); };
   await p.reload(); await espera(8000); await mio();
   bien(await p.locator('.rym-mas').count() === 2 && await p.locator('.rym-mas:disabled').count() === 2, 'ocho días antes: se ve el partido y no se puede apuntar');
   bien(await p.locator('#ryGuardar').count() === 0 && (await p.locator('.ry-cerrada').innerText()).includes('Se abre el domingo 3 a las 5:00'), 'sale el candado con el día y la hora');
