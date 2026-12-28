@@ -44,9 +44,9 @@ html.in-on.lm-on .in-punto{ border-color:#17233D; }
 
 /* ================= INICIO ================= */
 /* Foto de Hato Verde que se funde en BLANCO, escudo y nombre del grupo en oscuro */
-html.in-on.lm-on .in-foto{ height:262px; background:linear-gradient(180deg,rgba(255,255,255,0) 0%,rgba(255,255,255,0) 45%,rgba(255,255,255,.55) 72%,#fff 100%), url(hato-verde.webp) center 42%/cover; }
-html.in-on.lm-on .in-hero{ min-height:262px; padding:calc(env(safe-area-inset-top, 0px) + 50px) 0 6px; justify-content:space-between; gap:12px; }
-html.in-on.lm-on .in-esc{ width:80px; height:80px; }
+html.in-on.lm-on .in-foto{ height:172px; background:linear-gradient(180deg,rgba(255,255,255,0) 0%,rgba(255,255,255,0) 45%,rgba(255,255,255,.55) 72%,#fff 100%), url(hato-verde.webp) center 42%/cover; }
+html.in-on.lm-on .in-hero{ min-height:172px; padding:calc(env(safe-area-inset-top, 0px) + 28px) 0 6px; justify-content:space-between; gap:8px; }
+html.in-on.lm-on .in-esc{ width:60px; height:60px; }
 html.in-on.lm-on .in-esc.in-redondo{ box-shadow:0 0 0 2px #fff, 0 0 0 3.5px #C9A54A, 0 6px 16px rgba(0,0,0,.28); }
 html.in-on.lm-on body .screen[data-screen="0"] #inNombre{ color:var(--lm-tx) !important; text-shadow:0 0 14px rgba(255,255,255,.9) !important; font-weight:900 !important; letter-spacing:.08em !important; }
 /* Sin rótulos sueltos: cada tarjeta lleva el suyo */
@@ -59,7 +59,11 @@ html.in-on.lm-on body .screen[data-screen="0"]:not([data-foco]) #prAbrirBtn{ bac
 html.in-on.lm-on body .screen[data-screen="0"]:not([data-foco]) #homeAhora{ gap:12px; }
 html.in-on.lm-on body .screen[data-screen="0"]:not([data-foco]) #homeAhora #prAbrirBtn{ margin-bottom:2px !important; }
 html.in-on.lm-on #homeAhora > #lmFin, html.in-on.lm-on #homeAhora > .lm-fin{ order:-1; }
-html.in-on.lm-on #homeAhora > #lmHoy{ order:5; }
+/* El próximo partido va primero y «Tu última partida» debajo, corta: sin los cuadritos (dibujo aprobado por Carlos, 28-dic-2026) */
+html.in-on.lm-on #homeAhora > #lmHoy{ order:9; }
+html.in-on.lm-on #lmHoy .up-tira{ display:none; }
+/* Si la tarjeta del partido ya dice «Tu puesto», la fila «Tu liga» no se repite */
+html.in-on.lm-on #homeAhora:has(#convHome > .ip-card:not(.lm-oculta) .ip-puesto) > #inLiga{ display:none !important; }
 html.in-on.lm-on #homeAhora > #lmNada{ order:6; }
 html.in-on.lm-on #homeAhora > #lmMas{ order:7; }
 /* Solo UNA tarjeta según el momento: las demás se ven con «Ver N más» */
@@ -132,7 +136,7 @@ html.in-on.lm-on body #jgPant .jg-bloque .jg-fila:not([hidden]) ~ .jg-fila{ bord
 html.in-on.lm-on body #jgPant .jg-ic{ display:none; }
 html.in-on.lm-on body #jgPant .jg-tx b{ font-size:18px; }
 /* Textos cortos: sin subtítulo, salvo donde ayuda (próximos partidos, campos, Ryder) */
-html.in-on.lm-on body #jgPant :is([data-va="organizar"], [data-va="cartas"], [data-va="ryder"]) .jg-tx > span,
+html.in-on.lm-on body #jgPant :is([data-va="organizar"], [data-va="cartas"]) .jg-tx > span,
 html.in-on.lm-on body #jgPant [data-va="proximos"] .jg-tx > span:not(.lm-sub){ display:none; }
 /* «Ganadores de la semana» está ahora en Liga · Premios */
 html.in-on.lm-on body #jgPant .jg-fila[data-va="ganadores"]{ display:none !important; }
@@ -223,9 +227,9 @@ html.in-on.lm-on .lm-cn .lm-pie button[data-lm="super"]::before{ display:none !i
 
 /* ================= Móvil pequeño (360×640) ================= */
 @media (max-height:700px){
-  html.in-on.lm-on .in-foto{ height:178px; }
-  html.in-on.lm-on .in-hero{ min-height:178px; padding-top:calc(env(safe-area-inset-top, 0px) + 34px); gap:6px; }
-  html.in-on.lm-on .in-esc{ width:56px; height:56px; }
+  html.in-on.lm-on .in-foto{ height:140px; }
+  html.in-on.lm-on .in-hero{ min-height:140px; padding-top:calc(env(safe-area-inset-top, 0px) + 20px); gap:4px; }
+  html.in-on.lm-on .in-esc{ width:48px; height:48px; }
   html.in-on.lm-on body .screen[data-screen="0"] #inNombre{ font-size:26px !important; }
   html.in-on.lm-on body .screen[data-screen="0"]:not([data-foco]) #prAbrirBtn{ height:54px !important; font-size:18px !important; }
   html.in-on.lm-on body .screen[data-screen="0"]:not([data-foco]) #homeAhora{ gap:10px; }
