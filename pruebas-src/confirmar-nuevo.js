@@ -39,6 +39,9 @@
       ov.querySelector('.cf-si').onclick = () => cerrar(true);
       ov.addEventListener('click', e => { if(e.target === ov) cerrar(false); });
       document.body.appendChild(ov);
+      const t = ov.querySelector('.cf-t');
+      t.innerHTML = t.innerHTML.replace(/[^\s<>]+@[^\s<>]+\.[a-z]{2,}\??/gi, '<span class="cf-correo" style="display:block;white-space:nowrap">$&</span>');
+      t.querySelectorAll('.cf-correo').forEach(c => { let px = 22; c.style.fontSize = px + 'px'; while(px > 12 && c.scrollWidth > c.clientWidth){ px -= .5; c.style.fontSize = px + 'px'; } });
       ov.querySelector('.cf-no').focus();
     });
   };
