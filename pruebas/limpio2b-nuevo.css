@@ -419,3 +419,20 @@ html.in-on body #ryOverlay .ry-conf-j{ border-left:5px solid var(--c); padding:2
 html.in-on body #ryOverlay .ry-conf-j span{ display:block; color:#FFFFFF; font:800 18px/1.25 Barlow,system-ui,sans-serif; }
 html.in-on body #ryOverlay .ry-conf-j small{ display:block; color:#B5BFD0; font-size:14px; }
 html.in-on body #ryOverlay .ry-par .ry-vs{ text-align:center; }
+
+/* Entrada a la Ryder sobre fondo blanco */
+html.in-on body #ryOverlay .ry-btn.ry-rojo{ background:linear-gradient(#B3262E,#8A1A21); color:#fff; border:0; }
+html.in-on body #ryOverlay .ry-gris button{ color:#565D66; }
+html.in-on body #ryOverlay .ry-entrada .ry-pasos span{ color:#B5BFD0; }
+html.in-on body #ryOverlay .ry-entrada .ry-pasos .ahora span{ color:#E9CF8C; }
+html.in-on body #ryOverlay > .ry-caja #ryBody > .ry-pasos span{ color:#565D66; }
+html.in-on body #ryOverlay > .ry-caja #ryBody > .ry-pasos .ahora span{ color:#7A5C12; }
+html.in-on body #ryOverlay .ry-entrada .ry-btn.ry-sec{ margin-bottom:0; }
+/* Móviles muy estrechos: los nombres de la Ryder no se parten */
+@media (max-width:340px){
+  html.in-on body #ryOverlay .ry-fila .ry-j{ font-size:13px !important; overflow-wrap:normal; word-break:normal; }
+  html.in-on body #ryOverlay .ry-fila .ry-est{ min-width:0; padding-left:4px; padding-right:4px; }
+  html.in-on body #ryOverlay .ry-fila{ column-gap:4px; padding-left:8px; padding-right:8px; }
+  html.in-on body #ryOverlay .ry-pts .ry-eq{ font-size:13px !important; overflow-wrap:normal; word-break:normal; padding-left:5px; padding-right:5px; }
+  html.in-on body #ryOverlay .ry-pts .ry-num{ font-size:30px !important; padding-left:6px; padding-right:6px; }
+}

@@ -164,3 +164,17 @@ html body #ryBody p.rym-pon{ font-weight:700; }
 .ry-partida .ry-salida{ margin-top:8px; }
 html.in-on body #ryOverlay .ry-partida .ry-partida-t{ color:#111316; }
 html.in-on body #ryOverlay .ry-partida .ry-salida span{ color:#111316; }
+
+/* Entrada a la Ryder: una tarjeta, los pasos, un botón rojo y una línea gris (Carlos, 28-dic-2026) */
+.ry-entrada{ margin-top:6px; padding:20px 16px; border-radius:22px; border:1.5px solid rgba(217,190,122,.6); background:linear-gradient(160deg,#17233D,#0F1626); text-align:center; }
+.ry-entrada h2{ margin:0; font:900 24px/1.2 'Archivo', system-ui, sans-serif; color:#F4F1E8; }
+.ry-e-sub{ margin:4px 0 0; font:600 17px 'Barlow', system-ui, sans-serif; color:#E9CF8C; }
+.ry-e-txt{ margin:14px 0 4px; font:600 18px/1.4 'Barlow', system-ui, sans-serif; color:#F4F1E8; }
+.ry-pasos{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px; margin:18px 0 4px; text-align:center; }
+.ry-pasos i{ display:block; height:6px; border-radius:9px; background:rgba(128,128,128,.35); }
+.ry-pasos .hecho i{ background:#C9A54A; }
+.ry-pasos span{ display:block; margin-top:6px; font:600 14px 'Barlow', system-ui, sans-serif; color:#9AA3AB; white-space:nowrap; }
+.ry-pasos .ahora span{ font-weight:800; color:#E9CF8C; }
+.ry-gris{ display:flex; flex-wrap:wrap; justify-content:center; gap:2px 20px; margin-top:20px; padding-top:8px; border-top:1px solid rgba(128,128,128,.3); }
+.ry-gris button{ min-height:44px; padding:8px 2px; border:0; background:none; color:#9AA3AB; font:600 16px 'Barlow', system-ui, sans-serif; white-space:nowrap; cursor:pointer; }
+.ry-btn.ry-rojo{ background:linear-gradient(#B3262E,#8A1A21); color:#fff; border:0; }

@@ -7,6 +7,6 @@ c('por defecto solo individual', /foursome: false, fourball: false, individual: 
 c('campo 1ª salida en el paso 1', t.includes('id="ryHora"'));
 c('la hora se guarda en la Ryder', /courseId: b\.courseId, hora: b\.hora/.test(t));
 c('tarjeta 4h usa la hora', t.includes('f.meta.hora ? [f.meta.hora] : []'));
-c('botón editar solo administrador', /admin\(\) \? '<button[^']*id="ryEditar"/.test(t));
+c('botón editar solo administrador', /admin\(\) \? '<div id="ryGestion"[\s\S]{0,600}id="ryEditar"/.test(t));
 c('pantalla editar', t.includes('function pintarEditar'));
 process.exit(mal ? 1 : 0);

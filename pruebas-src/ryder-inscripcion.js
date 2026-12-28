@@ -604,7 +604,22 @@
     if(ov) ov.hidden = true; document.body.style.overflow = '';
     if(/[?&]ryder=/.test(location.search)){ try { history.replaceState(null, '', location.pathname); } catch(e){} }
   }
-  window.acgolfRyderIns = { _imagen: x => imagenPantalla(x || r), abrir: () => abrir(null, ''), abrirCodigo: code => abrir(code, '', true), abrirEleccion: code => abrir(code, '', false, false, true),
+  // Para la entrada «Ryder Cup» (ryder.js): en qué momento está la inscripción de mi grupo (Carlos, 28-dic-2026)
+  async function estadoEntrada(){
+    const client = initSupabase(); if(!client) throw new Error('sin conexion');
+    const { data, error } = await client.rpc('ryder_ins_leer', { p_code: null });
+    if(error) throw error;
+    if(!data) return null;
+    const x = deFila(data), mi = dondeEstoy(x), cap = miEquipoCap(x), mio = miNombreLista(x);
+    const manda = !!(window.miPerfil && window.miPerfil.es_admin && (!x.grupoId || x.grupoId === window.miPerfil.grupo_id));
+    const [A, B] = x.equipos;
+    let elec = 'no', meToca = false;
+    if(x.eleccion){ const u = turno(x); elec = u.fin ? 'fin' : 'turno'; meToca = !u.fin && !u.fuera.length && cap === u.lado; }
+    return { code: x.code, titulo: tituloDe(x), fecha: x.fecha, fechaTxt: fechaLarga(x.fecha), campo: x.campo, cerrada: x.cerrada, creada: !!(x.eleccion && x.eleccion.creada),
+      nombreA: A.nombre, nombreB: B.nombre, nA: A.players.length, nB: B.players.length, miEquipo: mi >= 0 ? x.equipos[mi].nombre : '',
+      faltaHcp: mi >= 0 && x.hcpFed[mio] == null, faltanNormas: cap >= 0 && !x.cerrada && !x.normas[cap + 1], admin: manda, capitan: cap >= 0, elec, meToca };
+  }
+  window.acgolfRyderIns = { estadoEntrada, _imagen: x => imagenPantalla(x || r), abrir: () => abrir(null, ''), abrirCodigo: code => abrir(code, '', true), abrirEleccion: code => abrir(code, '', false, false, true), abrirNormas: code => abrir(code, '', false, true),
     marcarCreada: async (code, ryderCode) => { if(r && r.code === code) await cambiar(x => { if(x.eleccion) x.eleccion.creada = ryderCode; return null; }); }, nueva: async () => { await abrir(null, ''); if(!r){ creando = true; pintar(); } else { editando = false; } }, cerrar };
 
   // Enlace de WhatsApp: ?ryder=CODIGO&equipo=betis. Se recuerda en el móvil (como la invitación del grupo) porque quien
