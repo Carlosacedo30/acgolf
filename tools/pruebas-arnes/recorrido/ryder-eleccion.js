@@ -36,10 +36,13 @@ const FOTOS = process.env.FOTOS;
     bien(await p.evaluate(() => { const o = document.getElementById('riOverlay'); return o.scrollWidth <= o.clientWidth + 1; }), 'nada se sale a ' + w); await foto('4-fin-' + w); }
   await p.setViewportSize({ width: 393, height: 852 });
   await p.click('[data-ri="eleccrear"]'); await espera(2500);
-  await p.click('#rySig'); await espera(1500); await p.click('#rySig'); await espera(1500); await foto('5-partidos');
+  bien(await p.locator('.ry-conf-j').count() === 22 && await p.locator('.ry-jug, .ry-sel, #rySig').count() === 0, 'una sola pantalla para confirmar, sin volver a enseñar jugadores');
+  await p.click('#ryCrear'); await espera(600); bien(!(await p.evaluate(() => JSON.parse(localStorage.getItem('__fakedb')).t.rounds.some(r => r.round_name === 'Ryder Cup'))), 'sin hora de salida no se crea');
+  await p.evaluate(() => { const i = document.getElementById('ryHora'); i.value = '09:00'; i.dispatchEvent(new Event('change', { bubbles: true })); }); await espera(800); await p.evaluate(() => { document.getElementById('ryOverlay').scrollTop = 0; }); await espera(300); await foto('5-partidos');
   await p.click('#ryCrear'); await espera(2500);
   const ry = await p.evaluate(() => JSON.parse(localStorage.getItem('__fakedb')).t.rounds.find(r => r.round_name === 'Ryder Cup'));
   const ds = ry ? ry.match_groups.filter(m => m.duelo || (m.a && m.b && m.tipo)) : [];
   bien(ds.length === 11 && ds.every((d, i) => d.a[0] === ps[i].a && d.b[0] === ps[i].b), 'la Ryder se crea con las partidas elegidas, en el mismo orden (' + ds.length + ')');
+  bien(!!(await el()).creada, 'queda anotado que la Ryder ya está creada');
   await fin();
 })().catch(e => { console.log('MAL   ' + e.message.split('\n')[0]); process.exit(1); });

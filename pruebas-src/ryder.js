@@ -871,6 +871,14 @@
     // Si los capitanes ya eligieron las partidas por turnos, se respetan tal cual (no se empareja por hándicap)
     const el = x.eleccion && x.eleccion.partidas.filter(p => p.a && p.b);
     if(el && el.length) borrador.elegidos = el.map(p => ({ tipo: 'individual', a: [p.a], b: [p.b] }));
+    // Partidas ya elegidas por los capitanes: una sola pantalla de «Confirmar», sin volver a enseñar los jugadores
+    const todas = el && el.length && el.length === x.eleccion.partidas.length && el.every(p => E1.players.includes(p.a) && E2.players.includes(p.b));
+    if(todas){
+      const usados = el.reduce((s, p) => s.concat(p.a, p.b), []), fuera = E1.players.concat(E2.players).filter(n => !usados.includes(n));
+      borrador.paso = 'confirmar'; borrador.porCapitanes = true; borrador.insCode = x.code;
+      borrador.duelos = borrador.elegidos.map(d => Object.assign({}, d));
+      borrador.sobran = fuera.length ? ['Individuales: ' + fuera.map(corto).join(', ')] : [];
+    }
     vista = 'crear'; ryderJugadores = null; cargarJugadoresRyder(); pintar();
   }
   // Empareja por hándicap: individuales, el 1º contra el 1º…; parejas, los dos mejores juntos contra los dos mejores del otro…
@@ -890,9 +898,25 @@
   function pintarCrear(){
     const b = borrador, body = $('ryBody');
     const paleta = k => '<div class="ry-colores">' + COLORES.map(([c, n]) => '<button type="button" class="ry-col' + (b['color' + k] === c ? ' sel' : '') + '" data-k="' + k + '" data-c="' + c + '" style="background:' + c + '" aria-label="' + n + '"></button>').join('') + '</div>';
+    const conf = b.paso === 'confirmar';
     let h = '<button type="button" class="ry-volver" id="ryVolver">‹ ' + (b.paso === 1 ? 'Cancelar' : 'Atrás') + '</button>'
-      + '<div class="ry-tit">Crear una Ryder · paso ' + b.paso + ' de 3</div>';
-    if(b.paso === 1){
+      + '<div class="ry-tit">' + (conf ? 'Confirmar la Ryder' : 'Crear una Ryder · paso ' + b.paso + ' de 3') + '</div>';
+    if(conf){
+      const hor = horario({ meta: { hora: b.hora }, duelos: b.duelos });
+      const nom = (n, color) => '<div class="ry-conf-j" style="--c:' + esc(color) + '"><span>' + esc(n) + '</span><small>' + (hcpFedDe(n) == null ? 'Sin hándicap' : (tieneFed(n) ? 'HCP Fed ' : 'HCP liga ') + coma(hcpFedDe(n))) + '</small></div>';
+      const grupos = []; let libres = 0;
+      b.duelos.forEach((d, i) => { if(libres < 2){ grupos.push([]); libres = 4; } grupos[grupos.length - 1].push(i); libres -= 2; });
+      const sinHcp = b.duelos.reduce((l, d) => l.concat(d.a, d.b), []).filter(n => hcpFedDe(n) == null || (b.faltaban || []).includes(n));
+      b.faltaban = sinHcp;
+      h += '<p class="ry-p"><b>' + esc(b.titulo) + '</b><br>' + esc(fechaLarga(b.date)) + ' · ' + esc(campoDe(b.courseId).name) + '</p>'
+        + '<label class="ry-lbl">Hora de la 1ª salida<input type="time" id="ryHora" value="' + esc(b.hora || '') + '"></label>'
+        + (sinHcp.length ? '<div class="ry-sub">Falta el hándicap</div><div class="ry-fedlist">' + sinHcp.map(n => '<div class="ry-fed-row"><span>' + esc(n) + '</span><input class="ry-fed-inp" type="text" inputmode="decimal" data-n="' + esc(n) + '" value="' + esc((b.hcpFed || {})[n] || '') + '" aria-label="Hándicap de ' + esc(n) + '"></div>').join('') + '</div>' : '')
+        + grupos.map((g, k) => '<div class="ry-partida"><div class="ry-partida-t">Partida ' + (k + 1) + (hor[g[0]].hora ? ' · ' + esc(hor[g[0]].hora) : '') + '</div><div class="ry-lista">'
+          + g.map(i => '<div class="ry-par">' + nom(b.duelos[i].a[0], b.colorA) + '<span class="ry-vs">contra</span>' + nom(b.duelos[i].b[0], b.colorB) + '</div>').join('') + '</div>'
+          + salidaBtns(g.join(','), b.duelos[g[0]].salida === 10 ? 10 : 1) + '</div>').join('')
+        + (b.sobran.length ? '<p class="ry-aviso">Se quedan sin jugar: ' + esc(b.sobran.join(' · ')) + '.</p>' : '')
+        + '<div class="ry-msg" id="ryMsg"></div><button type="button" class="ry-btn" id="ryCrear">Crear la Ryder (' + b.duelos.length + (b.duelos.length === 1 ? ' partido' : ' partidos') + ')</button>';
+    } else if(b.paso === 1){
       h += '<label class="ry-lbl">Nombre del torneo<input id="ryTitulo" value="' + esc(b.titulo) + '"></label>'
         + '<div class="ry-dos"><label class="ry-lbl">Día<input type="date" id="ryFecha" value="' + esc(b.date) + '"></label>'
         + '<label class="ry-lbl">1ª salida<input type="time" id="ryHora" value="' + esc(b.hora || '') + '"></label></div><div class="ry-dos"><label class="ry-lbl">Campo<select id="ryCampo"><option value="hato-verde"' + (b.courseId === 'hato-verde' ? ' selected' : '') + '>Club Hato Verde</option><option value="zaudin"' + (b.courseId === 'zaudin' ? ' selected' : '') + '>Club Zaudín Golf</option></select></label></div>'
@@ -954,7 +978,8 @@
       if($('ryNomB')) b.nombreB = $('ryNomB').value.trim();
       body.querySelectorAll('[data-modo]').forEach(c => { b.modos[c.dataset.modo] = c.checked; });
     };
-    $('ryVolver').onclick = () => { leer(); if(b.paso === 1){ vista = 'marcador'; borrador = null; pintar(); } else { b.paso--; pintar(); } };
+    if(conf && $('ryHora')) $('ryHora').onchange = () => { leer(); const ov = $('ryOverlay'), sc = ov.scrollTop; pintar(); ov.scrollTop = sc; };
+    $('ryVolver').onclick = () => { leer(); if(conf){ const c = b.insCode; borrador = null; vista = 'marcador'; cerrar(); window.acgolfRyderIns.abrirEleccion(c); } else if(b.paso === 1){ vista = 'marcador'; borrador = null; pintar(); } else { b.paso--; pintar(); } };
     body.querySelectorAll('.ry-col').forEach(x => x.onclick = () => { leer(); b['color' + x.dataset.k] = x.dataset.c; pintar(); });
     body.querySelectorAll('.ry-jug').forEach(x => x.onclick = () => {
       const n = x.dataset.n, e = b.equipo[n];
@@ -997,6 +1022,8 @@
       b.paso = 3; pintar();
     };
     if($('ryCrear')) $('ryCrear').onclick = async ev => {
+      leer();
+      if(conf && !b.hora) return msg('Pon la hora de la 1ª salida.');
       const btn = ev.target; btn.disabled = true; btn.textContent = 'Creando…';
       const client = initSupabase();
       const nuevo = { meta: { ryder: true, titulo: b.titulo || 'Ryder Cup', nombreA: b.nombreA, colorA: b.colorA, nombreB: b.nombreB, colorB: b.colorB, date: b.date, courseId: b.courseId, hora: b.hora || '', capitanA: b.capitanA || '', capitanB: b.capitanB || '', hcpFed: b.hcpFed || {} },
@@ -1008,6 +1035,7 @@
           round_name: TAG, scoring_type: 'matchplay', match_groups: aGrupos(nuevo),
         }).select('id, code, match_groups, updated_at').single();
         if(error) throw error;
+        if(b.insCode && window.acgolfRyderIns) await window.acgolfRyderIns.marcarCreada(b.insCode, data.code).catch(e => console.error(e));
         ryder = deFila(data); borrador = null; vista = 'marcador'; vigilar(); pintar();
         avisarRyderCreada(data.code);
       } catch(e){ console.error(e); btn.disabled = false; btn.textContent = 'Crear la Ryder'; msg('No se pudo crear. Revisa la conexión.'); }

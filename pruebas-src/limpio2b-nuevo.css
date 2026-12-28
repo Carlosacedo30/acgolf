@@ -406,3 +406,16 @@ html.in-on body #riOverlay .ri-check{ background:var(--lb-azul); border:1.5px so
   html.in-on body #hcpOverlay .reglas-cab h2, html.in-on body #ryOverlay .ry-tit, html.in-on body #riOverlay .ri-h{ font-size:27px !important; }
   html.in-on body #clNuevo .cl-fila{ padding:8px 12px; min-height:52px; }
 }
+/* Elección de capitanes con el diseño nuevo (28-dic-2026) */
+html.in-on body #riOverlay .re .ri-h, html.in-on body #riOverlay .re > .ri-dat{ padding-right:54px; }
+html.in-on body #riOverlay .ri-tj.re-t{ border:2px solid #E9CF8C; border-left:8px solid var(--c); }
+html.in-on body #riOverlay .re .ri-li > div{ display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:10px; }
+html.in-on body #riOverlay .re .ri-li > div > span{ color:#FFFFFF; font:700 17px/1.25 Barlow,system-ui,sans-serif; }
+html.in-on body #riOverlay .re .re-h, html.in-on body #riOverlay .re .re-k, html.in-on body #riOverlay .re .re-p > small{ color:var(--lb-suavec); }
+html.in-on body #riOverlay .re button.re-el{ width:auto; min-height:44px; margin:0; padding:0 18px; border:0; background:linear-gradient(180deg,#EBD08A,#C9A54A); color:#16120A; box-shadow:none; }
+html.in-on body #riOverlay .re .ri-pri:is([data-ri="eleccrear"], [data-ri="elecempezar"]){ background:var(--lb-rojo); color:#FFFFFF; border-color:transparent; box-shadow:0 6px 16px rgba(215,38,61,.22); }
+/* Confirmar la Ryder: nombre completo de cada jugador */
+html.in-on body #ryOverlay .ry-conf-j{ border-left:5px solid var(--c); padding:2px 0 2px 10px; }
+html.in-on body #ryOverlay .ry-conf-j span{ display:block; color:#FFFFFF; font:800 18px/1.25 Barlow,system-ui,sans-serif; }
+html.in-on body #ryOverlay .ry-conf-j small{ display:block; color:#B5BFD0; font-size:14px; }
+html.in-on body #ryOverlay .ry-par .ry-vs{ text-align:center; }
