@@ -868,6 +868,9 @@
     borrador.hcpFed = Object.assign({}, x.hcpFed || {});
     borrador.capitanA = E1.capitan || ''; borrador.capitanB = E2.capitan || '';
     E1.players.forEach(n => { borrador.equipo[n] = 'A'; }); E2.players.forEach(n => { borrador.equipo[n] = 'B'; });
+    // Si los capitanes ya eligieron las partidas por turnos, se respetan tal cual (no se empareja por hándicap)
+    const el = x.eleccion && x.eleccion.partidas.filter(p => p.a && p.b);
+    if(el && el.length) borrador.elegidos = el.map(p => ({ tipo: 'individual', a: [p.a], b: [p.b] }));
     vista = 'crear'; ryderJugadores = null; cargarJugadoresRyder(); pintar();
   }
   // Empareja por hándicap: individuales, el 1º contra el 1º…; parejas, los dos mejores juntos contra los dos mejores del otro…
@@ -918,7 +921,7 @@
           : '')
         + '<div class="ry-msg" id="ryMsg"></div><button type="button" class="ry-btn" id="rySig">Siguiente: emparejar</button>';
     } else {
-      h += '<p class="ry-p">La app ha emparejado por hándicap. Los dos partidos de cada <b>Partida</b> salen juntos. Para cambiar a alguien, elígelo en la lista: se intercambia con el que estaba en ese sitio, dentro de la misma modalidad.</p>';
+      h += '<p class="ry-p">' + (b.porCapitanes ? 'Estas son las partidas que han elegido los capitanes.' : 'La app ha emparejado por hándicap.') + ' Los dos partidos de cada <b>Partida</b> salen juntos. Para cambiar a alguien, elígelo en la lista: se intercambia con el que estaba en ese sitio, dentro de la misma modalidad.</p>';
       let numPartida = 0;
       ORDEN_MODOS.forEach(t => {
         const idx = b.duelos.map((d, i) => i).filter(i => b.duelos[i].tipo === t);
@@ -986,7 +989,12 @@
       const nA = Object.values(b.equipo).filter(v => v === 'A').length, nB = Object.values(b.equipo).filter(v => v === 'B').length;
       if(!nA || !nB) return msg('Cada equipo tiene que tener al menos un jugador.');
       if(Math.min(nA, nB) < 2 && (b.modos.foursome || b.modos.fourball) && !b.modos.individual) return msg('Para jugar por parejas, cada equipo necesita al menos 2 jugadores.');
-      emparejar(); b.paso = 3; pintar();
+      if(b.elegidos && b.modos.individual && !b.modos.foursome && !b.modos.fourball && b.elegidos.every(d => b.equipo[d.a[0]] === 'A' && b.equipo[d.b[0]] === 'B')){
+        b.duelos = b.elegidos.map(d => Object.assign({}, d)); const en = b.duelos.reduce((l, d) => l.concat(d.a, d.b), []), fuera = Object.keys(b.equipo).filter(n => !en.includes(n));
+        b.sobran = fuera.length ? ['Individuales: ' + fuera.map(corto).join(', ')] : [];
+      b.porCapitanes = true;
+      } else { emparejar(); b.porCapitanes = false; }
+      b.paso = 3; pintar();
     };
     if($('ryCrear')) $('ryCrear').onclick = async ev => {
       const btn = ev.target; btn.disabled = true; btn.textContent = 'Creando…';
