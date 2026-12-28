@@ -498,6 +498,7 @@
     }
     h += '<div class="ry-acc">'
       + (mio >= 0 && !ryder.duelos[mio].cerrado ? '<button type="button" class="ry-btn" id="ryMio">Anotar mi partido</button>' : '')
+      + '<button type="button" class="ry-btn ghost" id="ryLista">Apuntarme a la Ryder</button>'
       + (admin() && ryder.duelos.length ? '<button type="button" class="ry-btn ghost" id="ryCorreo">Enviar los partidos por correo</button>' : '')
       + (admin() ? '<button type="button" class="ry-btn ghost" id="ryEditar">Editar día, hora y campo</button><button type="button" class="ry-btn ghost" id="ryNueva">Crear otra Ryder</button>'
         + '<button type="button" class="ry-btn borrar" id="ryBorrar">Borrar esta Ryder</button>' : '')
@@ -505,6 +506,7 @@
     body.innerHTML = h;
     body.querySelectorAll('.ry-fila').forEach(b => b.onclick = () => abrirDuelo(+b.dataset.i));
     if($('ryMio')) $('ryMio').onclick = () => abrirDuelo(mio);
+    if($('ryLista')) $('ryLista').onclick = () => { cerrar(); if(window.acgolfRyderIns) window.acgolfRyderIns.abrir(); };
     if($('ryNueva')) $('ryNueva').onclick = empezarCrear;
     if($('ryEditar')) $('ryEditar').onclick = () => { vista = 'editar'; pintar(); };
     if($('ryBorrar')) $('ryBorrar').onclick = borrar;
