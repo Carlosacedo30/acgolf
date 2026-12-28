@@ -202,7 +202,7 @@
   }
   function pintarElec(o){
     const x = r, mi = miEquipoCap(x);
-    let h = '<div class="ri-in">' + cabecera(x).replace('Ryder Cup</div>', 'Elección de capitanes</div>');
+    let h = '<div class="ri-in re"><button type="button" class="ri-x" data-ri="cerrar" aria-label="Cerrar">✕</button><div class="ri-k">Ryder Cup</div><h1 class="ri-h">Elegir partidas</h1><div class="ri-dat">' + esc(datosTxt(x)) + '</div>';
     if(!x.eleccion){
       const [A, B] = x.equipos, a = A.players.length, b = B.players.length;
       h += '<div class="ri-tj"><div class="ri-dat" style="color:#F2F4F5">' + esc(A.nombre) + ': <b>' + a + '</b> jugadores · ' + esc(B.nombre) + ': <b>' + b + '</b> jugadores.<br>Saldrán <b>' + Math.min(a, b) + '</b> partidas individuales.' + (a !== b ? ' Sobran ' + Math.abs(a - b) + ' del ' + esc((a > b ? A : B).nombre) + '.' : '') + '</div></div>';
@@ -220,9 +220,9 @@
         h += '<div class="ri-tj re-t" style="--c:' + esc(e.color) + '"><b>' + (mi === u.lado ? 'Te toca elegir' : 'Elige el capitán del ' + esc(e.nombre)) + '</b><small>Partida ' + num + ' de ' + u.total + ': '
           + (rival ? 'quién juega contra ' + esc(rival) + ' (' + esc(hcpFedTxt(x, rival)) + ')' : 'poner el primer jugador') + '</small></div>';
       }
-      if(u.ps.length) h += '<div class="ri-tj">' + u.ps.map((p, i) => filaPartida(x, p, i)).join('') + '</div>';
       if(puede) h += '<div class="ri-tj"><small class="re-k">Jugadores libres del ' + esc(e.nombre) + '</small><div class="ri-li">'
         + u.libres(u.lado).map(n => '<div><span>' + esc(n) + '<small class="re-h">' + esc(hcpFedTxt(x, n)) + '</small></span><button type="button" class="re-el" data-ri="elecop" data-n="' + esc(n) + '">Elegir</button></div>').join('') + '</div></div>';
+      if(u.ps.length) h += '<div class="ri-tj"><small class="re-k">Partidas elegidas</small>' + u.ps.map((p, i) => filaPartida(x, p, i)).join('') + '</div>';
       if(admin()){
         h += '<div class="ri-adm"><h3>Solo administrador</h3>'
           + (u.fin && !u.fuera.length ? '<button type="button" class="ri-btn ri-pri" data-ri="eleccrear">Crear las partidas</button>' : '')
@@ -551,6 +551,7 @@
       else if(a === 'hcp') await hcpAdmin(b.dataset.n);
       else if(a === 'quitar'){ if(await acgolfConfirmar('¿Quitar a ' + b.dataset.n + ' de la lista?')) await quitar(b.dataset.n); }
       else if(a === 'pasar') await pasar(b.dataset.n, i);
+      else if(a === 'preparar' && r.eleccion && !turno(r).fin){ alert('Los capitanes están eligiendo las partidas. Esperad a que terminen, o pulsa «Empezar de cero» en la elección.'); }
       else if(a === 'preparar'){
         if(!window.acgolfRyder || !window.acgolfRyder.desdeLista){ alert('No está disponible ahora mismo.'); }
         else if(!r.cerrada && !await acgolfConfirmar('Se cierra la lista y pasas a preparar los partidos. ¿Seguimos?')) { /* nada */ }
@@ -568,7 +569,7 @@
       else if(a === 'elecwa') soloTexto('Capitanes: es hora de elegir las partidas de la Ryder. Pulsa el enlace, entra con tu cuenta y elige cuando te toque:\n' + base() + '?ryder=' + r.code + '&eleccion=1\n\nGracias.');
       else if(a === 'eleccrear'){
         if(!window.acgolfRyder || !window.acgolfRyder.desdeLista){ alert('No está disponible ahora mismo.'); }
-        else { const lista = r; verElec = false; cerrar(); window.acgolfRyder.desdeLista(lista); }
+        else if(!r.eleccion.creada || await acgolfConfirmar('¿Crear otra Ryder? Ya creaste una con estas partidas.')){ const lista = r; verElec = false; cerrar(); window.acgolfRyder.desdeLista(lista); }
       }
       else if(a === 'cerrarlista') await cambiar(x => { x.cerrada = !x.cerrada; return null; });
       else if(a === 'marcador') mandarWA(mensajeMarcador());
@@ -603,7 +604,8 @@
     if(ov) ov.hidden = true; document.body.style.overflow = '';
     if(/[?&]ryder=/.test(location.search)){ try { history.replaceState(null, '', location.pathname); } catch(e){} }
   }
-  window.acgolfRyderIns = { _imagen: x => imagenPantalla(x || r), abrir: () => abrir(null, ''), abrirCodigo: code => abrir(code, '', true), nueva: async () => { await abrir(null, ''); if(!r){ creando = true; pintar(); } else { editando = false; } }, cerrar };
+  window.acgolfRyderIns = { _imagen: x => imagenPantalla(x || r), abrir: () => abrir(null, ''), abrirCodigo: code => abrir(code, '', true), abrirEleccion: code => abrir(code, '', false, false, true),
+    marcarCreada: async (code, ryderCode) => { if(r && r.code === code) await cambiar(x => { if(x.eleccion) x.eleccion.creada = ryderCode; return null; }); }, nueva: async () => { await abrir(null, ''); if(!r){ creando = true; pintar(); } else { editando = false; } }, cerrar };
 
   // Enlace de WhatsApp: ?ryder=CODIGO&equipo=betis. Se recuerda en el móvil (como la invitación del grupo) porque quien
   // no tiene cuenta tiene que registrarse y confirmar su correo, y en esa vuelta el enlace se pierde. Se abre en cuanto hay sesión.
