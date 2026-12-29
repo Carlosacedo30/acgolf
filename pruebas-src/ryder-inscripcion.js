@@ -22,6 +22,8 @@
   let elegido = '';      // equipo que venía en el enlace (se guarda sin acentos ni espacios)
   let creando = false;
   let editando = false;   // el administrador cambia el día y el campo
+  let anadiendo = -1;     // el administrador añade un jugador a este equipo (0 o 1)
+  let miembrosN = [];     // nombres de los miembros del grupo, para elegirlos al añadir
    // la Ryder es solo para tres grupos
   let pedida = false;    // se pidió una inscripción concreta (por enlace)
   const esInvitado = () => document.documentElement.classList.contains('es-invitado');
@@ -79,7 +81,7 @@
     const client = initSupabase(); if(!client || !r) return;
     if(canal){ try { client.removeChannel(canal); } catch(e){} }
     canal = client.channel('ryins-' + r.id).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'rounds', filter: 'id=eq.' + r.id }, p => {
-      if(p.new && ov && !ov.hidden && !creando && !editando){ r = deFila(p.new); pintar(); }
+      if(p.new && ov && !ov.hidden && !creando && !editando && anadiendo < 0){ r = deFila(p.new); pintar(); }
     }).subscribe();
   }
 
@@ -119,6 +121,44 @@
     await cambiar(x => { if(esCap(x, nombre)) return 'Un capitán no se puede pasar de equipo.'; x.equipos.forEach(e => { e.players = e.players.filter(n => n !== nombre); }); x.equipos[i].players.push(nombre); return null; });
   }
 
+
+  // ---------- Añadir un jugador (solo el administrador) ----------
+  async function abrirAnadir(i){
+    anadiendo = i;
+    const client = initSupabase();
+    try {
+      const { data } = await client.from('miembros').select('player_name').eq('grupo_id', r.grupoId || window.miPerfil.grupo_id);
+      miembrosN = (data || []).map(m => m.player_name).filter(Boolean).sort((a, b) => a.localeCompare(b, 'es'));
+    } catch(e){ miembrosN = []; }
+    pintar();
+    const n = document.getElementById('riAN'); if(n){ n.scrollIntoView({ block: 'center' }); }
+  }
+  function formAnadir(x){
+    const e = x.equipos[anadiendo], dentro = x.equipos.reduce((a, q) => a.concat(q.players), []).map(norm);
+    return '<div class="ri-tj ri-hcp ri-nuevo"><b>Añadir jugador al ' + esc(e.nombre) + '</b>'
+      + '<label class="ri-lab" for="riAN">Nombre y apellidos</label><input id="riAN" class="ri-inp" type="text" list="riNombres" maxlength="60" autocomplete="off" placeholder="Escribe y elige">'
+      + '<datalist id="riNombres">' + miembrosN.filter(n => dentro.indexOf(norm(n)) < 0).map(n => '<option value="' + esc(n) + '"></option>').join('') + '</datalist>'
+      + '<label class="ri-lab" for="riAH">Hándicap de federación (si lo sabes)</label><input id="riAH" class="ri-inp" type="text" inputmode="decimal" maxlength="5" autocomplete="off" placeholder="Por ejemplo 14,3">'
+      + '<button type="button" class="ri-btn ri-pri" data-ri="anadirok">Añadir</button>'
+      + '<button type="button" class="ri-link" data-ri="anadirno">Cancelar</button></div>';
+  }
+  async function anadirJugador(){
+    let nombre = String((document.getElementById('riAN') || {}).value || '').trim().replace(/\s+/g, ' ');
+    const t = String((document.getElementById('riAH') || {}).value || '').trim(), v = Number(t.replace(',', '.'));
+    if(!nombre){ alert('Escribe el nombre del jugador.'); return; }
+    if(t && (isNaN(v) || v < -10 || v > 54)){ alert('Hándicap no válido'); return; }
+    const socio = miembrosN.find(n => norm(n) === norm(nombre));
+    if(socio) nombre = socio;
+    else if(!confirm(nombre + ' no está en tu grupo. Si no tiene cuenta, no le llegará el correo ni verá su partido. ¿Lo añado igualmente?')) return;
+    const i = anadiendo;
+    const ok = await cambiar(x => {
+      if(x.equipos.some(e => e.players.some(n => norm(n) === norm(nombre)))) return nombre + ' ya está en la lista.';
+      x.equipos[i].players.push(nombre);
+      if(t){ x.hcpFed = Object.assign({}, x.hcpFed); x.hcpFed[nombre] = Math.round(v * 10) / 10; }
+      return null;
+    });
+    if(ok){ anadiendo = -1; pintar(); }
+  }
 
   // ---------- Normas de la Ryder (las eligen los dos capitanes; las ve el administrador) ----------
   const OPC = {
@@ -314,11 +354,12 @@
           + x.equipos.map((e, k) => '<button type="button" class="ri-btn ' + (k ? 'ri-sec' : 'ri-pri') + '" data-ri="ap" data-i="' + k + '">Soy del ' + esc(e.nombre.toUpperCase()) + '</button>').join('');
       }
     }
+    if(admin() && anadiendo >= 0) h += formAnadir(x);
     h += '<div class="ri-dos">' + x.equipos.map((e, k) => '<div class="ri-tj"><div class="ri-eq"><span class="ri-pt" style="background:' + esc(e.color) + '"></span><b style="font-size:18px">' + esc(e.nombre.toUpperCase()) + '</b></div>'
       + '<div class="ri-cnt">' + e.players.length + '</div><div class="ri-li">'
       + (e.players.filter(n => !(e.capitan && norm(n) === norm(e.capitan))).length ? e.players.filter(n => !(e.capitan && norm(n) === norm(e.capitan))).map(n => '<div><span class="' + (norm(n) === norm(yo()) ? 'yo' : '') + '">' + esc(n) + (x.hcpFed[n] != null ? ' <small class="ri-hc">HCP Fed ' + esc(hcpTxt(x.hcpFed[n])) + '</small>' : '') + '</span>'
         + (admin() ? '<span><button type="button" class="ri-mini" data-ri="hcp" data-n="' + esc(n) + '" title="Hándicap de federación">HCP</button> <button type="button" class="ri-mini" data-ri="pasar" data-n="' + esc(n) + '" data-i="' + (1 - k) + '" title="Pasar al otro equipo">↔</button> <button type="button" class="ri-mini" data-ri="quitar" data-n="' + esc(n) + '" title="Quitar">✕</button></span>' : '') + '</div>').join('') : '<div class="vacio">Nadie más todavía</div>')
-      + '</div></div>').join('') + '</div>';
+      + '</div>' + (admin() ? '<button type="button" class="ri-btn ri-sec ri-mas" data-ri="anadir" data-i="' + k + '">＋ Añadir jugador</button>' : '') + '</div>').join('') + '</div>';
     if(admin()){
       h += '<div class="ri-adm"><h3>Solo administrador</h3>'
         + '<button type="button" class="ri-btn ri-pri" data-ri="wa">Mandar al WhatsApp</button>'
@@ -551,6 +592,9 @@
       else if(a === 'hcp') await hcpAdmin(b.dataset.n);
       else if(a === 'quitar'){ if(confirm('¿Quitar a ' + b.dataset.n + ' de la lista?')) await quitar(b.dataset.n); }
       else if(a === 'pasar') await pasar(b.dataset.n, i);
+      else if(a === 'anadir') await abrirAnadir(i);
+      else if(a === 'anadirok') await anadirJugador();
+      else if(a === 'anadirno'){ anadiendo = -1; pintar(); }
       else if(a === 'preparar' && r.eleccion && !turno(r).fin){ alert('Los capitanes están eligiendo las partidas. Esperad a que terminen, o pulsa «Empezar de cero» en la elección.'); }
       else if(a === 'preparar'){
         if(!window.acgolfRyder || !window.acgolfRyder.desdeLista){ alert('No está disponible ahora mismo.'); }
