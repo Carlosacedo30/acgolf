@@ -26,6 +26,7 @@ recorrido(){ # $1 = carpeta de la web, $2 = título
   pasar "$2: Ryder, el Inicio del día" node $T/recorrido/ryder-inicio-dia.js
   pasar "$2: Ryder, no ha venido un jugador" node $T/recorrido/ryder-no-vino.js
   if grep -q ryder_elegir "$TMP/web/ryder-inscripcion.js" 2>/dev/null; then pasar "$2: Ryder, elección de capitanes" node $T/recorrido/ryder-eleccion.js; fi
+  if grep -q ryImp "$TMP/web/ryder.js"; then pasar "$2: Ryder, imprevistos" node $T/recorrido/ryder-imprevistos.js; fi
   pasar "$2: solo en español" node $T/recorrido/solo-espanol.js
   pasar "$2: registro (cuenta nueva, antigua e invitación)" node $T/recorrido/registro.js
   if [ -f "$TMP/web/entrenamiento.js" ]; then pasar "$2: modo entrenamiento" node $T/recorrido/entrenamiento.js; fi
