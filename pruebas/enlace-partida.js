@@ -84,7 +84,7 @@
         } catch(e){}
       }
       try { sessionStorage.removeItem('acgolfRyCambio'); } catch(e){}
-      if(f && f.duelos && f.duelos[ryN]){ if(typeof goTo === 'function') goTo(0); window.acgolfRyder.abrirPartido(ryCode, ryN); }
+      if(f && f.duelos && f.duelos.length){ if(typeof goTo === 'function') goTo(0); window.acgolfRyder.abrirPartido(ryCode, ryN); }
       else alert('No se ha podido abrir tu partido de la Ryder. Entra en el grupo donde se juega y pulsa «Ryder Cup».');
     }, 500);
     return;

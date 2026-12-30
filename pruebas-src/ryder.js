@@ -69,7 +69,7 @@
   let ryder = null;       // la Ryder que se está viendo
   let canal = null;
   let vista = 'marcador'; // 'marcador' | 'duelo' | 'crear' | 'info'
-  let dueloIdx = -1, hoyoSel = 0, borr = {}, avisoOtro = ''; // golpes puestos en este móvil y todavía sin guardar, por partido y hoyo (no se pierden al cambiar de hoyo)
+  let dueloClave = '', dueloIdx = -1, hoyoSel = 0, borr = {}, avisoOtro = ''; // golpes puestos en este móvil y todavía sin guardar, por partido y hoyo (no se pierden al cambiar de hoyo)
   let borrador = null;    // creando una Ryder nueva
   let ins = null, sinLeer = false, gestionando = false; // la inscripción de mi grupo, para la tarjeta de entrada
   let pasadas = [], pasada = null; // Ryders ya terminadas (todos sus partidos finalizados)
@@ -81,7 +81,7 @@
     const meta = (mg.find(g => g && g.meta) || {}).meta || {};
     const eq = k => ((mg.find(g => g && g.equipo === k) || {}).players || []).slice();
     const duelos = mg.filter(g => g && g.duelo).map(g => ({ tipo: g.tipo || 'individual', a: (g.a || []).slice(), b: (g.b || []).slice(),
-      ha: (g.ha || []).slice(), hb: (g.hb || []).slice(), fa: (g.fa || []).slice(), fb: (g.fb || []).slice(), cerrado: !!g.cerrado, noVino: g.noVino === 'a' || g.noVino === 'b' ? g.noVino : '', salida: Number(g.salida) === 10 ? 10 : 1, hora: g.hora || '',
+      ha: (g.ha || []).slice(), hb: (g.hb || []).slice(), fa: (g.fa || []).slice(), fb: (g.fb || []).slice(), cerrado: !!g.cerrado, cortado: !!g.cortado, noVino: g.noVino === 'a' || g.noVino === 'b' ? g.noVino : '', salida: Number(g.salida) === 10 ? 10 : 1, hora: g.hora || '',
       ga: (g.ga || []).map(x => (x || []).slice()), gb: (g.gb || []).map(x => (x || []).slice()) }));
     return { id: row.id, code: row.code, updatedAt: row.updated_at, meta, A: eq('A'), B: eq('B'), duelos };
   }
@@ -89,7 +89,7 @@
     const v = () => ({ scores: {}, handicaps: [] });
     return [Object.assign({ meta: r.meta, players: [] }, v()),
       Object.assign({ equipo: 'A', players: r.A }, v()), Object.assign({ equipo: 'B', players: r.B }, v())]
-      .concat(r.duelos.map(d => Object.assign({ duelo: true, tipo: d.tipo, a: d.a, b: d.b, ha: d.ha, hb: d.hb, fa: d.fa || [], fb: d.fb || [], ga: d.ga, gb: d.gb, cerrado: !!d.cerrado, noVino: d.noVino || '', salida: d.salida === 10 ? 10 : 1, hora: d.hora || '', players: d.a.concat(d.b) }, v())));
+      .concat(r.duelos.map(d => Object.assign({ duelo: true, tipo: d.tipo, a: d.a, b: d.b, ha: d.ha, hb: d.hb, fa: d.fa || [], fb: d.fb || [], ga: d.ga, gb: d.gb, cerrado: !!d.cerrado, cortado: !!d.cortado, noVino: d.noVino || '', salida: d.salida === 10 ? 10 : 1, hora: d.hora || '', players: d.a.concat(d.b) }, v())));
   }
   // ---------- Sin cobertura: copia de la Ryder en el móvil y golpes pendientes de enviar ----------
   const COPIA = 'acgolfRyderGuardada', PEND = 'acgolfRyderPendientes', ULTIMO = 'acgolfRyderUltimoDuelo';
@@ -328,7 +328,7 @@
       const quedan = g.n - jugados;   // los que faltan por jugar, no según el número del hoyo
       if(Math.abs(ventaja) > quedan) fin = { ventaja, quedan };
     }
-    if(!fin && jugados === g.n) fin = { ventaja, quedan: 0 };
+    if(!fin && (jugados === g.n || d.cortado)) fin = { ventaja, quedan: 0 };   // cortado: lluvia o abandono, gana quien va por delante
     const lider = ventaja > 0 ? 'A' : ventaja < 0 ? 'B' : null;
     if(fin){
       const v = Math.abs(fin.ventaja);
@@ -383,10 +383,19 @@
     $('ryBody').innerHTML = '<div class="ry-cargando">Cargando…</div>';
     try { ryder = await traer(code); } catch(e){ ryder = null; }
     if(!ryder){ vista = 'marcador'; pintar(); return; }
-    vigilar(); abrirDuelo(+i || 0);
+    // el enlace lleva un número de partido: si se han juntado partidos, se abre el tuyo
+    let n = +i || 0; const mio = ryder.duelos.findIndex(d => d.a.includes(yo()) || d.b.includes(yo()));
+    const en = ryder.duelos[n];
+    if(mio >= 0 && !(en && (en.a.includes(yo()) || en.b.includes(yo())))) n = mio;
+    vigilar(); abrirDuelo(Math.min(n, ryder.duelos.length - 1));
   }
   function cerrar(){ ventana().hidden = true; document.body.classList.remove('ry-abierta'); }
   function pintar(){
+    if(vista === 'duelo' && ryder && dueloClave){
+      let i = ryder.duelos.findIndex(d => claveDuelo(d) === dueloClave);
+      if(i < 0){ const de = dueloClave.split('|'); i = ryder.duelos.findIndex(d => d.a.concat(d.b).some(n => de.indexOf(n) >= 0)); }   // suplente o partidos juntados
+      if(i < 0){ vista = 'marcador'; dueloClave = ''; } else { dueloIdx = i; dueloClave = claveDuelo(ryder.duelos[i]); }
+    }
     if(vista === 'crear') return pintarCrear();
     if(vista === 'editar' && ryder) return pintarEditar();
     if(vista === 'info') return pintarInfo();
@@ -522,6 +531,7 @@
     if(mio >= 0 && !ryder.duelos[mio].cerrado) h += '<button type="button" class="ry-btn ry-rojo" id="ryMio">Anotar mi partido</button>';
     const hor = horario(ryder);
     if(ryder.duelos.length) h += '<button type="button" class="ry-btn ghost" id="ryHoja">Hoja de salidas</button>';
+    if(ryder.duelos.length && !ganado && (admin() || soyCapitan())) h += '<button type="button" class="ry-btn ghost" id="ryImp">⚠ Imprevistos</button>';
     ORDEN_MODOS.forEach(t => {
       const idx = ryder.duelos.map((d, i) => i).filter(i => ryder.duelos[i].tipo === t);
       if(!idx.length) return;
@@ -565,6 +575,7 @@
     if($('ryEditar')) $('ryEditar').onclick = () => { vista = 'editar'; pintar(); };
     if($('ryBorrar')) $('ryBorrar').onclick = borrar;
     if($('ryCorreo')) $('ryCorreo').onclick = enviarPartidos;
+    if($('ryImp')) $('ryImp').onclick = imprevistos;
     if($('ryHoja')) $('ryHoja').onclick = () => { vista = 'hoja'; pintar(); const ov = $('ryOverlay'); if(ov) ov.scrollTop = 0; };
     if($('ryInfo')) $('ryInfo').onclick = verInfo;
     if($('ryHist')) $('ryHist').onclick = () => { vista = 'historial'; pintar(); };
@@ -723,7 +734,7 @@
   }
   function abrirDuelo(i){
     if(!ryder || !ryder.duelos[i]) return;
-    dueloIdx = i; vista = 'duelo';
+    dueloIdx = i; dueloClave = claveDuelo(ryder.duelos[i]); vista = 'duelo';
     if(juegaEn(ryder.duelos[i]) && !ryder.duelos[i].cerrado) ponerL(ULTIMO, { code: ryder.code, i, t: Date.now() });
     const d = ryder.duelos[i], n = campoDe(ryder.meta.courseId).par.length;
     const hecho = h => [d.ga, d.gb].every((G, k) => bolas(d, k ? 'b' : 'a').every((b, j) => (G[j] || [])[h] != null));
@@ -823,7 +834,7 @@
       const i = dueloIdx;
       await subir();
       if(v && sinEnviar(ryder.duelos[i])){ alert('Para finalizar necesitas cobertura: quedan golpes por enviar.'); return; }
-      const ok = await cambiar(r => { if(r.duelos[i]){ r.duelos[i].cerrado = v; if(!v) r.duelos[i].noVino = ''; } });
+      const ok = await cambiar(r => { if(r.duelos[i]){ r.duelos[i].cerrado = v; if(!v){ r.duelos[i].noVino = ''; r.duelos[i].cortado = false; } } });
       if(v && ok){ vista = 'marcador'; } pintar();
     };
     if($('ryFin')) $('ryFin').onclick = () => poner(true, '¿Seguro que quieres finalizar este partido? Después ya no se podrán cambiar los golpes.');
@@ -838,6 +849,111 @@
       subir();
       limpiar(); pintar();
     };
+  }
+
+  // ---------- «Imprevistos» (Carlos, 30-dic-2026): solo capitanes y administrador, y siempre con confirmación ----------
+  const elegir = (titulo, texto, lista) => cuadro(titulo, texto, lista.map(x => [x[0], ov => { ov.remove(); x[1](); }]).concat([cerrarCuadro]));
+  const avisar = (titulo, texto) => cuadro(titulo, texto, [['Entendido', o => o.remove()]]);
+  const confirmarCambio = (titulo, texto, boton, fn) => cuadro(titulo, texto, [[boton, async ov => {
+    ov.querySelectorAll('button').forEach(b => b.disabled = true);
+    let falla = '';
+    const ok = await cambiar(r => { falla = fn(r) || ''; });
+    ov.remove(); pintar();
+    if(ok && falla) avisar('No se ha cambiado', falla);
+  }], cerrarCuadro]);
+  const juegan = r => r.duelos.reduce((t, d) => t.concat(d.a, d.b), []);
+  const hcpRyder = (r, n) => { const v = (r.meta.hcpFed || {})[n]; if(v != null && String(v).trim() !== ''){ const x = Number(String(v).replace(',', '.')); if(!isNaN(x)) return x; } return hcpDe(n); };
+  // Antes de añadir o juntar se dejan escritas la hora y el hoyo de cada partido, para que los demás no se muevan
+  const fijarSalidas = r => { const h = horario(r); r.duelos.forEach((d, i) => { d.hora = d.hora || h[i].hora; d.salida = h[i].salida; }); };
+  function huecoNuevo(r){
+    const ps = partidas(r), libre = ps.filter(p => p.idx.reduce((t, i) => t + r.duelos[i].a.length + r.duelos[i].b.length, 0) <= 2);
+    if(libre.length){ const p = libre[libre.length - 1]; return { hora: p.hora, salida: p.salida }; }
+    const u = ps[ps.length - 1] || { hora: r.meta.hora || '', salida: 1 };
+    return { hora: sumaMin(u.hora, 10), salida: u.salida };
+  }
+  async function imprevistos(){
+    await ponerCapitanes();
+    if(!(admin() || soyCapitan())) return avisar('Lo decide el capitán', 'Avisa a un capitán o al administrador.');
+    if(!ryderJugadores) await cargarJugadoresRyder();
+    elegir('Imprevistos', 'Solo capitanes y administrador. Antes de cambiar nada se pide confirmación.', [
+      ['Añadir suplente o partido', () => elegir('Añadir', 'Un suplente queda en el equipo. Un partido nuevo da 1 punto más.', [['Añadir suplente', () => pedirEquipo()], ['Añadir partido', nuevoPartido]])],
+      ['Juntar dos partidos', juntar],
+      ['Terminar partido (lluvia o abandono)', cortar]]);
+    document.querySelectorAll('.pa-ov .cf-bot button[data-b]').forEach(b => { if(b.textContent !== 'Cancelar') b.className = 'cf-si'; });
+  }
+  const pedirEquipo = () => elegir('¿De qué equipo?', '', ['A', 'B'].map(k => [ryder.meta['nombre' + k], () => suplente(k)]));
+  async function suplente(k){
+    const nombre = ryder.meta['nombre' + k];
+    let apuntados = [], fed = {};
+    try {
+      const { data } = await initSupabase().from('rounds').select('match_groups').eq('round_name', 'Inscripción Ryder').order('created_at', { ascending: false }).limit(10);
+      for(const f of data || []){
+        const e = (f.match_groups || []).find(g => g && g.equipo && norm(g.nombre) === norm(nombre) && (g.players || []).length);
+        if(e){ apuntados = e.players; fed = ((f.match_groups.find(g => g && g.meta) || {}).meta || {}).hcp_fed || {}; break; }
+      }
+    } catch(e){ console.error(e); }
+    const ya = ryder.A.concat(ryder.B).map(n => norm(n));
+    const libres = apuntados.filter(n => ya.indexOf(norm(n)) < 0);
+    elegir('Suplente del ' + nombre, libres.length ? 'Apuntados que no están en el equipo.' : 'No queda ningún apuntado fuera del equipo.',
+      libres.map(n => [n, () => pedirDatos(k, n, fed[n])]).concat([['Otro jugador (escribir)', () => pedirDatos(k, '', '')]]));
+  }
+  function pedirDatos(k, n, hc){
+    cuadro('Suplente del ' + ryder.meta['nombre' + k], 'Nombre completo y hándicap de Federación.', [['Añadir', ov => {
+      const nom = ov.querySelector('#impNom').value.trim(), v = Number(ov.querySelector('#impHcp').value.trim().replace(',', '.'));
+      const aviso = ov.querySelector('.pa-aviso');
+      if(!nom){ aviso.textContent = 'Escribe el nombre.'; return; }
+      if(ov.querySelector('#impHcp').value.trim() === '' || isNaN(v) || v < -10 || v > 54){ aviso.textContent = 'Escribe el hándicap (de -10 a 54).'; return; }
+      ov.remove();
+      confirmarCambio('¿Añadir a ' + nom + '?', 'Queda como suplente del ' + ryder.meta['nombre' + k] + ' con hándicap ' + coma(v) + '.', 'Sí, añadir', r => {
+        if(r.A.concat(r.B).some(x => norm(x) === norm(nom))) return nom + ' ya está en un equipo.';
+        r[k].push(nom); r.meta.hcpFed = Object.assign({}, r.meta.hcpFed, { [nom]: v });
+      });
+    }], cerrarCuadro]);
+    const ov = document.querySelector('.pa-ov');
+    ov.querySelector('.pa-aviso').insertAdjacentHTML('beforebegin', '<label class="ry-lbl">Nombre<input type="text" id="impNom" value="' + esc(n) + '"></label><label class="ry-lbl">Hándicap<input type="text" inputmode="decimal" id="impHcp" value="' + esc(hc == null ? '' : String(hc).replace('.', ',')) + '"></label>');
+  }
+  function nuevoPartido(){
+    const libres = k => ryder[k].filter(n => juegan(ryder).indexOf(n) < 0 && hcpRyder(ryder, n) != null);
+    const falta = ['A', 'B'].find(k => !libres(k).length);
+    if(falta) return avisar('Falta un jugador', 'No hay nadie libre en el ' + ryder.meta['nombre' + falta] + '. Añádelo primero como suplente.');
+    elegir('Jugador del ' + ryder.meta.nombreA, '', libres('A').map(a => [a, () => elegir('Jugador del ' + ryder.meta.nombreB, a + ' juega contra…', libres('B').map(b => [b, () => {
+      const h = huecoNuevo(ryder);
+      confirmarCambio('¿Crear este partido?', a + ' contra ' + b + '. ' + salidaTxt(h, h.hora) + '. Habrá 1 punto más en juego.', 'Sí, crear', r => {
+        if(juegan(r).some(n => n === a || n === b)) return 'Uno de los dos ya está en otro partido.';
+        fijarSalidas(r);
+        const s = huecoNuevo(r), fed = r.meta.hcpFed || {};
+        r.duelos.push({ tipo: 'individual', a: [a], b: [b], ha: [hcpRyder(r, a)], hb: [hcpRyder(r, b)], fa: [fed[a] != null], fb: [fed[b] != null], ga: [], gb: [], cerrado: false, noVino: '', salida: s.salida, hora: s.hora });
+      });
+    }]))]));
+  }
+  // Juntar: falta uno de cada equipo en dos partidos distintos; los dos que han venido juegan entre ellos
+  function juntar(){
+    const sueltos = () => ryder.duelos.filter(d => d.tipo === 'individual' && sinGolpes(d));
+    if(sueltos().length < 2) return avisar('No se puede juntar', 'Hacen falta dos partidos individuales sin ningún golpe apuntado.');
+    elegir('¿Quién NO ha venido del ' + ryder.meta.nombreA + '?', '', sueltos().map(x => [x.a[0], () =>
+      elegir('¿Quién NO ha venido del ' + ryder.meta.nombreB + '?', '', sueltos().filter(y => claveDuelo(y) !== claveDuelo(x)).map(y => [y.b[0], () => {
+        confirmarCambio('¿Juntar los dos partidos?', 'Jugarán ' + y.a[0] + ' contra ' + x.b[0] + '. ' + x.a[0] + ' y ' + y.b[0] + ' se quedan fuera y habrá 1 punto menos en juego.', 'Sí, juntar', r => {
+          fijarSalidas(r);
+          const i = r.duelos.findIndex(d => claveDuelo(d) === claveDuelo(x)), j = r.duelos.findIndex(d => claveDuelo(d) === claveDuelo(y));
+          if(i < 0 || j < 0 || !sinGolpes(r.duelos[i]) || !sinGolpes(r.duelos[j])) return 'Alguno de esos partidos ya ha cambiado o tiene golpes.';
+          const X = r.duelos[i], Y = r.duelos[j];
+          X.a = Y.a; X.ha = Y.ha; X.fa = Y.fa;
+          r.duelos.splice(j, 1);
+        });
+      }]))]));
+  }
+  async function cortar(){
+    await subir();
+    const abiertos = ryder.duelos.filter(d => !d.cerrado && estado(ryder, d).jugados);
+    if(!abiertos.length) return avisar('No hay ninguno', 'No hay partidos a medias. Si alguien no ha venido, usa «No ha venido un jugador».');
+    elegir('¿Qué partido termina?', 'Gana quien va por delante; si van igualados, medio punto cada uno.', abiertos.map(d => {
+      const e = estado(ryder, d), como = e.lider ? 'gana ' + lado(e.lider === 'A' ? d.a : d.b) : 'empate';
+      return [lado(d.a) + ' – ' + lado(d.b), () => confirmarCambio('¿Terminar este partido?', lado(d.a) + ' – ' + lado(d.b) + ', tras ' + e.jugados + ' hoyos: ' + como + '.', 'Sí, terminar', r => {
+        const x = r.duelos.find(y => claveDuelo(y) === claveDuelo(d));
+        if(!x || x.cerrado) return 'El partido ya estaba finalizado.';
+        x.cerrado = true; x.cortado = true;
+      })];
+    }));
   }
 
   // ---------- «No ha venido un jugador»: lo decide el capitán (Carlos, 26-dic-2026). Primero suplente; si no hay, punto ----------
