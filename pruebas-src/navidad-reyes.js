@@ -18,7 +18,8 @@
   function textoCuenta(){
     const h = new Date(); const a = new Date(h.getFullYear(), h.getMonth(), h.getDate());
     let meta = new Date(h.getFullYear(), 11, 25), reyes = false;
-    if(a > meta){ meta = new Date(h.getFullYear() + (h.getMonth() === 11 ? 1 : 0), 0, 6); reyes = true; }
+    if(h.getMonth() === 0 && h.getDate() <= 6){ meta = new Date(h.getFullYear(), 0, 6); reyes = true; }   // del 1 al 6 de enero: Reyes de este año
+    else if(a > meta){ meta = new Date(h.getFullYear() + 1, 0, 6); reyes = true; }
     const n = Math.round((meta - a) / 86400000);
     const pl = n === 1 ? '' : 's';
     if(n === 0) return reyes ? '¡Hoy es día de Reyes!' : '¡Feliz Navidad!';
